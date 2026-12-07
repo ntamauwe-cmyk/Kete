@@ -1,8 +1,8 @@
 :root {
   --forest: #0A2472;
   --forest2: #173b91;
-  --cream: #f6f5f1;
-  --paper: #fffefa;
+  --cream: #F4EBDD;
+  --paper: #FFF9EF;
   --ink: #14203b;
   --muted: #707789;
   --line: #e4e3dc;
@@ -169,4 +169,49 @@ h1, h2, h3, .side-quote, .summary-value, .hero-card h2 { font-family: 'Fraunces'
   .provider-banner { align-items: flex-start; flex-wrap: wrap; }
   .provider-banner button { margin-left: 28px; }
   .site-footer { line-height: 1.6; }
+}
+
+/* Kete's woven wordmark and warmer editorial palette */
+.topbar { background: #fff9efed; border-color: #e6dbc8; }
+.brand { gap: 12px; color: var(--forest); }
+.brand-icon {
+  width: 48px; height: 48px; flex: none; display: grid; place-items: center;
+  background: var(--forest); color: var(--amber); border: 1px solid #FFBA08;
+  border-radius: 4px 15px 4px 15px; box-shadow: 0 5px 14px #0a24721a;
+}
+.brand-icon .basket-mark { width: 39px; height: 39px; overflow: visible; }
+.basket-mark path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.basket-mark .basket-handle, .basket-mark .basket-rim, .basket-mark .basket-body { stroke-width: 2.3; }
+.basket-mark .basket-weave { stroke-width: 1.25; opacity: .82; }
+.basket-mark .basket-k { stroke: var(--amber); stroke-width: 3.1; }
+.basket-mark .basket-glint { stroke: #fff1bd; stroke-width: 1.25; }
+.brand-lockup { display: grid; gap: 0; min-width: 78px; }
+.brand-name { color: var(--forest); font: 800 27px/.9 Manrope, sans-serif; letter-spacing: 2.3px; }
+.brand-cord { width: 75px; height: 9px; margin: 5px 0 0 1px; overflow: visible; }
+.brand-cord path { fill: none; stroke: var(--amber); stroke-width: 3.1; stroke-linecap: round; }
+.brand-cord .cord-knot { stroke-width: 2.2; }
+body { background: var(--cream); }
+.main-area { background: transparent; }
+.hero-side { background: #F0E2C2; }
+.summary-card, .fund-card, .panel, .learn-card, .search-box, .filter-select,
+.compare-grid, .modal, .form-control { background-color: #FFF9EF; }
+.compare-cell.header { background: #f1e6d1; }
+.compare-cell.label { background: #f7efe2; }
+.hero-card { box-shadow: 0 18px 42px #0a24721c; }
+.page-heading p, .hero-card p, .section-head p, .summary-note, .fund-subtitle,
+.panel-head p, .learn-card p, .provider-banner p, .row-sub, .site-footer,
+.form-control::placeholder { font-size: 13px; line-height: 1.7; }
+.summary-label, .metric-label { font-size: 10px; letter-spacing: .45px; }
+.metric-value, .provider-row span, .learn-card button, .form-control,
+.panel-head p, .step p, .risk-note, .provider-banner p { font-size: 12px; }
+.provider-row small, .site-footer, .date-label { font-size: 10px; }
+.section-head p { margin-top: 7px; }
+.page-heading p { max-width: 680px; }
+.brand:focus-visible, .nav-item:focus-visible { outline: 3px solid #FFBA08; outline-offset: 3px; }
+@media (max-width: 860px) {
+  .brand { gap: 9px; }
+  .brand-icon { width: 43px; height: 43px; }
+  .brand-icon .basket-mark { width: 35px; height: 35px; }
+  .brand-name { font-size: 23px; }
+  .brand-cord { width: 65px; }
 }
