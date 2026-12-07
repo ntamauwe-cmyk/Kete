@@ -1,0 +1,172 @@
+:root {
+  --forest: #0A2472;
+  --forest2: #173b91;
+  --cream: #f6f5f1;
+  --paper: #fffefa;
+  --ink: #14203b;
+  --muted: #707789;
+  --line: #e4e3dc;
+  --amber: #FFBA08;
+  --coral: #cf644f;
+  --shadow: 0 18px 50px #0a24720d;
+  --radius: 4px;
+}
+
+body { background: var(--cream); color: var(--ink); font-family: 'DM Sans', sans-serif; }
+button { font-family: 'DM Sans', sans-serif; }
+h1, h2, h3, .side-quote, .summary-value, .hero-card h2 { font-family: 'Fraunces', Georgia, serif; }
+.app-shell { display: block; min-height: 100vh; }
+.main-area { max-width: 1600px; padding: 0 6.2vw 30px; }
+.topbar {
+  height: 82px; position: sticky; top: 0; z-index: 20;
+  background: #fffefaed; backdrop-filter: blur(16px);
+  border-bottom: 1px solid #0a247214; gap: 34px;
+}
+.brand { color: var(--forest); text-decoration: none; display: flex; align-items: center; gap: 10px; flex: none; font: 800 27px Manrope, sans-serif; letter-spacing: -1.5px; }
+.brand-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 3px 12px 3px 12px; background: var(--amber); color: var(--forest); }
+.brand-icon svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.main-nav { display: flex; align-items: center; gap: 4px; height: 100%; }
+.nav-item { position: relative; height: 100%; border: 0; border-radius: 0; background: transparent; color: #68728a; padding: 0 15px; white-space: nowrap; font-size: 11px; font-weight: 600; letter-spacing: .1px; }
+.nav-item:hover { color: var(--forest); background: #0a247208; }
+.nav-item.active { background: transparent; color: var(--forest); font-weight: 700; }
+.nav-item.active:after { content: ''; position: absolute; left: 15px; right: 15px; bottom: 0; height: 3px; background: var(--amber); }
+.nav-count { margin-left: 5px; border-radius: 20px; background: var(--amber); color: var(--forest); padding: 2px 6px; font-size: 9px; font-weight: 800; }
+.top-actions { margin-left: auto; gap: 14px; flex: none; }
+.preview-pill { background: #fff; color: #707789; border: 1px solid var(--line); border-radius: 30px; padding: 7px 10px; }
+.preview-pill span { background: #718a54; }
+.help-button { color: var(--forest); font-size: 10px; }
+.icon-button { color: var(--forest); }
+.breadcrumb { display: none; }
+.mobile-menu, .mobile-brand { display: none !important; }
+.page-wrap { max-width: 1260px; }
+.page-heading { padding: 44px 0 26px; }
+.eyebrow { color: #8b6500; font-size: 9px; letter-spacing: 1.7px; }
+.page-heading h1 { font: 600 clamp(36px, 4vw, 54px)/1.02 Fraunces, Georgia, serif; color: var(--forest); letter-spacing: -1.7px; margin: 10px 0 12px; }
+.page-heading p { max-width: 650px; color: #73798a; font-size: 12px; line-height: 1.8; }
+.hero-grid { grid-template-columns: minmax(0, 1.6fr) minmax(260px, .8fr); gap: 0; }
+.hero-card { min-height: 285px; padding: 30px 34px; border-radius: 3px 28px 3px 3px; background: var(--forest); background-image: linear-gradient(125deg, #0a2472 0%, #102d7d 70%, #173b91 100%); }
+.hero-card:after { right: -60px; top: -125px; border-color: #ffba084f; border-radius: 3px 50% 3px 50%; transform: rotate(18deg); box-shadow: 0 0 0 24px #ffffff06, 0 0 0 50px #ffffff05; }
+.hero-top { color: #d8deef; font-size: 9px; letter-spacing: 1.7px; }
+.hero-top .hero-spark { color: var(--amber); }
+.hero-card h2 { max-width: 540px; font: 600 clamp(31px, 3vw, 43px)/1.08 Fraunces, Georgia, serif; letter-spacing: -.7px; margin: 25px 0 12px; }
+.hero-card p { color: #d1d8eb; max-width: 475px; font-size: 12px; line-height: 1.75; }
+.primary-button { background: var(--amber); color: #15234b; border-radius: 3px 10px 3px 10px; }
+.primary-button:hover { background: #ffcc42; }
+.secondary-button { border-radius: 3px; }
+.outline-button { border-radius: 3px 9px 3px 9px; color: var(--forest); border-color: #d4d8e3; }
+.hero-side { min-height: 285px; padding: 29px 25px 22px; border-radius: 0 3px 25px 3px; background: #f1e8cf; }
+.hero-side:after { border-color: #0a24721c; border-radius: 3px 50% 3px 50%; }
+.side-label { color: #81651e; font-size: 9px; letter-spacing: 1.5px; }
+.side-quote { color: #172b63; font-size: 25px; line-height: 1.22; }
+.side-bottom span { color: #786c52; font-size: 10px; }
+.woven-art i { border-color: #0a2472; border-radius: 2px 7px 2px 7px; }
+.section-head { margin: 37px 0 15px; }
+.section-head h2 { color: var(--forest); font: 600 26px/1.1 Fraunces, Georgia, serif; letter-spacing: -.5px; }
+.section-head p { color: #777d8e; font-size: 11px; }
+.text-button { color: #173b91; }
+.summary-grid { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.summary-card { min-height: 120px; padding: 18px 21px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+.summary-card:first-child { padding-left: 4px; }
+.summary-card:last-child { border: 0; }
+.summary-label { color: #797f8c; font-size: 9px; letter-spacing: .7px; text-transform: uppercase; }
+.summary-value { color: var(--forest); font-size: 32px; font-weight: 600; margin: 10px 0 4px; }
+.summary-note { color: #7b8190; font-size: 10px; }
+.summary-note strong { color: #637c3f; }
+.featured-grid, .catalog-grid { display: flex; flex-direction: column; gap: 0; }
+.fund-card { display: grid; grid-template-columns: 46px minmax(165px, .95fr) minmax(250px, 1.2fr) minmax(180px, auto); grid-template-rows: auto auto; align-items: center; gap: 5px 17px; padding: 17px 5px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+.fund-card:hover { background: #0a247205; }
+.fund-card-top { grid-column: 1; grid-row: 1 / 3; flex-direction: column; align-items: flex-start; gap: 7px; }
+.fund-brand { border-radius: 3px 12px 3px 12px; background: #e6eaf5; color: var(--forest); }
+.fund-brand.gold { background: #fff0c7; color: #846200; }
+.fund-brand.blue { background: #e1edf0; color: #315e64; }
+.fund-brand.rose { background: #f3e1dc; color: #934f3d; }
+.ticker-tag { background: transparent; color: #857047; padding: 0; font-size: 9px; }
+.fund-card h3 { grid-column: 2; grid-row: 1; margin: 0; color: #162a66; font: 600 19px/1.16 Fraunces, Georgia, serif; }
+.fund-subtitle { grid-column: 2; grid-row: 2; color: #838896; font-size: 9px; }
+.fund-metrics { grid-column: 3; grid-row: 1 / 3; grid-template-columns: repeat(2, minmax(80px, 1fr)); gap: 8px 13px; padding: 0; margin: 0; border: 0; }
+.metric-label { color: #898e9b; font-size: 8px; text-transform: uppercase; letter-spacing: .3px; }
+.metric-value { margin-top: 3px; color: #333f5d; font-size: 10px; }
+.fee-value { color: #567247; }
+.provider-row { grid-column: 2; grid-row: 3; margin-top: 4px; }
+.provider-avatar { background: #e8eaf0; color: #243d83; border-radius: 3px 8px 3px 8px; }
+.provider-row span { color: #586276; font-size: 9px; }
+.provider-row small { color: #999284; font-size: 8px; }
+.fund-card-actions { grid-column: 4; grid-row: 1 / 4; display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.fund-card-actions button { width: 100%; min-height: 31px; padding: 7px 9px; font-size: 9px; }
+.save-button { background: transparent; color: var(--forest); border-color: #d3d8e5; border-radius: 3px; }
+.save-button.saved { background: #fff3cf; }
+.provider-button { background: var(--forest); color: white; border-radius: 3px 9px 3px 9px; }
+.provider-button:hover { background: #173b91; }
+.split-section { gap: 28px; margin: 33px 0; }
+.panel, .learn-card { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; padding: 18px 0; }
+.panel-head h3, .learn-card h3 { color: var(--forest); font: 600 20px/1.1 Fraunces, Georgia, serif; }
+.panel-head p, .learn-card p { color: #7d8190; }
+.list-row { border-color: #e5e4df; }
+.empty-state .empty-icon { color: #b47d00; }
+.empty-state strong { font: 600 18px/1.2 Fraunces, Georgia, serif; }
+.step-number, .learn-icon { background: #e8ebf6; color: var(--forest); border-radius: 3px 10px 3px 10px; }
+.provider-banner { background: #eef0f7; border: 0; border-left: 3px solid var(--amber); border-radius: 0; color: #4d5875; }
+.provider-banner strong { color: var(--forest); }
+.provider-banner p { color: #737b90; }
+.provider-banner button { background: transparent; border-color: #ccd2e1; border-radius: 3px; }
+.site-footer { border-color: var(--line); color: #898d99; font-size: 9px; }
+.risk-note { border-radius: 0; background: #fff2cf; color: #6e5832; }
+.chip { border-radius: 3px 9px 3px 9px; background: transparent; border-color: #d8d9e2; color: #666d80; }
+.chip.active { background: #e8ebf6; color: var(--forest); border-color: #cbd3eb; }
+.search-box, .filter-select { background: #fffefa; border-color: #d9dbe3; border-radius: 3px; }
+.compare-empty { border-color: #ccd2e1; border-radius: 3px 22px 3px 3px; background: transparent; }
+.compare-grid { border-color: var(--line); border-radius: 3px; }
+.compare-cell, .compare-cell.header, .compare-cell.label { border-color: #e5e4df; }
+.compare-cell.header { background: #eef0f7; }
+.compare-cell.label { background: #f7f6f1; color: #6f7482; }
+.portfolio-hero { border-radius: 3px 22px 3px 3px; background: linear-gradient(125deg,#0a2472,#173b91); }
+.toast { border-radius: 3px 10px 3px 10px; background: var(--forest); }
+.modal { border-radius: 3px 22px 3px 3px; background: var(--paper); }
+.modal-close { color: #6c7180; }
+.form-control { border-radius: 3px; background: #fffefa; border-color: #d8d9e2; }
+.status-chip { border-radius: 3px 8px 3px 8px; }
+
+@media (max-width: 1120px) {
+  .main-area { padding-left: 4vw; padding-right: 4vw; }
+  .topbar { gap: 18px; }
+  .nav-item { padding: 0 10px; }
+  .fund-card { grid-template-columns: 42px minmax(135px,.9fr) minmax(200px,1.1fr) 145px; gap: 5px 12px; }
+}
+@media (max-width: 860px) {
+  .topbar { height: auto; min-height: 74px; flex-wrap: wrap; gap: 0 15px; padding: 11px 0 0; }
+  .brand { height: 46px; font-size: 24px; }
+  .top-actions { margin-left: auto; }
+  .main-nav { order: 3; width: 100%; height: 46px; overflow-x: auto; scrollbar-width: none; }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .nav-item { flex: none; height: 46px; padding: 0 13px; }
+  .nav-item.active:after { left: 13px; right: 13px; }
+  .hero-grid { grid-template-columns: minmax(0,1fr) minmax(220px,.8fr); }
+}
+@media (max-width: 650px) {
+  .main-area { padding: 0 17px 20px; }
+  .topbar { top: 0; }
+  .top-actions { gap: 8px; }
+  .top-actions .help-button { display: none; }
+  .preview-pill { font-size: 8px; padding: 6px 8px; }
+  .page-heading { padding: 30px 0 19px; }
+  .page-heading h1 { font-size: 38px; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-card { min-height: 250px; padding: 23px 21px; }
+  .hero-card h2 { font-size: 33px; }
+  .hero-side { min-height: 170px; }
+  .summary-grid { grid-template-columns: 1fr; }
+  .summary-card, .summary-card:first-child { padding: 15px 3px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .summary-card:last-child { border: 0; grid-column: auto; }
+  .fund-card { display: grid; grid-template-columns: 42px minmax(0,1fr) 90px; grid-template-rows: auto auto auto auto; gap: 7px 11px; padding: 15px 2px; }
+  .fund-card-top { grid-column: 1; grid-row: 1/3; }
+  .fund-card h3 { grid-column: 2; grid-row: 1; font-size: 18px; }
+  .fund-subtitle { grid-column: 2; grid-row: 2; }
+  .fund-metrics { grid-column: 2/4; grid-row: 3; grid-template-columns: repeat(2,minmax(90px,1fr)); border-top: 1px solid #e5e4df; padding-top: 9px; }
+  .provider-row { grid-column: 1/3; grid-row: 4; }
+  .fund-card-actions { grid-column: 3; grid-row: 1/3; }
+  .fund-card-actions button { min-height: 27px; }
+  .section-head h2 { font-size: 23px; }
+  .provider-banner { align-items: flex-start; flex-wrap: wrap; }
+  .provider-banner button { margin-left: 28px; }
+  .site-footer { line-height: 1.6; }
+}

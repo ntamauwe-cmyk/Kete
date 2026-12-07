@@ -3,35 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#123b34" />
+  <meta name="theme-color" content="#0A2472" />
   <meta name="description" content="Kete brings ETF choices into one clear comparison." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>Kete — A clearer way to choose your ETF</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="accessibility.css" />
+  <link rel="stylesheet" href="brand.css" />
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to content</a>
   <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#overview" aria-label="Kete home"><span class="brand-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 11h24M8 20h24M8 29h24M13 7v26M20 7v26M27 7v26"/></svg></span><span>kete</span></a>
-      <div class="workspace-label">YOUR MONEY, IN VIEW</div>
-      <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span>Overview</button>
-        <button class="nav-item" data-view="explore"><span class="nav-icon">⌕</span>Explore ETFs</button>
-        <button class="nav-item" data-view="compare"><span class="nav-icon">⇄</span>Compare funds<span class="nav-count" id="compareCount">0</span></button>
-        <button class="nav-item" data-view="portfolio"><span class="nav-icon">◫</span>My portfolio</button>
-        <button class="nav-item" data-view="learn"><span class="nav-icon">▤</span>Learn</button>
-        <button class="nav-item" data-view="providers"><span class="nav-icon">⌂</span>Provider workspace</button>
-      </nav>
-      <div class="sidebar-promo"><div class="promo-icon">✳</div><strong>Good investing starts with good questions.</strong><p>Get to know the funds behind the ticker.</p><button data-view="learn">Visit Kete Learn <span>↗</span></button></div>
-      <div class="sidebar-bottom"><div class="provider-mini"><span class="live-dot"></span><span>Provider directory</span><span class="verified-label">PREVIEW</span></div><button class="account-button"><span class="avatar">AO</span><span><strong>Amara Okafor</strong><small>Personal workspace</small></span><span class="more">···</span></button></div>
-    </aside>
     <main class="main-area" id="mainContent" tabindex="-1">
-      <header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button><div class="mobile-brand"><span class="brand-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 11h24M8 20h24M8 29h24M13 7v26M20 7v26M27 7v26"/></svg></span> kete</div><div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbPage">Overview</strong></div><div class="top-actions"><span class="preview-pill"><span></span> Sample data</span><button class="help-button" data-view="learn">How Kete works <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div></header>
+      <header class="topbar">
+        <a class="brand" href="#overview" aria-label="Kete home"><span class="brand-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 11h24M8 20h24M8 29h24M13 7v26M20 7v26M27 7v26"/></svg></span><span>kete</span></a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="overview">Overview</button>
+          <button class="nav-item" data-view="explore">Explore</button>
+          <button class="nav-item" data-view="compare">Compare <span class="nav-count" id="compareCount">0</span></button>
+          <button class="nav-item" data-view="portfolio">My basket</button>
+          <button class="nav-item" data-view="learn">Field notes</button>
+          <button class="nav-item" data-view="providers">Providers</button>
+        </nav>
+        <div class="top-actions"><span class="preview-pill"><span></span> Sample data</span><button class="help-button" data-view="learn">About Kete <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div>
+        <span class="breadcrumb" aria-hidden="true"><strong id="breadcrumbPage">Home</strong></span>
+      </header>
       <div id="pageContent"></div>
       <footer class="site-footer"><span>Kete is an ETF discovery and comparison prototype.</span><span>Investments can go down as well as up. Sample figures are illustrative.</span></footer>
     </main>
