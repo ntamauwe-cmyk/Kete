@@ -2,9 +2,16 @@
 
 Kete is a new ETF discovery, comparison and portfolio workspace, designed from scratch. It is separate from the existing Infinite Rem project.
 
-## Open the prototype
+## Run locally
 
-Open `index.html` in a modern browser. The prototype uses plain HTML, CSS and JavaScript; there is no build step or dependency installation.
+Use Node.js 22.12 or newer:
+
+```sh
+npm ci
+npm run dev
+```
+
+Vite prints a local URL. Create the production assets with `npm run build`; `npm run preview` serves the built output locally.
 
 ## Current prototype features
 
@@ -31,3 +38,7 @@ All ETF data and provider listings are illustrative and not live market data. Pr
 5. Perform privacy, security, accessibility and operational reviews before a public launch.
 
 See `ARCHITECTURE.md` for system components and the handoff sequence.
+
+## Static hosting
+
+The repository includes Vercel configuration for a static Vite deployment. Import the GitHub repository with the project root set to this directory; build command is `npm run build` and output directory is `dist`. A GitHub Actions workflow runs `npm ci` and `npm run build` on pushes to `main` and pull requests. Hosting the prototype publicly does not make it a production investment service: provider integrations, accurate sourced data, privacy/legal documents, production operations and applicable regulatory permissions remain prerequisites before offering investment functionality.

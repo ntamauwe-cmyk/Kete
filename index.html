@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#123b34" />
   <meta name="description" content="Kete brings ETF choices into one clear comparison." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>Kete — A clearer way to choose your ETF</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="accessibility.css" />
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#overview" aria-label="Kete home"><span class="brand-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 11h24M8 20h24M8 29h24M13 7v26M20 7v26M27 7v26"/></svg></span><span>kete</span></a>
@@ -27,7 +30,7 @@
       <div class="sidebar-promo"><div class="promo-icon">✳</div><strong>Good investing starts with good questions.</strong><p>Get to know the funds behind the ticker.</p><button data-view="learn">Visit Kete Learn <span>↗</span></button></div>
       <div class="sidebar-bottom"><div class="provider-mini"><span class="live-dot"></span><span>Provider directory</span><span class="verified-label">PREVIEW</span></div><button class="account-button"><span class="avatar">AO</span><span><strong>Amara Okafor</strong><small>Personal workspace</small></span><span class="more">···</span></button></div>
     </aside>
-    <main class="main-area">
+    <main class="main-area" id="mainContent" tabindex="-1">
       <header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button><div class="mobile-brand"><span class="brand-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 11h24M8 20h24M8 29h24M13 7v26M20 7v26M27 7v26"/></svg></span> kete</div><div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbPage">Overview</strong></div><div class="top-actions"><span class="preview-pill"><span></span> Sample data</span><button class="help-button" data-view="learn">How Kete works <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div></header>
       <div id="pageContent"></div>
       <footer class="site-footer"><span>Kete is an ETF discovery and comparison prototype.</span><span>Investments can go down as well as up. Sample figures are illustrative.</span></footer>
@@ -35,6 +38,6 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div id="modalBody"></div></section></div>
-  <script src="app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

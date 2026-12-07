@@ -1,10 +1,10 @@
-# FundBridge: a viable business model
+# Kete: a viable business model
 
 ## Recommended position
 
-Build a provider-neutral ETF discovery, comparison and portfolio workspace. Banks, brokers and fund providers remain the regulated product providers: they onboard and verify customers, hold assets, execute trades, process payments and provide statements. FundBridge earns primarily from providers for qualified acquisition and software services; any buyer-paid subscription or convenience charge is separate, optional and shown before purchase.
+Build a provider-neutral ETF discovery, comparison and portfolio workspace. Banks, brokers and fund providers remain the regulated product providers: they onboard and verify customers, hold assets, execute trades, process payments and provide statements. Kete earns primarily from providers for qualified acquisition and software services; any buyer-paid subscription or convenience charge is separate, optional and shown before purchase.
 
-This creates a lower-capital path than becoming a broker or custodian. It also keeps the buyer's investment money away from FundBridge. It does not automatically exempt FundBridge from financial regulation: personalized product recommendations, order routing, transaction-based compensation and solicitation may constitute regulated activity. Obtain Nigerian securities counsel's written scope assessment before launch; if the model is regulated, partner with a registered operator or pursue the required SEC registration.
+This creates a lower-capital path than becoming a broker or custodian. It also keeps the buyer's investment money away from Kete. It does not automatically exempt Kete from financial regulation: personalized product recommendations, order routing, transaction-based compensation and solicitation may constitute regulated activity. Obtain Nigerian securities counsel's written scope assessment before launch; if the model is regulated, partner with a registered operator or pursue the required SEC registration.
 
 ## Revenue streams already used in financial software
 
@@ -24,7 +24,7 @@ This creates a lower-capital path than becoming a broker or custodian. It also k
 
 ## Provider-friendly integration package
 
-- Start with referral links and provider-hosted onboarding/checkout. No FundBridge custody, no payment collection for investment principal.
+- Start with referral links and provider-hosted onboarding/checkout. No Kete custody, no payment collection for investment principal.
 - Offer a standard API and webhook specification for catalog, eligibility, quote/fee estimate, application status, funding confirmation, order status and reconciliation.
 - Provide secure OAuth/OIDC handoff, signed state, short-lived tokens, idempotent webhooks, event logs, sandbox, API keys with rotation, rate limits, versioning and uptime/support commitments.
 - Allow a no-API launch using CSV/SFTP catalog updates and referral attribution; upgrade to API later.
