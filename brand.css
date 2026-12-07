@@ -175,13 +175,11 @@ h1, h2, h3, .side-quote, .summary-value, .hero-card h2 { font-family: 'Fraunces'
 .topbar { background: #fff9efed; border-color: #e6dbc8; }
 .brand { gap: 12px; color: var(--forest); }
 .brand-icon {
-  width: 48px; height: 48px; flex: none; display: grid; place-items: center;
-  background: var(--paper); color: var(--forest); border: 2px solid #FFBA08;
-  border-radius: 4px 15px 4px 15px; box-shadow: 0 5px 14px #0a24721a;
+  width: 58px; height: 58px; flex: none; display: grid; place-items: center;
+  background: transparent; color: var(--forest); border: 0;
+  border-radius: 0; box-shadow: none;
 }
-.brand-icon .kete-weave { width: 40px; height: 40px; overflow: visible; }
-.kete-weave .weave-frame { fill: var(--paper); stroke: var(--amber); stroke-width: 1; }
-.kete-weave .weave-tiles { fill: var(--forest); stroke: var(--amber); stroke-width: 1.3; }
+.brand-icon .kete-weave { width: 56px; height: 56px; overflow: visible; }
 .brand-lockup { display: grid; gap: 0; min-width: 78px; }
 .brand-name { color: var(--forest); font: 800 27px/.9 Manrope, sans-serif; letter-spacing: 2.3px; }
 .brand-cord { width: 75px; height: 9px; margin: 5px 0 0 1px; overflow: visible; }
@@ -207,8 +205,8 @@ body { background: var(--cream); }
 .brand:focus-visible, .nav-item:focus-visible { outline: 3px solid #FFBA08; outline-offset: 3px; }
 @media (max-width: 860px) {
   .brand { gap: 9px; }
-  .brand-icon { width: 43px; height: 43px; }
-  .brand-icon .kete-weave { width: 36px; height: 36px; }
+  .brand-icon { width: 52px; height: 52px; }
+  .brand-icon .kete-weave { width: 50px; height: 50px; }
   .brand-name { font-size: 23px; }
   .brand-cord { width: 65px; }
 }
