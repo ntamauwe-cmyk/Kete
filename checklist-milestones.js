@@ -30,22 +30,22 @@ export const checklistMilestones = {
     [0, 'Verify FTSE 100 values, session movement, and close handling.', 'Confirm FTSE 100 customer display coverage.']
   ],
   '1D': [
-    [0, 'Add sourced company profiles and verify the business summary, listing, and source date.'],
-    [0, 'Add management records from filings or an approved provider. Display roles and effective dates.'],
-    [0, 'Show reported revenue with fiscal period, scale, and currency. Reconcile it to the original filing.'],
-    [0, 'Show reported net income with fiscal period and currency. Test losses and restated results.'],
-    [0, 'Use approved prices and shares outstanding to verify market capitalization by listing and currency.'],
-    [0, 'Ingest issuer income statements and verify fiscal periods, restatements, and source links.'],
+    [75, 'MyStocks company search and the Safaricom business summary passed in Preview. Confirm customer display and verify coverage across launch exchanges.'],
+    [0, 'Verify management names, roles and effective dates against filings or licensed issuer data.', 'Approve source coverage for management records and company financials.'],
+    [0, 'Reconcile reported revenue, fiscal period, scale, and currency against a filing or approved source.'],
+    [0, 'Reconcile net income and fiscal period against a filing. Test losses and restated results.'],
+    [50, 'Preview displayed market capitalization with its missing currency and date identified. Verify the amount with a dated, currency-labelled source.'],
+    [0, 'Ingest issuer income statements and verify fiscal periods, restatements, and source links.', 'Confirm a statements source for the launch exchanges.'],
     [0, 'Ingest issuer balance sheets and reconcile totals, currency, and reporting dates.'],
     [0, 'Ingest cash flow statements and verify operating, investing, and financing subtotals.'],
-    [0, 'Calculate or source P/E with its earnings basis, and handle negative or missing earnings.'],
+    [50, 'MyStocks P/E is connected when supplied. Verify a reported value and the earnings basis against an approved source.'],
     [0, 'Calculate or source P/B with the book value date, and handle negative or missing equity.'],
     [0, 'Verify return on equity against reported income and the stated equity basis.'],
     [0, 'Verify trailing dividends against the current price and handle special distributions explicitly.'],
     [0, 'Verify the debt and equity definitions, reporting period, and treatment of negative equity.']
   ],
   '1E': [
-    [75, 'Alpaca IEX passed in Preview. Verify intraday coverage and market hours on each approved customer feed.'],
+    [75, 'Alpaca IEX passed in Preview. Verify intraday coverage and market hours on each approved customer feed.', 'Confirm chart display and historical-data rights for customer use.'],
     [75, 'Alpaca IEX passed in Preview. Verify a trading week across holidays and closed sessions on each approved customer feed.'],
     [75, 'Alpaca IEX passed in Preview. Compare a month of customer chart observations with source prices.'],
     [75, 'Alpaca IEX passed in Preview. Verify the three-month period and date boundaries across supported markets.'],
@@ -57,9 +57,9 @@ export const checklistMilestones = {
     [75, 'Bollinger Bands passed in Preview and calculation tests. Verify the overlay with approved customer feeds.']
   ],
   '1F': [
-    [50, 'Verify paper buy, fill, and reconciliation. Complete provider certification and a controlled live buy after approval.'],
+    [50, 'Verify paper buy, fill, and reconciliation. Complete provider certification and a controlled live buy after approval.', 'Provide the broker’s live approval and allow-listed account access once available.'],
     [50, 'Verify paper sell, insufficient holdings, fees, and settlement. Complete the approved live sell check.'],
-    [0, 'Add consent, funding checks, recurring schedules, cancellation, and retry controls. Verify the approved provider can execute each instruction once.'],
+    [0, 'Verify customer consent, cancellation, funding, and retries with a provider supporting recurring orders.', 'Confirm the licensed broker’s recurring investment and direct funding capabilities.'],
     [50, 'Verify the paper market order lifecycle, including quote expiry and closed markets. Run the authorized provider acceptance check.'],
     [50, 'Verify paper limit orders, pending status and fills. Run the live provider acceptance check.'],
     [50, 'Verify paper stop triggers and execution. Verify the live provider handles gaps and cancellation correctly.'],
