@@ -20,6 +20,23 @@
 .provider-status{min-height:23px}
 .provider-note{margin:10px 0 0;font-size:12px}
 .provider-table{min-width:630px}
+.provider-selection{width:100%;margin:6px 0 0;font-weight:650}
+[data-alpaca-results]{margin-top:12px}
+.instrument-picker-fields{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.instrument-picker-fields label{display:grid;gap:5px;font-weight:650;font-size:12px}
+.instrument-picker-fields label:first-child{flex:1 1 180px}
+.instrument-picker-fields input,.instrument-picker-fields select{width:100%;color:var(--kete-ink);background:#fff;border:1px solid var(--kete-line);border-radius:7px;padding:8px 10px;font:inherit}
+.instrument-picker-status{margin:7px 0;color:var(--kete-muted);font-size:12px;line-height:1.4}
+.instrument-results{max-height:210px;overflow:auto;list-style:none;margin:4px 0;padding:0}
+.instrument-results li+li{border-top:1px solid var(--kete-line)}
+.instrument-results button{display:grid;gap:4px;width:100%;padding:7px 8px;border:0;text-align:left;background:transparent;color:var(--kete-ink);font:inherit;cursor:pointer}
+.instrument-results button:hover,.instrument-results button:focus-visible,.instrument-results .is-selected{background:#fff4d4}
+.instrument-results strong{font-size:13px}
+.instrument-results span{font-size:11px;color:var(--kete-muted)}
+.trade-instrument-fields{margin:12px 0 0;padding:0;border:0;min-width:0}
+.trade-instrument-fields legend{padding:0 0 10px;font-weight:750;color:var(--kete-navy)}
+.trade-instrument-fields[hidden],[data-instrument-more][hidden]{display:none}
+.modal:has([data-record-picker]){max-height:calc(100dvh - 32px);overflow:auto}
 .onboarding-row{display:grid;grid-template-columns:minmax(160px,1fr) 135px minmax(140px,2fr) auto;align-items:end;gap:12px;padding:13px 0;border-top:1px solid var(--kete-line)}
 .onboarding-row h3{margin:0;align-self:center;font-size:14px}
 @media(max-width:800px){.provider-broker-grid{grid-template-columns:1fr}.onboarding-row{grid-template-columns:1fr auto}.onboarding-row h3{grid-column:1/-1}.onboarding-row label:nth-child(3){grid-column:1}}

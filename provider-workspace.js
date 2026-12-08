@@ -1,3 +1,5 @@
+import { mountInstrumentPicker } from './instrument-picker.js';
+
 const checks = {
   hosted_live: 'Hosted Live approval and enabled scopes',
   market_data: 'Market data display and redistribution rights',
@@ -52,11 +54,13 @@ function snapshotView(data) {
     </section>
     <section class="investor-panel provider-section">
       <h2>Place a test order</h2>
+      <div data-order-picker></div>
       <form class="provider-form" data-provider-form="quote">
-        <label>Symbol<input name="symbol" maxlength="32" autocomplete="off" placeholder="e.g. SCOM.KE" required></label>
+        <p class="provider-selection" data-order-selection>Select a stock above.</p>
+        <input name="symbol" type="hidden">
         <label>Side<select name="side"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
         <label>Whole units<input name="units" type="number" min="1" max="1000000" step="1" value="1" required></label>
-        <button type="submit" class="investor-primary">Get MyStocks quote</button>
+        <button type="submit" class="investor-primary" disabled>Get MyStocks quote</button>
       </form>
       <div data-provider-quote></div>
     </section>
@@ -102,13 +106,22 @@ function checklistView(records) {
   }).join('');
 }
 
-export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadChecks, saveCheck }) {
+export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadChecks, saveCheck, alpaca }) {
   host.innerHTML = `<section class="investor-page provider-workspace">
     <header class="investor-heading"><div><span class="investor-kicker">PROVIDERS</span><h1>MyStocks Africa</h1>
     <p>MyStocks test environment · Live trading is disabled.</p></div>
     ${isAdmin ? '<a class="investor-quiet" href="https://partners.mystocks.africa/partners/sandbox">Partner console ↗</a>' : ''}</header>
     ${isAdmin ? `<p data-provider-status class="provider-status" role="status" aria-live="polite"></p>
       <div data-provider-content><p>Loading MyStocks test account…</p></div>
+      <section class="investor-panel provider-section">
+        <h2>Alpaca paper market</h2>
+        <p>US instruments and IEX prices for the paper account owner.</p>
+        <form class="provider-form" data-provider-form="alpaca">
+          <label>Company, fund or ticker<input type="search" name="search" maxlength="80" autocomplete="off" placeholder="Search US instruments"></label>
+          <button class="investor-quiet" type="submit">Show Alpaca prices</button>
+        </form>
+        <div data-alpaca-results aria-live="polite"></div>
+      </section>
       <section class="investor-panel provider-section"><h2>Production onboarding</h2>
       <p>Record the evidence required for a controlled MyStocks launch. This checklist tracks readiness.</p>
       <div data-provider-checks><p>Loading readiness records…</p></div></section>` :
@@ -163,6 +176,23 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadC
       quote = null;
       const snapshot = await sandbox({ action: action === 'create' ? 'create' : 'snapshot' });
       content.innerHTML = snapshotView(snapshot);
+      const picker = content.querySelector('[data-order-picker]');
+      if (picker) {
+        const form = content.querySelector('[data-provider-form="quote"]');
+        mountInstrumentPicker(picker, {
+          stockOnly: true,
+          lookup: params => sandbox({ action: 'catalog', orderable: true, ...params }),
+          choose: item => {
+            quoteFormVersion++;
+            quote = null;
+            content.querySelector('[data-provider-quote]').replaceChildren();
+            form.elements.symbol.value = item.symbol;
+            form.querySelector('[data-order-selection]').textContent =
+              [item.name || item.symbol, item.symbol, item.exchange || item.exchangeMic].filter(Boolean).join(' · ');
+            form.querySelector('[type="submit"]').disabled = false;
+          }
+        });
+      }
       message(order ? 'Order ' + order.id + ' · ' + (order.execution || 'Received') :
         action === 'credit' ? 'Virtual balance refreshed.' : 'MyStocks records refreshed.');
     } catch (error) {
@@ -193,6 +223,21 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadC
     event.preventDefault();
     const fields = new FormData(form);
     const button = form.querySelector('button[type="submit"]');
+    if (kind === 'alpaca') {
+      const result = view.querySelector('[data-alpaca-results]');
+      result.textContent = 'Loading Alpaca prices…';
+      button.disabled = true;
+      try {
+        const data = await alpaca(fields.get('search'));
+        const rows = data.instruments.map(item => [
+          item.symbol, item.name, item.exchange, money(item.price), item.changePct == null ? '—' :
+            (item.changePct > 0 ? '+' : '') + item.changePct.toFixed(2) + '%', time(item.asOf)
+        ]);
+        result.innerHTML = table(['Ticker', 'Company or fund', 'Exchange', 'Last IEX price', 'Change vs prior close', 'Price timestamp'], rows, 'No US instruments match this search.');
+      } catch (error) { result.textContent = error.message; }
+      finally { button.disabled = false; }
+      return;
+    }
     if (kind === 'quote') {
       await run(kind, { symbol: fields.get('symbol'), side: fields.get('side'), units: Number(fields.get('units')) }, button);
       return;

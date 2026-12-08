@@ -20,7 +20,7 @@ const messages = {
   RATE_LIMITED: 'MyStocks is limiting requests. Try again shortly.'
 };
 
-class RequestError extends Error {
+export class RequestError extends Error {
   constructor(status, message, code) {
     super(message);
     this.status = status;
@@ -34,7 +34,7 @@ function reply(res, status, value) {
   res.status(status).end(JSON.stringify(value));
 }
 
-async function requireAdmin(req) {
+export async function requireAdmin(req) {
   const authorization = req.headers.authorization;
   if (typeof authorization !== 'string' || !/^Bearer [\w.-]+$/.test(authorization)) {
     throw new RequestError(401, 'Sign in to access the MyStocks test workspace.');
@@ -227,6 +227,29 @@ async function quoteOrder(call, key, body, userId, accountId) {
   };
 }
 
+async function catalog(call, body) {
+  const assetClass = body.assetClass ?? '';
+  if (!['', 'STOCK', 'ETF', 'BOND'].includes(assetClass)) throw new RequestError(400, 'Choose a supported asset class.');
+  const params = new URLSearchParams({ limit: '12' });
+  if (assetClass) params.set('assetClass', assetClass);
+  if (body.orderable === true) {
+    params.set('assetClass', 'STOCK');
+    params.set('tradable', 'true');
+  }
+  if (typeof body.search === 'string' && body.search) params.set('search', body.search.trim().slice(0, 80));
+  if (typeof body.cursor === 'string' && body.cursor) params.set('cursor', body.cursor.slice(0, 500));
+  const page = await call('/assets?' + params);
+  if (!Array.isArray(page.data)) throw new RequestError(502, 'MyStocks returned an unreadable instrument catalogue.');
+  return {
+    assets: page.data.filter(item => item && (body.orderable !== true || item.tradable === true)).map(item => ({
+      assetId: item.assetId, sourceId: item.sourceId, name: item.name, symbol: item.symbol,
+      assetClass: item.assetClass, exchange: item.exchange, exchangeMic: item.exchangeMic,
+      currency: item.currency, instrumentType: item.instrumentType
+    })),
+    nextCursor: page.hasMore ? page.nextCursor : null
+  };
+}
+
 export default async function handler(req, res) {
   const key = process.env.MYSTOCKS_SANDBOX_API_KEY;
   if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'kete-brand-assets' || !key?.startsWith('sk_sandbox_')) {
@@ -239,10 +262,11 @@ export default async function handler(req, res) {
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RequestError(400, 'Provide a JSON request.');
     const { action } = body;
-    if (!['snapshot', 'create', 'credit', 'quote', 'submit'].includes(action)) {
+    if (!['catalog', 'snapshot', 'create', 'credit', 'quote', 'submit'].includes(action)) {
       throw new RequestError(400, 'Unknown test workspace action.');
     }
     const call = providerClient(key);
+    if (action === 'catalog') return reply(res, 200, await catalog(call, body));
     const externalId = 'kete-sandbox-' + userId;
     let account = await findAccount(call, externalId);
     if (action === 'create' && !account) {

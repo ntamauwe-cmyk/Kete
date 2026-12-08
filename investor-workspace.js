@@ -1,4 +1,5 @@
 import { mountProviderWorkspace } from './provider-workspace.js';
+import { mountInstrumentPicker } from './instrument-picker.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -68,6 +69,17 @@ async function sandboxRequest(body) {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || 'The MyStocks test service is unavailable.');
+  return result;
+}
+
+async function alpacaPaperRequest(search) {
+  const active = await refreshSession();
+  if (!active?.access_token) throw new Error('Sign in again to view Alpaca paper data.');
+  const response = await fetch('/api/alpaca-paper?' + new URLSearchParams({ search }), {
+    headers: { Authorization: 'Bearer ' + active.access_token }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'Alpaca paper data is unavailable.');
   return result;
 }
 
@@ -210,11 +222,64 @@ function portfolioScreen() {
   return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Portfolio market value and unrealized returns use available MyStocks Africa sandbox quotes. Prices are indicative and not tradeable orders.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div><div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss on recorded sells, calculated against weighted average cost and grouped by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Execution price − average cost</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div></section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Recorded value</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="explore">Explore products ↗</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
 }
 
+async function lookupInstruments(params) {
+  if (isAdmin) {
+    try { return await sandboxRequest({ action: 'catalog', ...params }); }
+    catch { /* An approved public catalogue can also supply listing details. */ }
+  }
+  const query = new URLSearchParams({ mode: 'assets', limit: '12', ...params });
+  const res = await fetch('/api/mystocks-market?' + query);
+  if (!res.ok) throw new Error('The investment catalogue is awaiting data approval. You can enter a completed trade from your broker confirmation below.');
+  const data = await res.json();
+  return { assets: Array.isArray(data.data) ? data.data : [], nextCursor: data.hasMore ? data.nextCursor : null };
+}
+
 function tradeDialog() {
   const backdrop = document.getElementById('modalBackdrop');
   const body = document.getElementById('modalBody');
-  body.innerHTML = `<div class="investor-trade-modal"><span class="investor-kicker">PORTFOLIO ACTIVITY</span><h2 id="modalTitle">Record a completed trade</h2><p>Enter the details from a confirmed brokerage transaction. This records your activity in Kete; it does not place an order.</p><form id="tradeRecordForm"><div class="trade-form-grid"><label>Action<select name="side" required><option value="buy">Buy</option><option value="sell">Sell</option></select></label><label>Asset class<select name="asset_type" required><option value="stock">Stock</option><option value="etf">ETF</option><option value="bond">Bond</option><option value="debenture">Debenture</option></select></label><label>Symbol<input name="symbol" required maxlength="24" placeholder="e.g. MTNN"></label><label>Exchange or market<input name="exchange" required maxlength="48" placeholder="e.g. NGX"></label><label>Currency<select name="currency" required><option value="NGN">NGN · Nigerian naira</option><option value="USD">USD · US dollar</option><option value="GHS">GHS · Ghanaian cedi</option><option value="KES">KES · Kenyan shilling</option><option value="ZAR">ZAR · South African rand</option><option value="GBP">GBP · British pound</option><option value="EUR">EUR · Euro</option></select></label><label class="trade-form-wide">Instrument name<input name="instrument_name" required maxlength="160" placeholder="Full product or company name"></label><label>Units<input name="units" type="number" min="0.00000001" step="any" required placeholder="0.00"></label><label>Price per unit<input name="unit_price" type="number" min="0" step="any" required placeholder="0.00"></label><label class="trade-form-wide">Trade date<input name="executed_at" type="date" required value="${new Date().toISOString().slice(0,10)}"></label><label class="trade-form-wide">Note <span>(optional)</span><textarea name="note" maxlength="500" rows="2" placeholder="Reference or personal note"></textarea></label></div><div class="trade-form-actions"><button class="investor-quiet" type="button" data-workspace="close-modal">Cancel</button><button class="investor-primary" type="submit">Save trade record <span>↗</span></button></div></form></div>`;
+  body.innerHTML = `<div class="investor-trade-modal"><h2 id="modalTitle">Record a completed trade</h2>
+    <p>Find the investment from your broker confirmation, then enter the units and price you paid or received.</p>
+    <div data-record-picker></div>
+    <button class="investor-text-button" type="button" data-record-manual>Enter from broker confirmation</button>
+    <form id="tradeRecordForm">
+      <fieldset class="trade-form-grid trade-instrument-fields" data-record-fields hidden disabled>
+        <legend>Trade details</legend>
+        <label>Action<select name="side" required><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+        <label>Asset class<select name="asset_type" required><option value="stock">Stock</option>
+          <option value="etf">ETF</option><option value="bond">Bond</option><option value="debenture">Debenture</option></select></label>
+        <label>Ticker or instrument reference<input name="symbol" required maxlength="24"></label>
+        <label>Exchange or market <span>(if on confirmation)</span><input name="exchange" maxlength="80"></label>
+        <label>Currency<input name="currency" required minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="NGN"></label>
+        <label>Investment name<input name="instrument_name" required maxlength="160"></label>
+        <label>Units<input name="units" type="number" min="0.00000001" step="any" required></label>
+        <label>Price per unit<input name="unit_price" type="number" min="0" step="any" required></label>
+        <label>Trade date<input name="executed_at" type="date" required value="${new Date().toLocaleDateString('en-CA')}"></label>
+        <label class="trade-form-wide">Note <span>(optional)</span><textarea name="note" maxlength="500" rows="2"></textarea></label>
+      </fieldset>
+      <div class="trade-form-actions"><button class="investor-quiet" type="button" data-workspace="close-modal">Cancel</button>
+        <button class="investor-primary" type="submit" disabled>Save trade record <span>↗</span></button></div>
+    </form></div>`;
   backdrop.hidden = false;
+  const form = body.querySelector('#tradeRecordForm');
+  const fields = form.querySelector('[data-record-fields]');
+  const submit = form.querySelector('[type="submit"]');
+  function showFields(item) {
+    fields.hidden = false;
+    fields.disabled = false;
+    submit.disabled = false;
+    form.elements.asset_type.value = item?.instrumentType === 'DEBENTURE' ? 'debenture' : item?.assetClass.toLowerCase() || 'stock';
+    for (const [field, value] of Object.entries({
+      symbol: item?.symbol, exchange: item?.exchange || item?.exchangeMic, currency: item?.currency,
+      instrument_name: item ? item.name || item.symbol : ''
+    })) {
+      const input = form.elements[field];
+      input.value = value || '';
+      input.readOnly = Boolean(value);
+    }
+    form.elements[item ? 'units' : 'instrument_name'].focus();
+  }
+  body.querySelector('[data-record-manual]').addEventListener('click', () => showFields());
+  mountInstrumentPicker(body.querySelector('[data-record-picker]'), { lookup: lookupInstruments, choose: showFields });
 }
 
 async function loadAccount() {
@@ -261,6 +326,7 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       isAdmin,
       signedIn: Boolean(model.user),
       sandbox: sandboxRequest,
+      alpaca: alpacaPaperRequest,
       loadChecks: () => db('provider_onboarding_checks?provider=eq.mystocks&select=check_key,status,evidence'),
       saveCheck: (checkKey, status, evidence) => db('provider_onboarding_checks?on_conflict=provider,check_key', {
         method: 'POST',
@@ -313,7 +379,14 @@ async function saveTrade(form) {
   trade.user_id = model.user.id;
   trade.symbol = String(trade.symbol).trim().toUpperCase();
   trade.exchange = String(trade.exchange || 'Unknown').trim();
+  trade.currency = String(trade.currency).trim().toUpperCase();
+  trade.instrument_name = String(trade.instrument_name).trim();
   trade.instrument_id = `${trade.asset_type}:${trade.exchange.toUpperCase()}:${trade.symbol}`.toLowerCase();
+  if (trade.instrument_id.length > 64) {
+    const bytes = new TextEncoder().encode(trade.instrument_id);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    trade.instrument_id = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
   trade.units = Number(trade.units);
   trade.unit_price = Number(trade.unit_price);
   trade.executed_at = new Date(`${trade.executed_at}T12:00:00`).toISOString();
