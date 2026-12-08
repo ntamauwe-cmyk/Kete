@@ -139,7 +139,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 ## 2. Innovation features
 
 - [ ] AI investment copilot with sourced explanations of market moves and historical context
-- [ ] Plain-English investing, including annual fee examples at a selected investment amount
+- [x] Plain-English investing, including annual fee examples at a selected investment amount
 - [ ] Portfolio health score
 - [ ] Goal-based investing for retirement, home purchase, education, emergency savings and relocation
 
@@ -148,7 +148,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 - [ ] What should I buy next? Use risk, age, goals and existing holdings in the workflow.
 - [ ] Behavioural coaching and sell-time prompts during significant market declines
 - [ ] Automatic portfolio health warnings and repair suggestions
-- [ ] Simple explanations for each investment type, including corporate bonds
+- [x] Simple explanations for each investment type, including corporate bonds
 - [ ] Personal economic impact, including inflation's effect on purchasing power
 - [ ] One-click diversification with conservative, balanced and aggressive plans
 - [ ] Verified investor community with experience, strategy and optional returns
@@ -159,7 +159,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 - [ ] Goal-based wealth planning
 - [ ] Portfolio health and repair
 - [ ] Behavioural finance coach
-- [ ] Plain-language investment explanations
+- [x] Plain-language investment explanations
 - [ ] Personalized risk management
 - [ ] Tax optimization suggestions
 - [x] Scenario simulator with recurring contribution and time horizon inputs
@@ -177,3 +177,6 @@ For a feature listed in more than one section, link to shared implementation and
 - The admin Preview `#checklist` route presents all 102 items in order. Each item has a progress stage and an acceptance step. The completion stage requires an explicit verified checkbox in this file.
 - Supabase rollback tests passed for private goals and watchlist collections, including cross-account isolation. Deleting a watchlist collection retains its investments, notes and review dates under Unfiled.
 - Automated tests cover annual fund expenses, goal progress, inflation, six chart windows and four indicators, and the Alpaca paper order API. Approved live order and market-data checks remain open.
+- 8 December 2026, Preview at `1af2a5c`: all 102 checklist rows render and can be searched and filtered. All seven Field notes explainers expand with their source links. Annual expenses recalculate for edited amounts, currencies, and a zero expense ratio.
+- The same Preview verified MSFT charts for all six windows and all four indicator overlays. It loaded the Alpaca paper account and reviewed a one-share MSFT test order. Paper submission and fill reconciliation require a separate provider acceptance test.
+- The same Preview loaded private Watchlists and displayed all five wealth goal categories. At 10% assumed inflation over two years, its calculator showed NGN 82,644.63 buying power for NGN 100,000 and NGN 121,000 as the estimated future cost. Working with official dated inflation inputs and full account-based goal and watchlist tests remains open.

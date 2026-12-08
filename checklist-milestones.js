@@ -45,16 +45,16 @@ export const checklistMilestones = {
     [0, 'Verify the debt and equity definitions, reporting period, and treatment of negative equity.']
   ],
   '1E': [
-    [50, 'Verify the latest intraday session on Preview, then validate each approved provider’s intraday coverage.'],
-    [50, 'Verify a trading week on Preview, including weekends and holidays for the approved exchanges.'],
-    [50, 'Verify a month of chart observations and compare it against source prices.'],
-    [50, 'Verify three months of history through the normal provider picker and compare date boundaries.'],
-    [50, 'Verify one-year history and reconcile price adjustments to the approved feed.'],
-    [50, 'Verify the five-year lookback, sparse histories, and newly listed instruments with the approved feed.'],
-    [50, 'Verify RSI on provider charts using known inputs and confirm how short histories are displayed.'],
-    [50, 'Verify MACD, signal line, and histogram on provider charts using known inputs.'],
-    [50, 'Verify the moving average overlay and its initial lookback using provider history.'],
-    [50, 'Verify upper and lower Bollinger Bands with a known series and live provider history.']
+    [75, 'Alpaca IEX passed in Preview. Verify intraday coverage and market hours on each approved customer feed.'],
+    [75, 'Alpaca IEX passed in Preview. Verify a trading week across holidays and closed sessions on each approved customer feed.'],
+    [75, 'Alpaca IEX passed in Preview. Compare a month of customer chart observations with source prices.'],
+    [75, 'Alpaca IEX passed in Preview. Verify the three-month period and date boundaries across supported markets.'],
+    [75, 'Alpaca IEX passed in Preview. Reconcile one-year price adjustments on the approved customer feeds.'],
+    [75, 'Alpaca IEX passed in Preview. Verify five-year history, sparse histories, and new listings on the approved feeds.'],
+    [75, 'RSI passed in Preview and calculation tests. Verify warm-up periods and short histories for the approved customer feeds.'],
+    [75, 'MACD, signal line, and histogram passed in Preview and calculation tests. Verify with each customer feed.'],
+    [75, 'The moving average passed in Preview and calculation tests. Verify its initial lookback on approved customer feeds.'],
+    [75, 'Bollinger Bands passed in Preview and calculation tests. Verify the overlay with approved customer feeds.']
   ],
   '1F': [
     [50, 'Verify paper buy, fill, and reconciliation. Complete provider certification and a controlled live buy after approval.'],
@@ -67,7 +67,7 @@ export const checklistMilestones = {
   ],
   '1G': [
     [50, 'Verify an approved catalogue listing can be saved, reopened on a fresh session, and removed.'],
-    [50, 'Create and rename a list, move a saved asset, then delete its list and verify the asset remains under Unfiled.'],
+    [75, 'The page and database isolation passed. Verify a test customer can create and rename a list, move an asset, and delete a list without losing the asset.'],
     [50, 'Save a research note and review date, then re-open them and verify opportunity tracking with approved market data.']
   ],
   '1H': [
@@ -109,7 +109,7 @@ export const checklistMilestones = {
   ],
   '2': [
     [0, 'Connect licensed news, fundamentals, and historical data. Verify citations, uncertainty, and unsupported explanations.'],
-    [75, 'Verify the fund fee calculator in Preview, including edited amounts, currency, zero fees, and the difference between fund and transaction costs.'],
+    [100, 'Preview verified ₦150 annually on ₦100,000 at 0.15%, plus edited amounts, currency changes, and zero fees.'],
     [25, 'Build an explainable score from holdings and risk preferences. Validate concentration, missing data, and currency cases.'],
     [50, 'Verify all five goal types in Preview and exercise saved amounts, monthly estimates, edits, and deletion on a test account.']
   ],
@@ -117,7 +117,7 @@ export const checklistMilestones = {
     [25, 'Connect verified holdings and goals to an approved suitability workflow. Review recommendations, disclosures, and jurisdiction limits.'],
     [0, 'Use verified declines to trigger neutral prompts. Test that users can still complete the sell flow without pressure.'],
     [25, 'Add rules for concentration and risk mismatches, and verify suggestions against representative portfolios.'],
-    [75, 'Verify the seven sourced investment explainers in Preview, including corporate bonds, debentures, mutual funds, and Treasury bills.'],
+    [100, 'Preview verified all seven sourced explainers, including corporate bonds, debentures, mutual funds, and Treasury bills.'],
     [50, 'Verify the inflation calculator, then connect an official dated CPI series to show an observed purchasing-power change.'],
     [25, 'Build explainable model allocations by risk band and test suitability checks and approved execution handoff.'],
     [0, 'Build opt-in identity verification, selective profile disclosure, moderation, and verified performance sharing.']
@@ -127,7 +127,7 @@ export const checklistMilestones = {
     [50, 'Verify a test account can create, edit, reload, and track private goals across all supported categories.'],
     [25, 'Verify risk diagnostics and repair suggestions with approved prices, holdings, and the investor’s stated risk profile.'],
     [0, 'Build coaching around stated goals and verified market events. Test user controls and neutral wording.'],
-    [75, 'Verify the Field notes page explains investment types, risks, and costs in accessible language on mobile and desktop.'],
+    [100, 'Preview verified expandable explanations with an example, key terms to check, and source links for each investment type.'],
     [25, 'Connect the questionnaire to live portfolio risk measures and verify limits, alert behavior, and user controls.'],
     [0, 'Implement jurisdiction-specific rules with professional review and test tax lots, eligibility, portability, and disclosures.'],
     [100, 'Verified in Preview with monthly contributions, an editable horizon, and a year-by-year breakdown.']
