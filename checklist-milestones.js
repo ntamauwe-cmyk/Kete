@@ -11,12 +11,12 @@ export const checklistMilestones = {
     [0, 'Enable and verify enrollment, biometric sign-in and recovery on the approved WebAuthn domain.', 'Confirm Kete’s permanent sign-in domain for passkeys.']
   ],
   '1B': [
-    [50, 'Reconcile provider positions and cash, then compare complete values against an approved quote feed in each currency.'],
-    [50, 'Compare session movements with prior closes and reconcile cash flows, fills, time zones, and corporate actions.'],
-    [50, 'Reconcile realized and unrealized results with provider lots, fees, dividends, and currency conversion.'],
+    [50, 'Reconcile provider positions and cash, then compare complete values against an approved quote feed in each currency.', 'Confirm customer access for the licensed brokerage and market data feeds.'],
+    [50, 'Compare session movements with prior closes and reconcile cash flows, fills, time zones, and corporate actions.', 'Confirm the approved customer feed includes prior closes and corporate actions.'],
+    [50, 'Reconcile fee-adjusted realized and unrealized results with provider lots, dividends, and currency conversion.'],
     [50, 'Verify with a funded test portfolio that asset allocation matches the provider and switches to the recorded-cost fallback when prices are missing.'],
-    [50, 'Reconcile provider buying power, settled cash, and pending withdrawals for each customer account.'],
-    [25, 'Add a verified performance history that accounts for contributions and withdrawals. Compare periods against brokerage statements.']
+    [50, 'Reconcile provider buying power, settled cash, and pending withdrawals for each customer account.', 'Authorize customer account and cash-balance access with the licensed brokerage.'],
+    [50, 'Reconcile recorded monthly sales and add provider performance that accounts for deposits and withdrawals. Compare periods against brokerage statements.']
   ],
   '1C': [
     [50, 'Secure customer display rights for each exchange and verify live stock prices, timestamps, and stale-price handling.'],

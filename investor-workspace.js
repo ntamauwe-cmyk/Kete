@@ -2,6 +2,7 @@ import { mountLaunchChecks, mountProviderWorkspace } from './provider-workspace.
 import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
+import { summarizeRecordedTrades } from './portfolio-ledger.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
 import { mountWatchlistWorkspace } from './watchlist-workspace.js';
 import { mountChecklistWorkspace } from './checklist-workspace.js';
@@ -219,21 +220,7 @@ function accountScreen(message = '') {
 }
 
 function summarizeTrades() {
-  const positions = new Map();
-  const realized = new Map();
-  for (const trade of [...model.transactions].sort((a, b) => new Date(a.executed_at) - new Date(b.executed_at))) {
-    const key = trade.instrument_id.toLowerCase();
-    const currency = trade.currency.trim();
-    const listing = key + ':' + currency;
-    const current = positions.get(listing) || { instrument_id: key, symbol: trade.symbol, name: trade.instrument_name, asset: trade.asset_type, exchange: trade.exchange || 'Unknown', currency, units: 0, cost: 0 };
-    const qty = Number(trade.units), price = Number(trade.unit_price);
-    if (trade.side === 'buy') { current.cost += qty * price; current.units += qty; }
-    else if (current.units > 0) { const sold = Math.min(qty, current.units); realized.set(currency, (realized.get(currency) || 0) + (price - current.cost / current.units) * sold); current.cost -= current.cost / current.units * sold; current.units -= sold; }
-    positions.set(listing, current);
-  }
-  const open = [...positions.values()].filter(position => position.units > 0.00000001).map(position => ({ ...position, averageCost: position.cost / position.units }));
-  const currencies = [...new Set([...open.map(position => position.currency), ...realized.keys()])];
-  return { open, realized, currencies, invested: open.reduce((groups, position) => ({ ...groups, [position.currency]: (groups[position.currency] || 0) + position.cost }), {}) };
+  return summarizeRecordedTrades(model.transactions);
 }
 
 async function loadPortfolioQuotes() {
@@ -281,12 +268,12 @@ function signedPercent(value) {
   return `<span class="${direction}">${value > 0 ? '+' : ''}${value.toFixed(2)}%</span>`;
 }
 
-function portfolioPerformance(currencies) {
+function portfolioPerformance(currencies, incomplete) {
   if (!currencies.length) return '';
   const totals = currencies.map(row => `<tr><th scope="row">${esc(row.currency)}</th>
     <td>${row.marketValue === null ? '—' : money(row.marketValue, row.currency)}</td>
     <td>${signedMoney(row.sessionResult, row.currency)}${row.sessionPct === null ? '' : '<small>' + signedPercent(row.sessionPct) + '</small>'}</td>
-    <td>${signedMoney(row.overallResult, row.currency)}</td>
+    <td>${incomplete.has(row.currency) ? 'Needs earlier trade records' : signedMoney(row.overallResult, row.currency)}</td>
     <td>${row.priced} of ${row.count}</td></tr>`).join('');
   const assetLabels = { stock: 'Stocks', etf: 'ETFs', bond: 'Bonds', debenture: 'Debentures' };
   const allocation = currencies.filter(row => row.count).map(row => `<section>
@@ -303,9 +290,22 @@ function portfolioPerformance(currencies) {
       <th scope="col">Currency</th><th scope="col">Holdings value</th><th scope="col">Session movement</th>
       <th scope="col">Overall profit / loss</th><th scope="col">Holdings priced</th>
     </tr></thead><tbody>${totals}</tbody></table></div>
-    <p>Session movement applies the change from the prior close to your open units. Overall profit or loss combines realized and unrealized results before fees, income and tax.</p>
+    <p>Session movement applies the change from the prior close to your open units. Overall profit or loss combines realized and unrealized results after recorded trade fees, before investment income and tax.</p>
     ${allocation ? `<div class="investor-panel-head"><h2>Asset allocation</h2></div><div class="portfolio-allocations">${allocation}</div>` : ''}
   </section>`;
+}
+
+function recordedPerformance(summary) {
+  if (!summary.realizedPeriods.length) return '';
+  const rows = summary.realizedPeriods.map(({ period, currency, profit }) => `<tr>
+    <th scope="row">${esc(period)}</th><td>${esc(currency)}</td>
+    <td>${summary.incomplete.has(currency) ? 'Needs earlier trade records' : signedMoney(profit, currency)}</td></tr>`).join('');
+  return `<details class="planning-timeline">
+    <summary>Realized results by month</summary>
+    <div class="investor-table-wrap"><table class="investor-table">
+      <thead><tr><th scope="col">Month</th><th scope="col">Currency</th><th scope="col">Profit / loss</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+  </details>`;
 }
 
 function portfolioScreen() {
@@ -323,12 +323,13 @@ function portfolioScreen() {
       <td>${signedPercent(sessionPct)}</td><td>${marketValue === null ? '—' : money(marketValue, currency)}</td>
       <td>${signedMoney(gain, currency)}${gainPct === null ? '' : '<small>' + signedPercent(gainPct) + '</small>'}</td></tr>`;
   }).join('');
-  const recent = model.transactions.slice(0, 8).map(trade => `<tr><td>${new Date(trade.executed_at).toLocaleDateString()}</td><td><strong>${esc(trade.symbol)}</strong><small>${esc(trade.instrument_name)} · ${esc(trade.exchange || 'Unknown')}</small></td><td><span class="trade-side ${trade.side}">${trade.side.toUpperCase()}</span></td><td>${Number(trade.units).toLocaleString()}</td><td>${money(Number(trade.units) * Number(trade.unit_price), trade.currency.trim())}</td></tr>`).join('');
+  const recent = model.transactions.slice(0, 8).map(trade => `<tr><td>${new Date(trade.executed_at).toLocaleDateString()}</td><td><strong>${esc(trade.symbol)}</strong><small>${esc(trade.instrument_name)} · ${esc(trade.exchange || 'Unknown')}</small></td><td><span class="trade-side ${trade.side}">${trade.side.toUpperCase()}</span></td><td>${Number(trade.units).toLocaleString()}</td><td>${money(Number(trade.units) * Number(trade.unit_price), trade.currency.trim())}</td><td>${money(trade.trade_fees, trade.currency.trim())}</td></tr>`).join('');
   const costBasis = moneySummary(summary.invested);
-  const realized = moneySummary(Object.fromEntries(summary.realized));
+  const realized = summary.incomplete.size ? 'Needs earlier trade records' : moneySummary(Object.fromEntries(summary.realized));
   const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
-  const performance = portfolioPerformance(currencies);
-  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss on recorded sells, calculated against weighted average cost and grouped by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Execution price − average cost</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div></section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Recorded value</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
+  const performance = portfolioPerformance(currencies, summary.incomplete);
+  const history = recordedPerformance(summary);
+  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
 }
 
 async function lookupInstruments(params) {
@@ -362,6 +363,7 @@ function tradeDialog() {
         <label>Investment name<input name="instrument_name" required maxlength="160"></label>
         <label>Units<input name="units" type="number" min="0.00000001" step="any" required></label>
         <label>Price per unit<input name="unit_price" type="number" min="0" step="any" required></label>
+        <label>Total trade fees <span>(optional)</span><input name="trade_fees" type="number" min="0" step="0.00000001" placeholder="0"></label>
         <label>Trade date<input name="executed_at" type="date" required value="${new Date().toLocaleDateString('en-CA')}"></label>
         <label class="trade-form-wide">Note <span>(optional)</span><textarea name="note" maxlength="500" rows="2"></textarea></label>
       </fieldset>
@@ -402,10 +404,17 @@ async function loadAccount() {
     model.watchlist.clear();
     return;
   }
+  if (model.user?.id !== current.user?.id) {
+    model.profile = null;
+    model.transactions = [];
+    model.portfolioQuotes = [];
+    model.watchlist.clear();
+    isAdmin = false;
+  }
   model.user = current.user;
   const [profiles, transactions, watchlist, admin] = await Promise.all([
     db(`profiles?user_id=eq.${encodeURIComponent(model.user.id)}&select=display_name,preferred_currency&limit=1`),
-    db('portfolio_transactions?select=id,instrument_id,symbol,instrument_name,asset_type,exchange,side,units,unit_price,currency,executed_at,note&order=executed_at.desc'),
+    db('portfolio_transactions?select=id,instrument_id,symbol,instrument_name,asset_type,exchange,side,units,unit_price,trade_fees,currency,executed_at,created_at,note&order=executed_at.desc,created_at.desc,id.desc'),
     db('watchlist_items?select=instrument_id&order=created_at.desc'),
     db('kete_admins?select=user_id&limit=1').catch(() => [])
   ]);
@@ -631,9 +640,13 @@ async function saveTrade(form) {
   }
   trade.units = Number(trade.units);
   trade.unit_price = Number(trade.unit_price);
+  trade.trade_fees = Number(trade.trade_fees || 0);
   trade.executed_at = new Date(`${trade.executed_at}T12:00:00`).toISOString();
   if (trade.side === 'sell') {
-    const available = summarizeTrades().open.find(position => position.instrument_id === trade.instrument_id && position.currency === trade.currency)?.units || 0;
+    const eligible = model.transactions.filter(record => Date.parse(record.executed_at) <= Date.parse(trade.executed_at));
+    const available = summarizeRecordedTrades(eligible).open.find(position =>
+      position.instrument_id === trade.instrument_id && position.currency === trade.currency
+    )?.units || 0;
     if (trade.units > available + 0.00000001) throw new Error(`You have ${available} recorded ${trade.symbol} units available to sell.`);
   }
   const inserted = await db('portfolio_transactions', { method: 'POST', body: trade, prefer: 'return=representation' });
@@ -795,7 +808,15 @@ document.addEventListener('submit', async event => {
       tabs.forEach(tab => { tab.disabled = false; });
     }
   }
-  if (event.target.id === 'tradeRecordForm') { event.preventDefault(); try { await saveTrade(event.target); } catch (error) { toast(error.message); } }
+  if (event.target.id === 'tradeRecordForm') {
+    event.preventDefault();
+    const button = event.target.querySelector('button[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true;
+    try { await saveTrade(event.target); }
+    catch (error) { toast(error.message); }
+    finally { button.disabled = false; }
+  }
 }, true);
 function setAuthMode(mode) {
   const form = document.getElementById('investorAuthForm');
