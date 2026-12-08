@@ -13,21 +13,21 @@ export const checklistMilestones = {
   '1B': [
     [50, 'Reconcile provider positions and cash, then compare complete values against an approved quote feed in each currency.', 'Confirm customer access for the licensed brokerage and market data feeds.'],
     [50, 'Compare session movements with prior closes and reconcile cash flows, fills, time zones, and corporate actions.', 'Confirm the approved customer feed includes prior closes and corporate actions.'],
-    [50, 'Reconcile fee-adjusted realized and unrealized results with provider lots, dividends, and currency conversion.'],
-    [50, 'Verify with a funded test portfolio that asset allocation matches the provider and switches to the recorded-cost fallback when prices are missing.'],
+    [75, 'Fee-adjusted realized gains passed in Preview. Reconcile unrealized gains, dividends, and currency conversion with the licensed provider.'],
+    [75, 'Recorded-cost allocation passed in Preview. Compare market-value allocation with the approved brokerage holdings and quotes.'],
     [50, 'Reconcile provider buying power, settled cash, and pending withdrawals for each customer account.', 'Authorize customer account and cash-balance access with the licensed brokerage.'],
-    [50, 'Reconcile recorded monthly sales and add provider performance that accounts for deposits and withdrawals. Compare periods against brokerage statements.']
+    [50, 'Monthly realized results passed in Preview. Add provider performance that accounts for deposits and withdrawals, then compare it with brokerage statements.']
   ],
   '1C': [
-    [50, 'Secure customer display rights for each exchange and verify live stock prices, timestamps, and stale-price handling.'],
-    [50, 'Secure customer display rights and verify the live ETF coverage, exchange, currency, and quote timestamps.'],
-    [25, 'Add an approved fixed-income feed. Verify clean versus dirty price, yield basis, and market timestamps.'],
-    [0, 'Connect a licensed FX rate feed. Verify supported currency pairs, quote direction, timestamps, and stale rates.'],
-    [0, 'License benchmark data and verify each named index, including market hours and last-close fallback.'],
-    [0, 'Connect and verify licensed S&P 500 index values and session movement.'],
-    [0, 'Confirm the Nasdaq benchmark, then connect and verify its licensed quote and session movement.'],
-    [0, 'Connect and verify licensed NGX All-Share Index values and market dates.'],
-    [0, 'Connect and verify licensed FTSE 100 values, session movement, and close handling.']
+    [50, 'Verify live stock prices, timestamps, and stale-price handling against entitled exchanges.', 'Confirm the signed end-user display rights and live stock feed coverage.'],
+    [50, 'Verify live ETF coverage, exchange, currency, and quote timestamps.', 'Confirm licensed live ETF coverage for customer display.'],
+    [25, 'Verify clean versus dirty prices, yield basis, and market timestamps.', 'Confirm a fixed-income data provider and customer display rights.'],
+    [0, 'Verify supported currency pairs, quote direction, timestamps, and stale rates.', 'Confirm FX feed access covering the launch currencies.'],
+    [0, 'Verify each licensed index, including market hours and last-close fallback.', 'Confirm benchmark data licences for all four indexes.'],
+    [0, 'Verify S&P 500 index values and session movement.', 'Confirm S&P 500 customer display coverage.'],
+    [0, 'Confirm the intended Nasdaq index and verify its quote and session movement.', 'Confirm the Nasdaq benchmark and its licensed coverage.'],
+    [0, 'Verify NGX All-Share Index values and market dates.', 'Confirm NGX All-Share Index customer display coverage.'],
+    [0, 'Verify FTSE 100 values, session movement, and close handling.', 'Confirm FTSE 100 customer display coverage.']
   ],
   '1D': [
     [0, 'Add sourced company profiles and verify the business summary, listing, and source date.'],
