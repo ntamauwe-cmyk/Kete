@@ -37,7 +37,7 @@ function reply(res, status, value) {
 export async function requireAdmin(req) {
   const authorization = req.headers.authorization;
   if (typeof authorization !== 'string' || !/^Bearer [\w.-]+$/.test(authorization)) {
-    throw new RequestError(401, 'Sign in to access the MyStocks test workspace.');
+    throw new RequestError(401, 'Sign in to access the provider workspace.');
   }
   const headers = { apikey: publishableKey, Authorization: authorization };
   const userResponse = await fetch(authRoot + '/auth/v1/user', { headers, signal: AbortSignal.timeout(6000) });
