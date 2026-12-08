@@ -19,6 +19,15 @@
 .planning-timeline summary{min-height:34px;cursor:pointer;color:var(--kete-navy);font-weight:700}
 .planning-grid .planning-note,[data-scenario-result]{font-size:13px}
 [data-scenario-result]{margin-top:12px}
+.portfolio-totals{margin-bottom:14px}
+.portfolio-totals .investor-table th,.portfolio-totals .investor-table td{font-size:12px}
+.portfolio-totals p,.portfolio-allocations p{color:#4d5d73;font-size:13px;line-height:1.55}
+.portfolio-allocations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.portfolio-allocations section{border-block-start:1px solid var(--kete-line);padding-block-start:10px}
+.portfolio-allocations h3{margin:0 0 8px;color:var(--kete-navy);font-size:13px}
+.portfolio-allocation-row{display:grid;grid-template-columns:minmax(76px,auto) 1fr 50px;align-items:center;gap:10px;font-size:13px}
+.portfolio-allocation-row progress{width:100%;height:10px;accent-color:var(--kete-navy)}
+.portfolio-allocation-row span{text-align:right;font-variant-numeric:tabular-nums}
 .account-signup,.top-actions .account-cta{white-space:nowrap;text-decoration:none}
 .account-signup{color:var(--kete-navy);font-size:12px;font-weight:750;padding:8px 3px}
 .account-signup[hidden],.investor-message[hidden],.investor-recovery-link[hidden]{display:none}

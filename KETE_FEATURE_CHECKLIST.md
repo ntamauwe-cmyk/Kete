@@ -162,7 +162,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 - [ ] Plain-language investment explanations
 - [ ] Personalized risk management
 - [ ] Tax optimization suggestions
-- [ ] Scenario simulator with recurring contribution and time horizon inputs
+- [x] Scenario simulator with recurring contribution and time horizon inputs
 
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
@@ -170,3 +170,7 @@ For a feature listed in more than one section, link to shared implementation and
 
 - 8 December 2026, Vercel Preview at commit `8667ea6`: verified the signed-in Providers page automatically returns Alpaca IEX prices, searching Microsoft returns MSFT, MyStocks remains visible, and the launch checklist is absent from Providers.
 - Internal provider launch checks are at the admin-only `#operations` route.
+- 8 December 2026, Preview at `086e894`: confirmed the simulator updates from NGN 9,000,000 at 15 years to NGN 1,200,000 at two years, with each year's contributions visible. Calculation tests also cover compound returns, losses and invalid inputs.
+- The same Preview displayed the signed-in risk questionnaire and loaded the investor's saved-profile state. Supabase tests exercised all three scoring bands, validation, owner reads and writes, and cross-account isolation in a rolled-back transaction. A full save-and-reload test with a dedicated Preview account is still open.
+- The same Preview handled an expired signup link and opened the resend form from sign-in. Public email delivery still requires a confirmation round trip with a non-team account.
+- Portfolio valuation tests cover currency separation, realized and unrealized results, session movement, asset allocation, and missing or mismatched quotes. Approved provider prices and brokerage balance reconciliation still require end-to-end coverage.
