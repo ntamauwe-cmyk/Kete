@@ -106,35 +106,35 @@ function checklistView(records) {
   }).join('');
 }
 
-export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadChecks, saveCheck, alpaca }) {
+export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpaca }) {
   host.innerHTML = `<section class="investor-page provider-workspace">
-    <header class="investor-heading"><div><span class="investor-kicker">PROVIDERS</span><h1>MyStocks Africa</h1>
-    <p>MyStocks test environment · Live trading is disabled.</p></div>
-    ${isAdmin ? '<a class="investor-quiet" href="https://partners.mystocks.africa/partners/sandbox">Partner console ↗</a>' : ''}</header>
-    ${isAdmin ? `<p data-provider-status class="provider-status" role="status" aria-live="polite"></p>
-      <div data-provider-content><p>Loading MyStocks test account…</p></div>
-      <section class="investor-panel provider-section">
-        <h2>Alpaca paper market</h2>
-        <p>US instruments and IEX prices for the paper account owner.</p>
+    <header class="investor-heading"><div><h1>Markets &amp; providers</h1>
+    <p>US market prices from Alpaca and African market test orders through MyStocks.</p></div></header>
+    <section class="investor-panel provider-section" aria-labelledby="alpaca-heading">
+      <h2 id="alpaca-heading">Alpaca · US paper market</h2>
+      ${isAdmin ? `<p>IEX prices for stocks and ETFs in the connected paper account.</p>
         <form class="provider-form" data-provider-form="alpaca">
           <label>Company, fund or ticker<input type="search" name="search" maxlength="80" autocomplete="off" placeholder="Search US instruments"></label>
-          <button class="investor-quiet" type="submit">Show Alpaca prices</button>
+          <button class="investor-quiet" type="submit">Search or refresh</button>
         </form>
-        <div data-alpaca-results aria-live="polite"></div>
-      </section>
-      <section class="investor-panel provider-section"><h2>Production onboarding</h2>
-      <p>Record the evidence required for a controlled MyStocks launch. This checklist tracks readiness.</p>
-      <div data-provider-checks><p>Loading readiness records…</p></div></section>` :
-      `<section class="investor-panel provider-section"><h2>Partner access</h2>
-      <p>The MyStocks test workspace is available to Kete administrators.</p>
-      ${signedIn ? '' : '<a class="investor-primary" href="#signin" data-action="account">Sign in</a>'}</section>`}
+        <div data-alpaca-results aria-live="polite"></div>` : `<p>The Alpaca paper account owner can view US prices here.</p>
+        ${signedIn ? '' : '<a class="investor-primary" href="#signin" data-action="account">Sign in</a>'}`}
+    </section>
+    <section aria-labelledby="mystocks-heading">
+      <div class="provider-source-heading"><div><h2 id="mystocks-heading">MyStocks Africa · Sandbox</h2>
+      <p>Test orders and portfolio activity use virtual funds.</p></div>
+      ${isAdmin ? '<a class="investor-quiet" href="https://partners.mystocks.africa/partners/sandbox">Partner console ↗</a>' : ''}</div>
+      ${isAdmin ? `<p data-provider-status class="provider-status" role="status" aria-live="polite"></p>
+        <div data-provider-content><p>Loading MyStocks test account…</p></div>` :
+        '<p>The test workspace is available to Kete administrators.</p>'}
+    </section>
     </section>`;
   if (!isAdmin) return;
 
   const view = host.querySelector('.provider-workspace');
   const content = view.querySelector('[data-provider-content]');
   const status = view.querySelector('[data-provider-status]');
-  const checklist = view.querySelector('[data-provider-checks]');
+  const alpacaForm = view.querySelector('[data-provider-form="alpaca"]');
   let quote = null;
   let busy = false;
   let quoteFormVersion = 0;
@@ -216,32 +216,61 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadC
     quote = null;
     content.querySelector('[data-provider-quote]')?.replaceChildren();
   });
-  view.addEventListener('submit', async event => {
+  async function loadAlpaca() {
+    const result = view.querySelector('[data-alpaca-results]');
+    const button = alpacaForm.querySelector('button[type="submit"]');
+    if (button.disabled) return;
+    const fields = new FormData(alpacaForm);
+    result.textContent = 'Loading Alpaca prices…';
+    button.disabled = true;
+    try {
+      const data = await alpaca(fields.get('search'));
+      const rows = data.instruments.map(item => [
+        item.symbol, item.name, item.exchange, money(item.price), item.changePct == null ? '—' :
+          (item.changePct > 0 ? '+' : '') + item.changePct.toFixed(2) + '%', time(item.asOf)
+      ]);
+      result.innerHTML = table(['Ticker', 'Company or fund', 'Exchange', 'Last IEX price', 'Change vs prior close', 'Price timestamp'], rows, 'No US instruments match this search.');
+    } catch (error) { result.textContent = error.message; }
+    finally { button.disabled = false; }
+  }
+
+  alpacaForm.addEventListener('submit', event => {
+    event.preventDefault();
+    loadAlpaca();
+  });
+  view.addEventListener('submit', event => {
     const form = event.target;
-    const kind = form.dataset.providerForm;
-    if (!kind) return;
+    if (form.dataset.providerForm !== 'quote') return;
+    event.preventDefault();
+    const fields = new FormData(form);
+    run('quote', { symbol: fields.get('symbol'), side: fields.get('side'), units: Number(fields.get('units')) },
+      form.querySelector('button[type="submit"]'));
+  });
+  loadAlpaca();
+  run('snapshot');
+}
+
+export function mountLaunchChecks(host, { loadChecks, saveCheck }) {
+  host.innerHTML = `<section class="investor-page provider-workspace">
+    <header class="investor-heading"><div><h1>Provider launch checks</h1>
+    <p>Record the evidence required for a controlled MyStocks launch.</p></div></header>
+    <section class="investor-panel provider-section">
+      <p data-operations-status class="provider-status" role="status" aria-live="polite"></p>
+      <div data-provider-checks>Loading readiness records…</div>
+    </section></section>`;
+  const view = host.querySelector('.provider-workspace');
+  const status = view.querySelector('[data-operations-status]');
+  const checklist = view.querySelector('[data-provider-checks]');
+  const message = (text, error = false) => {
+    status.textContent = text;
+    status.classList.toggle('negative', error);
+  };
+  checklist.addEventListener('submit', async event => {
+    const form = event.target;
+    if (form.dataset.providerForm !== 'check') return;
     event.preventDefault();
     const fields = new FormData(form);
     const button = form.querySelector('button[type="submit"]');
-    if (kind === 'alpaca') {
-      const result = view.querySelector('[data-alpaca-results]');
-      result.textContent = 'Loading Alpaca prices…';
-      button.disabled = true;
-      try {
-        const data = await alpaca(fields.get('search'));
-        const rows = data.instruments.map(item => [
-          item.symbol, item.name, item.exchange, money(item.price), item.changePct == null ? '—' :
-            (item.changePct > 0 ? '+' : '') + item.changePct.toFixed(2) + '%', time(item.asOf)
-        ]);
-        result.innerHTML = table(['Ticker', 'Company or fund', 'Exchange', 'Last IEX price', 'Change vs prior close', 'Price timestamp'], rows, 'No US instruments match this search.');
-      } catch (error) { result.textContent = error.message; }
-      finally { button.disabled = false; }
-      return;
-    }
-    if (kind === 'quote') {
-      await run(kind, { symbol: fields.get('symbol'), side: fields.get('side'), units: Number(fields.get('units')) }, button);
-      return;
-    }
     const evidence = String(fields.get('evidence')).trim();
     const state = fields.get('status');
     if (state === 'complete' && !evidence) {
@@ -255,8 +284,7 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadC
     } catch (error) { message(error.message, true); }
     finally { button.disabled = false; }
   });
-  run('snapshot');
   loadChecks().then(rows => { checklist.innerHTML = checklistView(rows); }).catch(() => {
-    checklist.textContent = 'Readiness records could not be loaded. Reopen Providers to retry.';
+    checklist.textContent = 'Readiness records could not be loaded. Refresh this page to retry.';
   });
 }

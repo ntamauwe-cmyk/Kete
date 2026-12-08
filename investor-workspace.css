@@ -6,6 +6,11 @@
 .provider-workspace p{color:var(--kete-muted);line-height:1.55}
 .provider-section{margin-bottom:16px}
 .provider-section>h2{margin:0 0 12px;font-size:20px}
+.provider-source-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:26px}
+.provider-source-heading h2{margin:0 0 6px;font-size:22px}
+.provider-source-heading p{margin:0}
+.provider-source-heading a{text-decoration:none}
+.market-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .provider-broker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .provider-balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .provider-balances dt{color:var(--kete-muted);font-size:12px}
