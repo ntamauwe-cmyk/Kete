@@ -113,7 +113,8 @@ function checklistView(records) {
 export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpaca, requestHeaders, alpacaOrders }) {
   host.innerHTML = `<section class="investor-page provider-workspace">
     <header class="investor-heading"><div><h1>Markets &amp; providers</h1>
-    <p>US market prices from Alpaca and African market test orders through MyStocks.</p></div></header>
+    <p>US market prices from Alpaca and African market test orders through MyStocks.</p></div>
+    ${isAdmin ? '<button type="button" class="investor-quiet" data-view="research">Company research</button>' : ''}</header>
     <section class="investor-panel provider-section" aria-labelledby="alpaca-heading">
       <h2 id="alpaca-heading">Alpaca · US paper market</h2>
       ${isAdmin ? `<p>IEX prices for stocks and ETFs in the connected paper account.</p>

@@ -76,6 +76,25 @@
 .planning-goal-metrics dt{color:#4d5d73}
 .planning-goal-metrics dd{margin:4px 0 0;color:var(--kete-navy);font-weight:750}
 .planning-goals [hidden]{display:none}
+.research-search{grid-template-columns:minmax(160px,440px) auto;justify-content:start;align-items:end;margin-bottom:18px}
+.research-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.45fr);gap:18px;align-items:start}
+.company-research h2,.company-research h3{margin:0 0 9px;color:var(--kete-navy);line-height:1.3}
+.company-research p,.company-research [data-research-detail]{color:#3d4e65;font-size:14px;line-height:1.58}
+.company-research p[data-research-status]:empty{display:none}
+.research-directory ul,.research-management{margin:12px 0 0;padding:0;list-style:none}
+.research-directory li+li{border-top:1px solid var(--kete-line)}
+.research-directory button{display:grid;gap:3px;width:100%;padding:9px;text-align:left;border:0;background:transparent;color:var(--kete-navy);font:inherit;cursor:pointer}
+.research-directory button[aria-pressed="true"]{background:#fff3d5;box-shadow:inset 3px 0 var(--kete-amber)}
+.research-directory button span,.research-management span,.research-metrics small{color:#4d5d73;font-size:12px}
+.research-identity{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:12px}
+.research-identity>span{color:var(--kete-navy);font-weight:750}
+.research-profile>section,.research-statement{margin-top:16px;padding-top:14px;border-top:1px solid var(--kete-line)}
+.research-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px}
+.research-metrics div{padding:10px;background:#f7f3ea}
+.research-metrics dd{margin:4px 0 0;font-weight:800;color:var(--kete-navy)}
+.research-management li{display:grid;gap:3px}
+.research-statement summary{color:var(--kete-navy);font-weight:700;cursor:pointer}
+@media(max-width:700px){.research-layout,.research-search{grid-template-columns:1fr}}
 .portfolio-totals{margin-bottom:14px}
 .portfolio-totals .investor-table th,.portfolio-totals .investor-table td{font-size:12px}
 .portfolio-totals p,.portfolio-allocations p{color:#4d5d73;font-size:13px;line-height:1.55}

@@ -3,6 +3,7 @@ import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
 import { summarizeRecordedTrades } from './portfolio-ledger.js';
+import { mountCompanyResearch } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
 import { mountWatchlistWorkspace } from './watchlist-workspace.js';
 import { mountChecklistWorkspace } from './checklist-workspace.js';
@@ -113,6 +114,15 @@ async function checklistRequest() {
   return result;
 }
 
+async function companyResearchRequest(parameters) {
+  const response = await fetch('/api/mystocks-research?' + new URLSearchParams(parameters), {
+    headers: await adminHeaders()
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'MyStocks company research is unavailable.');
+  return result;
+}
+
 async function alpacaOrderRequest(input = {}) {
   const headers = await adminHeaders();
   const submitting = input.action === 'submit';
@@ -132,7 +142,7 @@ async function alpacaOrderRequest(input = {}) {
 
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', explore: 'Explore', compare: 'Compare', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
+  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', research: 'Company research', explore: 'Explore', compare: 'Compare', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
@@ -452,6 +462,14 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
     }
     mountChecklistWorkspace(host, { loadChecklist: checklistRequest });
     window.scrollTo(0, 0);
+  } else if (view === 'research') {
+    if (!isAdmin) {
+      await show('providers');
+      toast('Company research is available in the administrator workspace.');
+      return;
+    }
+    mountCompanyResearch(host, { request: companyResearchRequest });
+    window.scrollTo(0, 0);
   } else if (view === 'learn') {
     mountLearnWorkspace(host);
     window.scrollTo(0, 0);
@@ -662,7 +680,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -871,6 +889,6 @@ if (supabaseUrl && supabaseKey && host) {
     show('account', location.hash.slice(1));
   } else {
     const initial = location.hash.slice(1);
-    show(['overview', 'explore', 'compare', 'portfolio', 'watchlist', 'plan', 'learn', 'providers', 'operations', 'checklist'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'watchlist', 'plan', 'learn', 'providers', 'research', 'operations', 'checklist'].includes(initial) ? initial : 'overview');
   }
 }
