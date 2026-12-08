@@ -2,15 +2,20 @@ import { mountLaunchChecks, mountProviderWorkspace } from './provider-workspace.
 import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
+import { mountLearnWorkspace } from './learn-workspace.js';
+import { mountWatchlistWorkspace } from './watchlist-workspace.js';
+import { mountChecklistWorkspace } from './checklist-workspace.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
 const host = document.getElementById('pageContent');
 const sessionKey = 'kete.auth.session.v1';
 const riskProfileFields = 'horizon,liquidity,reserves,experience,volatility,risk_band';
+const goalFields = 'id,kind,title,currency,target_amount,saved_amount,target_date';
 let navigationVersion = 0;
 let marketVersion = 0;
 let isAdmin = false;
+let signInDestination = 'portfolio';
 let sessionRefresh;
 const model = { view: 'overview', user: null, profile: null, transactions: [], watchlist: new Set(), compare: new Set(), assets: [], quotes: new Map(), portfolioQuotes: [], portfolioQuoteError: '', marketQuery: '', marketClass: '', marketCursor: '', marketHasMore: false, marketError: '', marketLoading: false, searchTimer: null };
 const session = () => { try { return JSON.parse(localStorage.getItem(sessionKey) || 'null'); } catch { return null; } };
@@ -76,6 +81,12 @@ async function sandboxRequest(body) {
   return result;
 }
 
+async function changeAccountRow(path, method, body) {
+  const rows = await db(path, { method, body, prefer: 'return=representation' });
+  if (!Array.isArray(rows) || rows.length !== 1) throw new Error('This entry could not be updated. Refresh the page and try again.');
+  return rows[0];
+}
+
 async function alpacaPaperRequest(search) {
   const active = await refreshSession();
   if (!active?.access_token) throw new Error('Sign in again to view Alpaca paper data.');
@@ -87,15 +98,51 @@ async function alpacaPaperRequest(search) {
   return result;
 }
 
+async function adminHeaders() {
+  const active = await refreshSession();
+  if (!active?.access_token) throw new Error('Sign in again to open this workspace.');
+  return { Authorization: `Bearer ${active.access_token}` };
+}
+
+async function checklistRequest() {
+  const response = await fetch('/api/checklist', { headers: await adminHeaders() });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'The checklist could not be loaded.');
+  return result;
+}
+
+async function alpacaOrderRequest(input = {}) {
+  const headers = await adminHeaders();
+  const submitting = input.action === 'submit';
+  const path = '/api/alpaca-orders' + (input.reference && !submitting ? '?' + new URLSearchParams({ reference: input.reference }) : '');
+  const response = await fetch(path, submitting
+    ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(input) }
+    : { headers });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || 'The Alpaca paper workspace is unavailable.');
+    error.status = response.status;
+    error.code = result.code;
+    throw error;
+  }
+  return result;
+}
+
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = { portfolio: 'Portfolio', plan: 'Plan', explore: 'Explore', compare: 'Compare', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
+  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', explore: 'Explore', compare: 'Compare', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
   if (accountButton) accountButton.textContent = isAdmin ? 'Admin account' : model.user ? 'My account' : 'Sign in';
   const signup = document.querySelector('.top-actions [data-action="signup"]');
   if (signup) signup.hidden = Boolean(model.user);
+  const checklist = document.querySelector('[data-admin-checklist]');
+  if (checklist) checklist.hidden = !isAdmin;
+}
+
+function marketInstrumentId(asset) {
+  return asset.assetId || `${asset.assetClass}:${asset.symbol || asset.sourceId || '—'}`;
 }
 
 function marketScreen() {
@@ -105,7 +152,7 @@ function marketScreen() {
     const quote = model.quotes.get(symbol.toUpperCase()) || {};
     const px = quote.lastPrice ?? quote.price ?? quote.last ?? quote.close;
     const pct = quote.changePct == null ? null : Number(quote.changePct) * 100;
-    const id = asset.assetId || `${asset.assetClass}:${symbol}`;
+    const id = marketInstrumentId(asset);
     return `<tr><td><strong>${esc(symbol)}</strong><small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${px == null ? '—' : `${money(px, asset.currency || 'USD')}${quoteDate(quote) ? `<small>${esc(quoteDate(quote))}</small>` : ''}`}</td><td>${pct == null ? '—' : `<span class="${pct >= 0 ? 'positive' : 'negative'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
   }).join('');
   const status = model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading approved market data…</strong></div>' : model.marketError ? `<div class="market-state market-unavailable"><span>◎</span><strong>MyStocks Africa market data</strong><p>${esc(model.marketError)}</p><button class="investor-quiet" data-workspace="refresh-market">Refresh data</button></div>` : !model.assets.length ? '<div class="market-state"><strong>No investments match this search.</strong><p>Adjust your search or select another asset class.</p></div>' : '';
@@ -280,7 +327,7 @@ function portfolioScreen() {
   const realized = moneySummary(Object.fromEntries(summary.realized));
   const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
   const performance = portfolioPerformance(currencies);
-  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss on recorded sells, calculated against weighted average cost and grouped by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Execution price − average cost</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div></section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Recorded value</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="explore">Explore products ↗</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
+  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss on recorded sells, calculated against weighted average cost and grouped by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Execution price − average cost</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div></section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Recorded value</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
 }
 
 async function lookupInstruments(params) {
@@ -382,28 +429,67 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
   try { await loadAccount(); }
   catch (error) { toast(error.message); }
   if (version !== navigationVersion) return;
-  if (view === 'providers') {
+  if (view === 'checklist') {
+    if (!model.user) {
+      signInDestination = 'checklist';
+      await show('account', 'signin', 'Sign in with your Kete administrator account to open the checklist.');
+      return;
+    }
+    if (!isAdmin) {
+      await show('providers');
+      toast('The product checklist is available to Kete administrators.');
+      return;
+    }
+    mountChecklistWorkspace(host, { loadChecklist: checklistRequest });
+    window.scrollTo(0, 0);
+  } else if (view === 'learn') {
+    mountLearnWorkspace(host);
+    window.scrollTo(0, 0);
+  } else if (view === 'watchlist') {
+    if (!model.user) {
+      await show('account', 'signin', 'Sign in to manage your private watchlists.');
+      return;
+    }
+    mountWatchlistWorkspace(host, {
+      load: async () => {
+        const [collections, items] = await Promise.all([
+          db('watchlist_collections?select=id,name&order=name.asc,id.asc'),
+          db('watchlist_items?select=instrument_id,instrument_name,instrument_symbol,instrument_exchange,collection_id,research_note,review_on&order=created_at.desc')
+        ]);
+        return { collections, items };
+      },
+      createCollection: name => changeAccountRow('watchlist_collections?select=id,name', 'POST', { name }),
+      renameCollection: (id, name) => changeAccountRow(`watchlist_collections?id=eq.${encodeURIComponent(id)}&select=id,name`, 'PATCH', { name }),
+      deleteCollection: id => changeAccountRow(`watchlist_collections?id=eq.${encodeURIComponent(id)}&select=id`, 'DELETE'),
+      updateItem: (id, values) => changeAccountRow(`watchlist_items?instrument_id=eq.${encodeURIComponent(id)}&select=instrument_id`, 'PATCH', values),
+      removeItem: id => changeAccountRow(`watchlist_items?instrument_id=eq.${encodeURIComponent(id)}&select=instrument_id`, 'DELETE')
+    });
+    window.scrollTo(0, 0);
+  } else if (view === 'providers') {
     mountProviderWorkspace(host, {
       isAdmin,
       signedIn: Boolean(model.user),
       sandbox: sandboxRequest,
-      alpaca: alpacaPaperRequest
+      alpaca: alpacaPaperRequest,
+      requestHeaders: adminHeaders,
+      alpacaOrders: alpacaOrderRequest
     });
     window.scrollTo(0, 0);
   } else if (view === 'plan') {
     mountPlanningWorkspace(host, {
       signedIn: Boolean(model.user),
+      preferredCurrency: model.profile?.preferred_currency,
+      loadGoals: () => db(`investor_goals?select=${goalFields}&order=target_date.asc,id.asc`),
+      saveGoal: (values, id) => changeAccountRow(id
+        ? `investor_goals?id=eq.${encodeURIComponent(id)}&select=${goalFields}`
+        : `investor_goals?select=${goalFields}`, id ? 'PATCH' : 'POST', values),
+      deleteGoal: id => changeAccountRow(`investor_goals?id=eq.${encodeURIComponent(id)}&select=id`, 'DELETE'),
       loadRiskProfile: async () => {
         const rows = await db(`investor_risk_assessments?select=${riskProfileFields}&order=created_at.desc,id.desc&limit=1`);
         return rows[0] ?? null;
       },
       submitRiskProfile: async answers => {
-        const rows = await db(`investor_risk_assessments?select=${riskProfileFields}`, {
-          method: 'POST',
-          prefer: 'return=representation',
-          body: answers
-        });
-        return rows[0];
+        return changeAccountRow(`investor_risk_assessments?select=${riskProfileFields}`, 'POST', answers);
       }
     });
     window.scrollTo(0, 0);
@@ -441,7 +527,9 @@ async function signIn(form) {
   const values = new FormData(form);
   const payload = await authRequest('token?grant_type=password', { email: values.get('email'), password: values.get('password') });
   localStorage.setItem(sessionKey, JSON.stringify({ ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) }));
-  await show('portfolio');
+  const destination = signInDestination;
+  signInDestination = 'portfolio';
+  await show(destination);
   toast('You are signed in to Kete.');
 }
 
@@ -531,7 +619,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="plan"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -542,12 +630,27 @@ async function handleClick(event) {
     return;
   }
   if (nav) { event.preventDefault(); event.stopImmediatePropagation(); await show(nav.dataset.view || 'overview'); return; }
-  if (saved && model.user) {
+  if (saved && (model.user || saved.classList.contains('market-save'))) {
     event.preventDefault(); event.stopImmediatePropagation();
+    if (!model.user) {
+      await show('account', 'signin', 'Sign in to save investments to your private watchlist.');
+      return;
+    }
     const id = saved.dataset.id;
     try {
       if (model.watchlist.has(id)) { await db(`watchlist_items?user_id=eq.${encodeURIComponent(model.user.id)}&instrument_id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); model.watchlist.delete(id); toast(`${id.toUpperCase()} removed from your watchlist.`); }
-      else { await db('watchlist_items', { method: 'POST', body: { user_id: model.user.id, instrument_id: id }, prefer: 'resolution=ignore-duplicates' }); model.watchlist.add(id); toast(`${id.toUpperCase()} saved to your account.`); }
+      else {
+        const instrument = model.assets.find(asset => marketInstrumentId(asset) === id);
+        const body = { user_id: model.user.id, instrument_id: id };
+        if (instrument) {
+          body.instrument_name = String(instrument.name || '').slice(0, 160) || null;
+          body.instrument_symbol = String(instrument.symbol || '').slice(0, 40) || null;
+          body.instrument_exchange = String(instrument.exchange || instrument.exchangeMic || '').slice(0, 40) || null;
+        }
+        await db('watchlist_items', { method: 'POST', body, prefer: 'resolution=ignore-duplicates' });
+        model.watchlist.add(id);
+        toast('Investment saved. Manage it in Watchlists.');
+      }
       saved.classList.toggle('saved', model.watchlist.has(id)); saved.textContent = model.watchlist.has(id) ? '✓ Saved' : '＋ Save';
     } catch (error) { toast(error.message); }
     return;
@@ -709,6 +812,6 @@ if (supabaseUrl && supabaseKey && host) {
     show('account', location.hash.slice(1));
   } else {
     const initial = location.hash.slice(1);
-    show(['overview', 'explore', 'compare', 'portfolio', 'plan', 'providers', 'operations'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'watchlist', 'plan', 'learn', 'providers', 'operations', 'checklist'].includes(initial) ? initial : 'overview');
   }
 }

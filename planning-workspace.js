@@ -1,4 +1,6 @@
 import { projectScenario } from './scenario-projection.js';
+import { goalPanel, inflationPanel, mountGoalPanel, mountInflationPanel } from './goal-planning-workspace.js';
+import { currencies } from './wealth-planning.js';
 
 const questions = [
   ['horizon', 'When will you need most of the money?', ['Within 2 years', 'In 2 to 5 years', 'In more than 5 years']],
@@ -12,7 +14,6 @@ const profiles = {
   balanced: ['Balanced', 'Your answers indicate room for some market swings alongside a need for stability.'],
   growth: ['Growth', 'Your answers indicate a longer horizon and greater tolerance for market swings.']
 };
-const currencies = ['NGN', 'USD', 'GHS', 'KES', 'ZAR'];
 const numericFields = ['starting', 'monthly', 'years', 'annualRate'];
 
 function displayProfile(row) {
@@ -20,11 +21,13 @@ function displayProfile(row) {
   return profile ? profile[0] + ' · ' + profile[1] : 'Your risk profile will appear here after you submit.';
 }
 
-export function mountPlanningWorkspace(host, { signedIn, loadRiskProfile, submitRiskProfile }) {
+export function mountPlanningWorkspace(host, options) {
+  const { signedIn, loadRiskProfile, submitRiskProfile, preferredCurrency } = options;
   host.innerHTML = `<section class="investor-page planning-workspace">
-    <header class="investor-heading"><div><h1>Plan your investments</h1>
-      <p>Understand your risk preferences and see how contributions could build up over time.</p></div></header>
+    <header class="investor-heading"><div><h1>Plan your finances</h1>
+      <p>Set savings goals, understand your risk preferences, and explore how contributions and inflation could affect your money.</p></div></header>
     <div class="planning-grid">
+      ${goalPanel(signedIn)}
       <section class="investor-panel">
         <h2>Risk questionnaire</h2>
         ${signedIn ? `<p>Your answers describe how much risk you can take and how you feel about market swings.</p>
@@ -53,9 +56,11 @@ export function mountPlanningWorkspace(host, { signedIn, loadRiskProfile, submit
         <div data-scenario-result role="region" aria-label="Projection results" aria-live="polite"></div>
         <p class="planning-note">This illustration compounds monthly and adds contributions at month end. Taxes, fees and inflation are excluded.</p>
       </section>
+      ${inflationPanel}
     </div>
   </section>`;
   const view = host.querySelector('.planning-workspace');
+  mountInflationPanel(view, preferredCurrency);
   const scenarioForm = view.querySelector('[data-scenario-form]');
   const scenarioResult = view.querySelector('[data-scenario-result]');
   const renderScenario = () => {
@@ -90,6 +95,7 @@ export function mountPlanningWorkspace(host, { signedIn, loadRiskProfile, submit
   renderScenario();
 
   if (!signedIn) return;
+  mountGoalPanel(view, options);
   const form = view.querySelector('[data-risk-form]');
   const state = view.querySelector('[data-risk-result]');
   const fieldset = form.querySelector('fieldset');

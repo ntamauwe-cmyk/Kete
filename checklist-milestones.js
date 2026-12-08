@@ -1,0 +1,135 @@
+// Keep each group in the order of its checkboxes in KETE_FEATURE_CHECKLIST.md.
+export const checklistMilestones = {
+  '1A': [
+    [75, 'Configure transactional email in Supabase Auth. Verify a customer outside the project team can register, confirm, resend, and sign in.'],
+    [25, 'Connect an approved verification provider. Test the full review, rejection, and retry flow before allowing brokerage onboarding.'],
+    [0, 'Integrate consent, document and liveness checks with the approved identity provider. Verify pass, mismatch, and manual review.'],
+    [0, 'Add consent-based BVN verification through the approved Nigerian provider. Test name and date-of-birth mismatches.'],
+    [0, 'Add consent-based NIN verification through the approved Nigerian provider. Test identity mismatches and unavailable records.'],
+    [0, 'Connect sanctions and politically exposed person screening, case review, and ongoing monitoring. Exercise a match and a false positive.'],
+    [75, 'Save an assessment with a dedicated Preview account, sign in again, and check that its answers and result return.'],
+    [0, 'Add passkey sign-in with platform authenticators. Test enrollment, cross-device use, and lost-device recovery.']
+  ],
+  '1B': [
+    [50, 'Reconcile provider positions and cash, then compare complete values against an approved quote feed in each currency.'],
+    [50, 'Compare session movements with prior closes and reconcile cash flows, fills, time zones, and corporate actions.'],
+    [50, 'Reconcile realized and unrealized results with provider lots, fees, dividends, and currency conversion.'],
+    [50, 'Verify with a funded test portfolio that asset allocation matches the provider and switches to the recorded-cost fallback when prices are missing.'],
+    [50, 'Reconcile provider buying power, settled cash, and pending withdrawals for each customer account.'],
+    [25, 'Add a verified performance history that accounts for contributions and withdrawals. Compare periods against brokerage statements.']
+  ],
+  '1C': [
+    [50, 'Secure customer display rights for each exchange and verify live stock prices, timestamps, and stale-price handling.'],
+    [50, 'Secure customer display rights and verify the live ETF coverage, exchange, currency, and quote timestamps.'],
+    [25, 'Add an approved fixed-income feed. Verify clean versus dirty price, yield basis, and market timestamps.'],
+    [0, 'Connect a licensed FX rate feed. Verify supported currency pairs, quote direction, timestamps, and stale rates.'],
+    [0, 'License benchmark data and verify each named index, including market hours and last-close fallback.'],
+    [0, 'Connect and verify licensed S&P 500 index values and session movement.'],
+    [0, 'Confirm the Nasdaq benchmark, then connect and verify its licensed quote and session movement.'],
+    [0, 'Connect and verify licensed NGX All-Share Index values and market dates.'],
+    [0, 'Connect and verify licensed FTSE 100 values, session movement, and close handling.']
+  ],
+  '1D': [
+    [0, 'Add sourced company profiles and verify the business summary, listing, and source date.'],
+    [0, 'Add management records from filings or an approved provider. Display roles and effective dates.'],
+    [0, 'Show reported revenue with fiscal period, scale, and currency. Reconcile it to the original filing.'],
+    [0, 'Show reported net income with fiscal period and currency. Test losses and restated results.'],
+    [0, 'Use approved prices and shares outstanding to verify market capitalization by listing and currency.'],
+    [0, 'Ingest issuer income statements and verify fiscal periods, restatements, and source links.'],
+    [0, 'Ingest issuer balance sheets and reconcile totals, currency, and reporting dates.'],
+    [0, 'Ingest cash flow statements and verify operating, investing, and financing subtotals.'],
+    [0, 'Calculate or source P/E with its earnings basis, and handle negative or missing earnings.'],
+    [0, 'Calculate or source P/B with the book value date, and handle negative or missing equity.'],
+    [0, 'Verify return on equity against reported income and the stated equity basis.'],
+    [0, 'Verify trailing dividends against the current price and handle special distributions explicitly.'],
+    [0, 'Verify the debt and equity definitions, reporting period, and treatment of negative equity.']
+  ],
+  '1E': [
+    [50, 'Verify the latest intraday session on Preview, then validate each approved provider’s intraday coverage.'],
+    [50, 'Verify a trading week on Preview, including weekends and holidays for the approved exchanges.'],
+    [50, 'Verify a month of chart observations and compare it against source prices.'],
+    [50, 'Verify three months of history through the normal provider picker and compare date boundaries.'],
+    [50, 'Verify one-year history and reconcile price adjustments to the approved feed.'],
+    [50, 'Verify the five-year lookback, sparse histories, and newly listed instruments with the approved feed.'],
+    [50, 'Verify RSI on provider charts using known inputs and confirm how short histories are displayed.'],
+    [50, 'Verify MACD, signal line, and histogram on provider charts using known inputs.'],
+    [50, 'Verify the moving average overlay and its initial lookback using provider history.'],
+    [50, 'Verify upper and lower Bollinger Bands with a known series and live provider history.']
+  ],
+  '1F': [
+    [50, 'Verify paper buy, fill, and reconciliation. Complete provider certification and a controlled live buy after approval.'],
+    [50, 'Verify paper sell, insufficient holdings, fees, and settlement. Complete the approved live sell check.'],
+    [0, 'Add consent, funding checks, recurring schedules, cancellation, and retry controls. Verify the approved provider can execute each instruction once.'],
+    [50, 'Verify the paper market order lifecycle, including quote expiry and closed markets. Run the authorized provider acceptance check.'],
+    [50, 'Verify paper limit orders, pending status and fills. Run the live provider acceptance check.'],
+    [50, 'Verify paper stop triggers and execution. Verify the live provider handles gaps and cancellation correctly.'],
+    [50, 'Verify paper take-profit orders and paired exit cancellation. Run the live provider acceptance check.']
+  ],
+  '1G': [
+    [50, 'Verify an approved catalogue listing can be saved, reopened on a fresh session, and removed.'],
+    [50, 'Create and rename a list, move a saved asset, then delete its list and verify the asset remains under Unfiled.'],
+    [50, 'Save a research note and review date, then re-open them and verify opportunity tracking with approved market data.']
+  ],
+  '1H': [
+    [0, 'Add opted-in price targets, approved quote evaluation, duplicate suppression, and delivery verification.'],
+    [0, 'Connect a dividend calendar and verify ex-date, payment date, and changes for eligible holdings.'],
+    [0, 'Connect an approved earnings calendar and test time zones, rescheduled releases, and opt-outs.'],
+    [0, 'Schedule alerts from verified maturity dates and exercise changes, holidays, and final redemption.'],
+    [0, 'License a news feed and test symbol matching, source attribution, duplicates, and alert preferences.']
+  ],
+  '1I': [
+    [0, 'Add authenticator enrollment, recovery, and step-up checks for sensitive operations.'],
+    [0, 'Add trusted-device review, challenge, and revocation. Test lost-device recovery.'],
+    [25, 'Map encryption and key custody across client, server, and provider boundaries. Implement and verify end-to-end protection where required.'],
+    [0, 'Integrate fraud monitoring and case review. Test identity abuse, unusual activity, and escalation.'],
+    [50, 'Verify refresh, expiry, sign-out, and protected screens across devices. Add session review and device-level revocation.'],
+    [25, 'Record security-sensitive account and order events with privacy-safe, tamper-resistant retention and admin audit access.']
+  ],
+  '1J': [
+    [25, 'Connect broker-issued bank transfer instructions and payout tracking. Reconcile deposits, reversals, and withdrawals by reference.'],
+    [0, 'Enable provider-hosted card funding and supported payout routes. Test authentication, disputes, failures, and reconciliation.'],
+    [0, 'Connect broker-approved mobile money rails for supported countries. Verify receipts, reversals, and payouts.'],
+    [25, 'Show provider-owned wallet balances, activity, and withdrawals. Verify Kete’s records against provider reconciliation.'],
+    [0, 'Confirm broker-approved Paystack arrangements. Test hosted payments, authenticated events, and settlement to the provider.'],
+    [0, 'Confirm broker-approved Flutterwave arrangements. Test hosted payments, authenticated events, and settlement to the provider.'],
+    [25, 'Verify Nigerian bank transfer details, identity matching, payment references, and withdrawals with the licensed provider.']
+  ],
+  '1K': [
+    [25, 'Fetch official provider statements and verify balances, fills, fees, and secure access by reporting period.'],
+    [0, 'Connect provider tax records and verify currency, jurisdiction, tax year, and amended statements.'],
+    [0, 'Reconcile dividend payments with provider records, including withholding tax and currency.'],
+    [0, 'Connect issuer or custodian certificates and verify document ownership and authenticity.'],
+    [0, 'Add secure PDF downloads and verify supported statements, pagination, and access checks.']
+  ],
+  '1L': [
+    [0, 'Connect staffed chat with routing, hours, and conversation history. Verify escalation to an agent.'],
+    [0, 'Configure the customer support mailbox and verify ticket intake, response, and delivery.'],
+    [0, 'Provision staffed phone support and verify call routing and fallback during closed hours.'],
+    [0, 'Connect a sourced support assistant and verify safe handoff when it lacks a reliable answer.']
+  ],
+  '2': [
+    [0, 'Connect licensed news, fundamentals, and historical data. Verify citations, uncertainty, and unsupported explanations.'],
+    [75, 'Verify the fund fee calculator in Preview, including edited amounts, currency, zero fees, and the difference between fund and transaction costs.'],
+    [25, 'Build an explainable score from holdings and risk preferences. Validate concentration, missing data, and currency cases.'],
+    [50, 'Verify all five goal types in Preview and exercise saved amounts, monthly estimates, edits, and deletion on a test account.']
+  ],
+  '3': [
+    [25, 'Connect verified holdings and goals to an approved suitability workflow. Review recommendations, disclosures, and jurisdiction limits.'],
+    [0, 'Use verified declines to trigger neutral prompts. Test that users can still complete the sell flow without pressure.'],
+    [25, 'Add rules for concentration and risk mismatches, and verify suggestions against representative portfolios.'],
+    [75, 'Verify the seven sourced investment explainers in Preview, including corporate bonds, debentures, mutual funds, and Treasury bills.'],
+    [50, 'Verify the inflation calculator, then connect an official dated CPI series to show an observed purchasing-power change.'],
+    [25, 'Build explainable model allocations by risk band and test suitability checks and approved execution handoff.'],
+    [0, 'Build opt-in identity verification, selective profile disclosure, moderation, and verified performance sharing.']
+  ],
+  '4': [
+    [0, 'Obtain compliance sign-off for the advice scope. Verify grounded outputs, disclosures, human review, and suitability restrictions.'],
+    [50, 'Verify a test account can create, edit, reload, and track private goals across all supported categories.'],
+    [25, 'Verify risk diagnostics and repair suggestions with approved prices, holdings, and the investor’s stated risk profile.'],
+    [0, 'Build coaching around stated goals and verified market events. Test user controls and neutral wording.'],
+    [75, 'Verify the Field notes page explains investment types, risks, and costs in accessible language on mobile and desktop.'],
+    [25, 'Connect the questionnaire to live portfolio risk measures and verify limits, alert behavior, and user controls.'],
+    [0, 'Implement jurisdiction-specific rules with professional review and test tax lots, eligibility, portability, and disclosures.'],
+    [100, 'Verified in Preview with monthly contributions, an editable horizon, and a year-by-year breakdown.']
+  ]
+};

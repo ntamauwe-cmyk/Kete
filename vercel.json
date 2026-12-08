@@ -3,6 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/checklist.js": { "includeFiles": "KETE_FEATURE_CHECKLIST.md" }
+  },
   "headers": [
     {
       "source": "/(.*)",

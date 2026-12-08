@@ -19,6 +19,61 @@
 .planning-timeline summary{min-height:34px;cursor:pointer;color:var(--kete-navy);font-weight:700}
 .planning-grid .planning-note,[data-scenario-result]{font-size:13px}
 [data-scenario-result]{margin-top:12px}
+[data-admin-checklist][hidden]{display:none}
+.checklist-overall{display:grid;grid-template-columns:minmax(170px,1fr) minmax(150px,1fr) minmax(220px,1.2fr);gap:24px;align-items:center;padding:24px clamp(18px,4vw,35px);background:var(--kete-navy);color:#fff;border-bottom:5px solid var(--kete-amber)}
+.checklist-overall strong,.checklist-overall span{display:block}
+.checklist-overall strong{font:800 clamp(26px,4vw,42px)/1.1 Manrope,sans-serif;letter-spacing:-.045em;color:var(--kete-amber)}
+.checklist-overall span,.checklist-overall p{margin:6px 0 0;font-size:14px;line-height:1.55}
+.checklist-controls{grid-template-columns:minmax(220px,1.4fr) minmax(150px,1fr) minmax(140px,.8fr);margin-top:24px}
+.checklist-workspace [data-checklist-count],.checklist-workspace [data-checklist-status]{font-size:13px;color:#4d5d73}
+.checklist-workspace [data-checklist-status]:empty{display:none}
+.checklist-group{border-top:2px solid var(--kete-navy);margin-bottom:28px}
+.checklist-group h2{font:800 22px Manrope,sans-serif;color:var(--kete-navy);margin:14px 0}
+.checklist-group ul{padding:0;margin:0;list-style:none}
+.checklist-item{display:grid;grid-template-columns:minmax(140px,1fr) minmax(130px,.65fr) minmax(245px,1.4fr);gap:clamp(12px,3vw,28px);align-items:start;padding:15px 6px;border-top:1px solid var(--kete-line)}
+.checklist-item h3{font:750 15px/1.4 Manrope,sans-serif;color:var(--kete-navy);margin:0}
+.checklist-nested h3{padding-inline-start:14px;border-inline-start:2px solid #dac992}
+.checklist-progress{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:4px}
+.checklist-progress strong{color:var(--kete-navy);font-size:16px;font-variant-numeric:tabular-nums}
+.checklist-progress progress{width:100%;height:10px;accent-color:#ae7700}
+.checklist-progress span{grid-column:1/-1;color:#4d5d73;font-size:12px}
+.checklist-item p{margin:0;color:#3d4e65;font-size:14px;line-height:1.5}
+.checklist-item p span{display:block;color:var(--kete-navy);font-weight:750;font-size:12px;margin-bottom:3px}
+@media(max-width:760px){
+  .checklist-overall{grid-template-columns:1fr 1fr;gap:12px}
+  .checklist-overall p{grid-column:1/-1}
+  .checklist-controls{grid-template-columns:1fr 1fr}
+  .checklist-controls label:first-child{grid-column:1/-1}
+  .checklist-item{grid-template-columns:minmax(0,1fr) minmax(0,.7fr)}
+  .checklist-item p{grid-column:1/-1}
+}
+.learn-workspace-grid,.watchlist-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+.learn-workspace .investor-panel,.watchlist-workspace .investor-panel{padding:clamp(18px,3vw,29px)}
+.learn-workspace h2,.watchlist-workspace h2{margin:0 0 16px;font:800 22px Manrope,sans-serif;color:var(--kete-navy)}
+.learn-workspace p,.learn-workspace a,.watchlist-workspace p{color:#3d4e65;font-size:14px;line-height:1.6}
+.learn-workspace a{color:var(--kete-navy);font-weight:750;text-underline-offset:3px}
+.learn-instruments details,.watchlist-row{border-top:1px solid var(--kete-line);padding:13px 0}
+.learn-instruments summary,.watchlist-row summary,.watchlist-delete summary{color:var(--kete-navy);cursor:pointer;font-weight:750;font-size:15px}
+.learn-workspace .learn-check,.learn-workspace .learn-cost-result{padding:10px 13px;border-inline-start:3px solid var(--kete-amber);background:#fff5d9}
+.learn-workspace .learn-cost-result{color:var(--kete-navy);font-weight:750}
+.watchlist-row summary span{display:block;color:#4d5d73;font-size:12px;margin:4px 0 0 15px}
+.watchlist-row form,.watchlist-filter,.watchlist-delete,.watchlist-filter+form{margin-top:14px}
+.watchlist-row textarea{width:100%;min-height:52px;padding:8px 10px;border:1px solid #cfc7b8;border-radius:7px;color:var(--kete-ink);font:inherit;font-weight:500}
+.watchlist-actions,.planning-goal-actions{display:flex;flex-wrap:wrap;gap:8px}
+.planning-goals{grid-column:1/-1;padding:clamp(18px,4vw,30px)}
+.planning-goals h2,.planning-goals h3{margin:0 0 8px;color:var(--kete-navy)}
+.planning-goals p{color:#4d5d73;font-size:14px;line-height:1.55}
+.planning-goal-header{display:flex;align-items:start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.planning-goal-header>div>p{margin-top:0}
+.planning-goal-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:16px}
+.planning-goal,.planning-goal-editor{padding:16px;border:1px solid var(--kete-line);background:#fffcf3}
+.planning-goal-editor{margin:14px 0}
+.planning-goal-progress{width:100%;height:10px;accent-color:var(--kete-navy)}
+.planning-goal-percent{color:var(--kete-navy);font-weight:750;font-size:13px}
+.planning-goal-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px}
+.planning-goal-metrics dt{color:#4d5d73}
+.planning-goal-metrics dd{margin:4px 0 0;color:var(--kete-navy);font-weight:750}
+.planning-goals [hidden]{display:none}
 .portfolio-totals{margin-bottom:14px}
 .portfolio-totals .investor-table th,.portfolio-totals .investor-table td{font-size:12px}
 .portfolio-totals p,.portfolio-allocations p{color:#4d5d73;font-size:13px;line-height:1.55}

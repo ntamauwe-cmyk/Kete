@@ -1,4 +1,8 @@
 import { mountInstrumentPicker } from './instrument-picker.js';
+import { mountChartWorkspace } from './chart-workspace.js';
+import { mountAlpacaOrders } from './alpaca-orders.js';
+import './chart-workspace.css';
+import './alpaca-orders.css';
 
 const checks = {
   hosted_live: 'Hosted Live approval and enabled scopes',
@@ -16,11 +20,11 @@ const money = (value, currency = 'USD') => value == null ? '—' : new Intl.Numb
 }).format(value);
 const time = value => value && Number.isFinite(new Date(value).getTime()) ? new Date(value).toLocaleString() : '—';
 
-function table(headers, rows, empty) {
+function table(headers, rows, empty, actions) {
   if (!rows.length) return `<p>${empty}</p>`;
   return `<div class="investor-table-wrap"><table class="investor-table provider-table"><thead><tr>
-    ${headers.map(name => `<th scope="col">${name}</th>`).join('')}
-    </tr></thead><tbody>${rows.map(row => `<tr>${row.map(value => `<td>${esc(value ?? '—')}</td>`).join('')}</tr>`).join('')}</tbody>
+    ${headers.map(name => `<th scope="col">${name}</th>`).join('')}${actions ? '<th scope="col">Actions</th>' : ''}
+    </tr></thead><tbody>${rows.map((row, index) => `<tr>${row.map(value => `<td>${esc(value ?? '—')}</td>`).join('')}${actions ? '<td>' + actions(index) + '</td>' : ''}</tr>`).join('')}</tbody>
   </table></div>`;
 }
 
@@ -106,7 +110,7 @@ function checklistView(records) {
   }).join('');
 }
 
-export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpaca }) {
+export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpaca, requestHeaders, alpacaOrders }) {
   host.innerHTML = `<section class="investor-page provider-workspace">
     <header class="investor-heading"><div><h1>Markets &amp; providers</h1>
     <p>US market prices from Alpaca and African market test orders through MyStocks.</p></div></header>
@@ -117,9 +121,11 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
           <label>Company, fund or ticker<input type="search" name="search" maxlength="80" autocomplete="off" placeholder="Search US instruments"></label>
           <button class="investor-quiet" type="submit">Search or refresh</button>
         </form>
-        <div data-alpaca-results aria-live="polite"></div>` : `<p>The Alpaca paper account owner can view US prices here.</p>
+        <div data-alpaca-results aria-live="polite"></div>
+        <div data-alpaca-chart></div>` : `<p>The Alpaca paper account owner can view US prices here.</p>
         ${signedIn ? '' : '<a class="investor-primary" href="#signin" data-action="account">Sign in</a>'}`}
     </section>
+    ${isAdmin ? '<div data-alpaca-orders></div>' : ''}
     <section aria-labelledby="mystocks-heading">
       <div class="provider-source-heading"><div><h2 id="mystocks-heading">MyStocks Africa · Sandbox</h2>
       <p>Test orders and portfolio activity use virtual funds.</p></div>
@@ -135,6 +141,12 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
   const content = view.querySelector('[data-provider-content]');
   const status = view.querySelector('[data-provider-status]');
   const alpacaForm = view.querySelector('[data-provider-form="alpaca"]');
+  const alpacaResults = view.querySelector('[data-alpaca-results]');
+  const chartHost = view.querySelector('[data-alpaca-chart]');
+  const paperHost = view.querySelector('[data-alpaca-orders]');
+  const chart = mountChartWorkspace(chartHost, { requestHeaders });
+  const paperTicket = mountAlpacaOrders(paperHost, { request: alpacaOrders });
+  let instruments = [];
   let quote = null;
   let busy = false;
   let quoteFormVersion = 0;
@@ -217,26 +229,50 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
     content.querySelector('[data-provider-quote]')?.replaceChildren();
   });
   async function loadAlpaca() {
-    const result = view.querySelector('[data-alpaca-results]');
     const button = alpacaForm.querySelector('button[type="submit"]');
     if (button.disabled) return;
     const fields = new FormData(alpacaForm);
-    result.textContent = 'Loading Alpaca prices…';
+    alpacaResults.textContent = 'Loading Alpaca prices…';
     button.disabled = true;
     try {
       const data = await alpaca(fields.get('search'));
-      const rows = data.instruments.map(item => [
+      instruments = data.instruments;
+      const rows = instruments.map(item => [
         item.symbol, item.name, item.exchange, money(item.price), item.changePct == null ? '—' :
           (item.changePct > 0 ? '+' : '') + item.changePct.toFixed(2) + '%', time(item.asOf)
       ]);
-      result.innerHTML = table(['Ticker', 'Company or fund', 'Exchange', 'Last IEX price', 'Change vs prior close', 'Price timestamp'], rows, 'No US instruments match this search.');
-    } catch (error) { result.textContent = error.message; }
+      alpacaResults.innerHTML = table(['Ticker', 'Company or fund', 'Exchange', 'Last IEX price', 'Change vs prior close', 'Price timestamp'],
+        rows, 'No US instruments match this search.', index => {
+          const symbol = esc(instruments[index].symbol);
+          return `<div class="provider-actions">
+            <button type="button" class="investor-quiet" data-select-chart="${index}" aria-label="Chart for ${symbol}">Chart</button>
+            <button type="button" class="investor-quiet" data-select-paper="${index}" aria-label="Paper trade ${symbol}">Paper trade</button>
+          </div>`;
+        });
+      if (instruments.length) chart.selectInstrument(instruments[0]);
+      else chart.clear();
+    } catch (error) {
+      alpacaResults.textContent = error.message;
+      chart.clear();
+    }
     finally { button.disabled = false; }
   }
 
   alpacaForm.addEventListener('submit', event => {
     event.preventDefault();
     loadAlpaca();
+  });
+  alpacaResults.addEventListener('click', event => {
+    const chartButton = event.target.closest('[data-select-chart]');
+    const tradeButton = event.target.closest('[data-select-paper]');
+    if (chartButton) {
+      chart.selectInstrument(instruments[Number(chartButton.dataset.selectChart)]);
+      chartHost.scrollIntoView({ block: 'nearest' });
+    }
+    if (tradeButton) {
+      paperTicket.select(instruments[Number(tradeButton.dataset.selectPaper)]);
+      paperHost.scrollIntoView({ block: 'nearest' });
+    }
   });
   view.addEventListener('submit', event => {
     const form = event.target;
