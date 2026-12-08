@@ -1,4 +1,8 @@
 :root{--kete-navy:#0A2472;--kete-amber:#FFBA08;--kete-cream:#F7F3EA;--kete-ink:#14213b;--kete-muted:#718092;--kete-line:#e6e0d5}
+.account-signup,.top-actions .account-cta{white-space:nowrap;text-decoration:none}
+.account-signup{color:var(--kete-navy);font-size:12px;font-weight:750;padding:8px 3px}
+.account-signup[hidden],.investor-message[hidden],.investor-recovery-link[hidden]{display:none}
+@media(max-width:700px){.top-actions .preview-pill,.top-actions #notificationsButton{display:none}}
 body{background:var(--kete-cream);color:var(--kete-ink)}
 .app-shell{background:var(--kete-cream)}
 .main-area{background:var(--kete-cream)}

@@ -2,6 +2,10 @@ const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.co
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
 const host = document.getElementById('pageContent');
 const sessionKey = 'kete.auth.session.v1';
+let navigationVersion = 0;
+let marketVersion = 0;
+let isAdmin = false;
+let sessionRefresh;
 const model = { view: 'overview', user: null, profile: null, transactions: [], watchlist: new Set(), compare: new Set(), assets: [], quotes: new Map(), portfolioQuotes: new Map(), portfolioQuoteError: '', marketQuery: '', marketClass: '', marketCursor: '', marketHasMore: false, marketError: '', marketLoading: false, searchTimer: null };
 const session = () => { try { return JSON.parse(localStorage.getItem(sessionKey) || 'null'); } catch { return null; } };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -12,7 +16,11 @@ const toast = message => { const node = document.getElementById('toast'); node.t
 async function authRequest(path, body) {
   const response = await fetch(`${supabaseUrl}/auth/v1/${path}`, { method: 'POST', headers: { apikey: supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || 'We could not complete that account request.');
+  if (!response.ok) {
+    const error = new Error(payload.msg || payload.message || payload.error_description || 'We could not complete that account request.');
+    error.status = response.status;
+    throw error;
+  }
   return payload;
 }
 
@@ -20,10 +28,23 @@ async function refreshSession() {
   let current = session();
   if (!current?.refresh_token) return null;
   if (current.expires_at && current.expires_at > Math.floor(Date.now() / 1000) + 60) return current;
-  const payload = await authRequest('token?grant_type=refresh_token', { refresh_token: current.refresh_token });
-  current = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) };
-  localStorage.setItem(sessionKey, JSON.stringify(current));
-  return current;
+  if (!sessionRefresh) {
+    const previousToken = current.refresh_token;
+    sessionRefresh = authRequest('token?grant_type=refresh_token', { refresh_token: previousToken })
+      .then(payload => {
+        if (session()?.refresh_token !== previousToken) return session();
+        const refreshed = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) };
+        localStorage.setItem(sessionKey, JSON.stringify(refreshed));
+        return refreshed;
+      })
+      .catch(error => {
+        if (![400, 401, 403].includes(error.status)) throw error;
+        if (session()?.refresh_token === previousToken) localStorage.removeItem(sessionKey);
+        return session();
+      })
+      .finally(() => { sessionRefresh = null; });
+  }
+  return sessionRefresh;
 }
 
 async function db(path, { method = 'GET', body, prefer } = {}) {
@@ -40,8 +61,10 @@ function setActiveNavigation(view) {
   const name = view === 'portfolio' ? 'Portfolio' : view === 'explore' ? 'Explore' : view === 'compare' ? 'Compare' : 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
-  const accountButton = document.querySelector('[data-action="account"]');
-  if (accountButton) accountButton.textContent = model.user ? 'My account' : 'Sign in';
+  const accountButton = document.querySelector('.top-actions [data-action="account"]');
+  if (accountButton) accountButton.textContent = isAdmin ? 'Admin account' : model.user ? 'My account' : 'Sign in';
+  const signup = document.querySelector('.top-actions [data-action="signup"]');
+  if (signup) signup.hidden = Boolean(model.user);
 }
 
 function marketScreen() {
@@ -72,9 +95,14 @@ function compareScreen() {
   return `<section class="investor-page compare-market-page"><header class="market-intro"><div><span class="investor-kicker">MARKET DATA · SIDE BY SIDE</span><h1>Compare with confidence.</h1><p>Evaluate price movement, currency, exchange and provider eligibility using sourced market records.</p></div><span class="compare-selected-count">${selected.length} SELECTED</span></header><div class="compare-live-note"><strong>Data and analytics</strong><span>15 minute delayed quotes · MyStocks Africa · quote values as of provider timestamp</span></div><div class="compare-market-grid"><section class="investor-panel compare-picker"><div class="investor-panel-head"><div><span class="investor-kicker">MARKET DIRECTORY</span><h2>Select instruments</h2></div></div><div class="market-class-list"><button class="market-class ${!model.marketClass?'active':''}" data-workspace="market-class" data-class="">All</button><button class="market-class ${model.marketClass==='STOCK'?'active':''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass==='ETF'?'active':''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass==='BOND'?'active':''}" data-workspace="market-class" data-class="BOND">Bonds</button></div><label class="market-search compare-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Find a stock, ETF or bond"></label>${status}${model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading verified listings…</strong></div>' : options || '<div class="market-state"><strong>No market records found.</strong></div>'}</section><section class="investor-panel compare-results"><div class="investor-panel-head"><div><span class="investor-kicker">LIVE COMPARISON</span><h2>Selected investments</h2></div></div>${values ? `<div class="compare-asset-grid">${values}</div>` : `<div class="investor-empty"><div><strong>Select investments from the market directory</strong><p>Prices, percentage change, currency and exchange availability will appear for each item.</p></div></div>`}</section></div><p class="investor-disclaimer">Market data provided by MyStocks Africa. Quotes are 15 minutes delayed. Product eligibility and trade execution are confirmed by the licensed investment provider.</p></section>`;
 }
 
-function renderMarketResult() { host.innerHTML = model.view === 'compare' ? compareScreen() : marketScreen(); }
+function renderMarketResult() {
+  if (['overview', 'explore', 'compare'].includes(model.view)) {
+    host.innerHTML = model.view === 'compare' ? compareScreen() : marketScreen();
+  }
+}
 
 async function loadMarket({ append = false } = {}) {
+  const request = ++marketVersion;
   model.marketLoading = true; model.marketError = '';
   if (!append) model.marketCursor = '';
   renderMarketResult();
@@ -85,6 +113,7 @@ async function loadMarket({ append = false } = {}) {
   try {
     const response = await fetch(`/api/mystocks-market?${params}`);
     const payload = await response.json();
+    if (request !== marketVersion) return;
     if (!response.ok) throw new Error(payload.error || 'Market data is temporarily unavailable.');
     const page = payload.data || [];
     model.assets = append ? [...model.assets, ...page] : page;
@@ -94,9 +123,14 @@ async function loadMarket({ append = false } = {}) {
     if (symbols.length) {
       const quoteResponse = await fetch(`/api/mystocks-market?mode=quotes&symbols=${encodeURIComponent(symbols.join(','))}`);
       const quotePayload = await quoteResponse.json();
+      if (request !== marketVersion) return;
       if (quoteResponse.ok) for (const quote of quotePayload.data || []) model.quotes.set(String(quote.symbol || '').toUpperCase(), quote);
     }
-  } catch (error) { model.marketError = error.message; if (!append) model.assets = []; }
+  } catch (error) {
+    if (request !== marketVersion) return;
+    model.marketError = error.message;
+    if (!append) model.assets = [];
+  }
   model.marketLoading = false;
   renderMarketResult();
 }
@@ -170,25 +204,48 @@ function tradeDialog() {
 
 async function loadAccount() {
   const current = await refreshSession();
-  if (!current?.access_token) { model.user = null; model.transactions = []; model.watchlist.clear(); return; }
+  if (!current?.access_token) {
+    model.user = null;
+    isAdmin = false;
+    model.profile = null;
+    model.transactions = [];
+    model.portfolioQuotes.clear();
+    model.watchlist.clear();
+    return;
+  }
   model.user = current.user;
-  const [profiles, transactions, watchlist] = await Promise.all([
+  const [profiles, transactions, watchlist, admin] = await Promise.all([
     db(`profiles?user_id=eq.${encodeURIComponent(model.user.id)}&select=display_name,preferred_currency&limit=1`),
     db('portfolio_transactions?select=id,instrument_id,symbol,instrument_name,asset_type,exchange,side,units,unit_price,currency,executed_at,note&order=executed_at.desc'),
-    db('watchlist_items?select=instrument_id&order=created_at.desc')
+    db('watchlist_items?select=instrument_id&order=created_at.desc'),
+    db('kete_admins?select=user_id&limit=1').catch(() => [])
   ]);
+  if (session()?.user?.id !== current.user?.id) return;
+  isAdmin = admin.length === 1;
   model.profile = profiles?.[0] || null;
   model.transactions = transactions || [];
   model.watchlist = new Set((watchlist || []).map(item => item.instrument_id));
 }
 
-async function show(view = 'overview') {
+async function show(view = 'overview', authMode = 'signin', message = '') {
+  const version = ++navigationVersion;
   model.view = view;
+  history.replaceState(null, '', '#' + (view === 'account' ? authMode : view));
   setActiveNavigation(view);
+  if (view === 'account') {
+    host.innerHTML = accountScreen(message);
+    setAuthMode(authMode);
+    window.scrollTo(0, 0);
+    return;
+  }
   try { await loadAccount(); }
   catch (error) { toast(error.message); }
-  if (view === 'account') host.innerHTML = accountScreen();
-  else if (view === 'portfolio' && model.user) { await loadPortfolioQuotes(); host.innerHTML = portfolioScreen(); }
+  if (version !== navigationVersion) return;
+  if (view === 'portfolio' && model.user) {
+    await loadPortfolioQuotes();
+    if (version !== navigationVersion) return;
+    host.innerHTML = portfolioScreen();
+  }
   else if (view === 'portfolio') host.innerHTML = accountScreen('Sign in to open your private portfolio.');
   else { await loadMarket(); const compareCount = document.getElementById('compareCount'); if (compareCount) compareCount.textContent = model.compare.size; }
   setActiveNavigation(view);
@@ -247,7 +304,13 @@ async function handleClick(event) {
   const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="explore"], [data-view="compare"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
-  if (authButton) { event.preventDefault(); event.stopImmediatePropagation(); await show(model.user ? 'overview' : 'account'); return; }
+  const signupButton = event.target.closest('[data-action="signup"]');
+  if (authButton || signupButton) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    await show(model.user ? 'portfolio' : 'account', signupButton ? 'signup' : 'signin');
+    return;
+  }
   if (nav) { event.preventDefault(); event.stopImmediatePropagation(); await show(nav.dataset.view); return; }
   if (saved && model.user) {
     event.preventDefault(); event.stopImmediatePropagation();
@@ -279,7 +342,14 @@ async function handleClick(event) {
     backdrop.hidden = false;
   }
   if (action.dataset.workspace === 'close-modal') document.getElementById('modalBackdrop').hidden = true;
-  if (action.dataset.workspace === 'logout') { const current = session(); if (current?.access_token) fetch(`${supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}` } }).catch(() => {}); localStorage.removeItem(sessionKey); model.user = null; await show('account'); toast('You have signed out.'); }
+  if (action.dataset.workspace === 'logout') {
+    const current = session();
+    if (current?.access_token) fetch(`${supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}` } }).catch(() => {});
+    localStorage.removeItem(sessionKey);
+    await loadAccount();
+    await show('account');
+    toast('You have signed out.');
+  }
   if (action.dataset.workspace === 'unwatch') { try { await db(`watchlist_items?user_id=eq.${encodeURIComponent(model.user.id)}&instrument_id=eq.${encodeURIComponent(action.dataset.id)}`, { method: 'DELETE' }); model.watchlist.delete(action.dataset.id); host.innerHTML = portfolioScreen(); } catch (error) { toast(error.message); } }
 }
 
@@ -307,21 +377,44 @@ document.addEventListener('submit', async event => {
   }
   if (event.target.id === 'investorAuthForm') {
     event.preventDefault();
-    try { const mode = new FormData(event.target).get('mode'); mode === 'signup' ? await signUp(event.target) : await signIn(event.target); }
-    catch (error) { host.innerHTML = accountScreen(error.message); }
+    const form = event.target;
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      if (form.elements.mode.value === 'signup') await signUp(form);
+      else await signIn(form);
+    } catch (error) {
+      if (form.isConnected) {
+        const message = form.parentElement.querySelector('.investor-message') || document.createElement('div');
+        message.className = 'investor-message';
+        message.setAttribute('role', 'alert');
+        message.textContent = error.message;
+        if (!message.isConnected) form.before(message);
+      }
+    } finally { submit.disabled = false; }
   }
   if (event.target.id === 'tradeRecordForm') { event.preventDefault(); try { await saveTrade(event.target); } catch (error) { toast(error.message); } }
 }, true);
+function setAuthMode(mode) {
+  const form = document.getElementById('investorAuthForm');
+  if (!form) return;
+  document.querySelectorAll('[data-auth-mode]').forEach(item => {
+    const selected = item.dataset.authMode === mode;
+    item.classList.toggle('active', selected);
+    item.setAttribute('aria-pressed', String(selected));
+  });
+  form.elements.mode.value = mode;
+  form.elements.password.minLength = mode === 'signup' ? 8 : 0;
+  form.elements.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  form.querySelector('.investor-name-field').hidden = mode !== 'signup';
+  form.querySelector('[data-workspace="recover"]').hidden = mode === 'signup';
+  form.querySelector('button[type="submit"]').innerHTML = mode === 'signup' ? 'Create Kete account <span>↗</span>' : 'Sign in securely <span>↗</span>';
+}
 document.addEventListener('click', event => {
   const tab = event.target.closest('[data-auth-mode]');
   if (!tab) return;
-  document.querySelectorAll('[data-auth-mode]').forEach(item => item.classList.toggle('active', item === tab));
-  const form = document.getElementById('investorAuthForm');
-  const mode = tab.dataset.authMode;
-  form.elements.mode.value = mode;
-  form.elements.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-  form.querySelector('.investor-name-field').hidden = mode !== 'signup';
-  form.querySelector('button[type="submit"]').innerHTML = mode === 'signup' ? 'Create Kete account <span>↗</span>' : 'Sign in securely <span>↗</span>';
+  setAuthMode(tab.dataset.authMode);
+  history.replaceState(null, '', '#' + tab.dataset.authMode);
 }, true);
 document.addEventListener('input', event => {
   if (event.target.id !== 'marketSearch') return;
@@ -341,5 +434,14 @@ if (supabaseUrl && supabaseKey && host) {
   if (recoveryHash.get('type') === 'recovery' && recoveryHash.get('access_token')) {
     const recovered = { access_token: recoveryHash.get('access_token'), refresh_token: recoveryHash.get('refresh_token'), expires_in: Number(recoveryHash.get('expires_in') || 3600), expires_at: Number(recoveryHash.get('expires_at') || Math.floor(Date.now() / 1000) + 3600) };
     localStorage.setItem(sessionKey, JSON.stringify(recovered)); showPasswordUpdate();
-  } else show('overview');
+  } else if (recoveryHash.get('type') === 'signup' && recoveryHash.get('access_token')) {
+    show('account', 'signin', 'Your email is confirmed. Sign in to continue.');
+  } else if (recoveryHash.has('error')) {
+    show('account', 'signin', 'This email link is no longer valid. Sign in or request a fresh link.');
+  } else if (location.hash === '#signup' || location.hash === '#signin') {
+    show('account', location.hash.slice(1));
+  } else {
+    const initial = location.hash.slice(1);
+    show(['overview', 'explore', 'compare', 'portfolio'].includes(initial) ? initial : 'overview');
+  }
 }
