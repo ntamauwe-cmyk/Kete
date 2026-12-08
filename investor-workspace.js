@@ -1,3 +1,5 @@
+import { mountProviderWorkspace } from './provider-workspace.js';
+
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
 const host = document.getElementById('pageContent');
@@ -56,9 +58,22 @@ async function db(path, { method = 'GET', body, prefer } = {}) {
   return payload;
 }
 
+async function sandboxRequest(body) {
+  const active = await refreshSession();
+  if (!active?.access_token) throw new Error('Sign in again to open the test workspace.');
+  const response = await fetch('/api/mystocks-sandbox', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + active.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'The MyStocks test service is unavailable.');
+  return result;
+}
+
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = view === 'portfolio' ? 'Portfolio' : view === 'explore' ? 'Explore' : view === 'compare' ? 'Compare' : 'Overview';
+  const name = { portfolio: 'Portfolio', explore: 'Explore', compare: 'Compare', providers: 'Providers', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
@@ -241,7 +256,22 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
   try { await loadAccount(); }
   catch (error) { toast(error.message); }
   if (version !== navigationVersion) return;
-  if (view === 'portfolio' && model.user) {
+  if (view === 'providers') {
+    mountProviderWorkspace(host, {
+      isAdmin,
+      signedIn: Boolean(model.user),
+      sandbox: sandboxRequest,
+      loadChecks: () => db('provider_onboarding_checks?provider=eq.mystocks&select=check_key,status,evidence'),
+      saveCheck: (checkKey, status, evidence) => db('provider_onboarding_checks?on_conflict=provider,check_key', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: {
+          provider: 'mystocks', check_key: checkKey, status, evidence,
+          updated_by: model.user.id, updated_at: new Date().toISOString()
+        }
+      })
+    });
+  } else if (view === 'portfolio' && model.user) {
     await loadPortfolioQuotes();
     if (version !== navigationVersion) return;
     host.innerHTML = portfolioScreen();
@@ -255,7 +285,7 @@ async function signIn(form) {
   const values = new FormData(form);
   const payload = await authRequest('token?grant_type=password', { email: values.get('email'), password: values.get('password') });
   localStorage.setItem(sessionKey, JSON.stringify({ ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) }));
-  await show('overview');
+  await show('portfolio');
   toast('You are signed in to Kete.');
 }
 
@@ -301,17 +331,17 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="explore"], [data-view="compare"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
   if (authButton || signupButton) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    await show(model.user ? 'portfolio' : 'account', signupButton ? 'signup' : 'signin');
+    await show(model.user ? (isAdmin ? 'providers' : 'portfolio') : 'account', signupButton ? 'signup' : 'signin');
     return;
   }
-  if (nav) { event.preventDefault(); event.stopImmediatePropagation(); await show(nav.dataset.view); return; }
+  if (nav) { event.preventDefault(); event.stopImmediatePropagation(); await show(nav.dataset.view || 'overview'); return; }
   if (saved && model.user) {
     event.preventDefault(); event.stopImmediatePropagation();
     const id = saved.dataset.id;
@@ -442,6 +472,6 @@ if (supabaseUrl && supabaseKey && host) {
     show('account', location.hash.slice(1));
   } else {
     const initial = location.hash.slice(1);
-    show(['overview', 'explore', 'compare', 'portfolio'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'providers'].includes(initial) ? initial : 'overview');
   }
 }

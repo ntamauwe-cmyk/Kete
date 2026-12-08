@@ -11,7 +11,9 @@ Status key: **Done** = implemented and verified; **Partial** = interface or limi
 - [~] Supabase email sign-up/sign-in/sign-out and password recovery flows implemented; redirect allowlist, email confirmation, and account recovery must be configured and verified in the deployed project.
 - [x] User-owned profiles, watchlists and positions are protected by existing row-level security policies; a user-scoped portfolio trade ledger and migration are added.
 - [~] Investor portfolio calculates open cost basis and realized profit/loss from recorded transactions. Live valuations and unrealized profit/loss are gated on approved market-data rights and provider feed access.
-- [~] MyStocks Africa read-only assets, quotes and market-movers proxy is implemented. The portal confirms isolated sandbox access with 15-minute delayed quotes; the sandbox key and public-display approval gate are not configured in Vercel.
+- [~] MyStocks Africa catalogue and quotes proxy is implemented. The sandbox key is configured in Vercel Preview. Public display requires separate authorization.
+- [~] The restricted MyStocks Preview workspace supports creating a test account, virtual funding, buy/sell quotes, simulated market orders, and holdings-to-fills reconciliation. Complete the signed-in sandbox acceptance scenarios before a controlled pilot.
+- [~] The admin provider workspace records onboarding evidence. MyStocks Hosted Live approval and production credentials are external dependencies.
 - [ ] Production trading, user account onboarding/KYC, payments and custody through a licensed provider.
 - [ ] Confirm MyStocks data display and redistribution rights, then configure the approved provider key and feed access.
 - [ ] Production portfolio reconciliation, real-time or delayed quote valuations, corporate actions, FX conversion and verified P&L.

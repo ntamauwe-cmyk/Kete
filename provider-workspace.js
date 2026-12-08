@@ -1,0 +1,217 @@
+const checks = {
+  hosted_live: 'Hosted Live approval and enabled scopes',
+  market_data: 'Market data display and redistribution rights',
+  custody_funding: 'Licensed broker, custodian and direct funding instructions',
+  kyc: 'Investor verification and eligibility',
+  acceptance: 'Sandbox acceptance scenarios',
+  reconciliation: 'Cash and custody reconciliation sign-off',
+  operations: 'Webhook verification, monitoring and incident response',
+  pilot: 'Controlled pilot limits and launch approval'
+};
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const money = (value, currency = 'USD') => value == null ? '—' : new Intl.NumberFormat('en', {
+  style: 'currency', currency: /^[A-Z]{3}$/.test(currency ?? '') ? currency : 'USD'
+}).format(value);
+const time = value => value && Number.isFinite(new Date(value).getTime()) ? new Date(value).toLocaleString() : '—';
+
+function table(headers, rows, empty) {
+  if (!rows.length) return `<p>${empty}</p>`;
+  return `<div class="investor-table-wrap"><table class="investor-table provider-table"><thead><tr>
+    ${headers.map(name => `<th scope="col">${name}</th>`).join('')}
+    </tr></thead><tbody>${rows.map(row => `<tr>${row.map(value => `<td>${esc(value ?? '—')}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function snapshotView(data) {
+  if (!data.account) return `<section class="investor-panel provider-section"><h2>Open a test account</h2>
+    <p>MyStocks creates a virtual investing account for this Kete administrator.</p>
+    <button type="button" class="investor-primary" data-provider-action="create">Open MyStocks test account</button></section>`;
+  const orders = data.orders.map(o => [o.symbol, o.id, o.side, o.units, o.filled, o.execution, o.settlement, money(o.fee), money(o.total), time(o.placedAt)]);
+  const holdings = data.holdings.map(p => {
+    const gain = p.valued ? p.gainUsd : null;
+    const percentage = gain !== null && p.investedUsd > 0 ? ' (' + (gain / p.investedUsd * 100).toFixed(2) + '%)' : '';
+    return [p.symbol, p.units, money(p.valued ? p.localPrice : null, p.currency), money(p.valued ? p.valueUsd : null),
+      money(gain) + percentage, time(p.asOf) + (p.stale ? ' · Stale' : '')];
+  });
+  const proof = data.reconciliation;
+  const differences = proof.lines.map(row => [row.symbol, row.reportedUnits, row.netFilledUnits, row.difference]);
+  return `<div class="provider-broker-grid">
+    <section class="investor-panel provider-section">
+      <h2>Test account</h2>
+      <dl class="provider-balances">
+        <div><dt>Virtual cash</dt><dd>${money(data.balances.cash)}</dd></div>
+        <div><dt>Buying power</dt><dd>${money(data.balances.buyingPower)}</dd></div>
+        <div><dt>Unsettled</dt><dd>${money(data.balances.unsettled)}</dd></div>
+      </dl>
+      <p>Account status · ${esc(data.account.status || 'Unknown')}</p>
+      <div class="provider-actions">
+        <button type="button" class="investor-primary" data-provider-action="credit">Credit $1,000 in virtual funds</button>
+        <button type="button" class="investor-quiet" data-provider-action="snapshot">Refresh</button>
+      </div>
+      <p class="provider-note">One virtual credit per UTC day.</p>
+    </section>
+    <section class="investor-panel provider-section">
+      <h2>Place a test order</h2>
+      <form class="provider-form" data-provider-form="quote">
+        <label>Symbol<input name="symbol" maxlength="32" autocomplete="off" placeholder="e.g. SCOM.KE" required></label>
+        <label>Side<select name="side"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+        <label>Whole units<input name="units" type="number" min="1" max="1000000" step="1" value="1" required></label>
+        <button type="submit" class="investor-primary">Get MyStocks quote</button>
+      </form>
+      <div data-provider-quote></div>
+    </section>
+  </div>
+  <section class="investor-panel provider-section"><h2>Test orders</h2>
+    ${table(['Symbol', 'Order', 'Side', 'Units', 'Filled', 'Execution', 'Settlement', 'Fee', 'Total', 'Submitted'], orders, 'Test orders appear here.')}
+  </section>
+  <section class="investor-panel provider-section"><h2>Test holdings</h2>
+    ${table(['Symbol', 'Units', 'Local price', 'Value (USD)', 'Unrealized gain/loss', 'Price timestamp'], holdings, 'Test positions appear here.')}
+  </section>
+  <section class="investor-panel provider-section"><h2>Portfolio reconciliation</h2>
+    <p><strong>${esc(proof.state)}</strong> · MyStocks holdings compared with net executed units.</p>
+    ${table(['Symbol', 'Reported units', 'Net filled units', 'Difference'], differences, 'Run a simulated buy or sell to generate order records.')}
+    <p class="provider-note">Checked ${esc(time(data.checkedAt))}. Live cash and custody reconciliation requires broker and custodian statements.</p>
+  </section>`;
+}
+
+function quoteView(q) {
+  return `<section class="provider-quote"><h3>${q.side === 'BUY' ? 'Buy' : 'Sell'} ${esc(q.units)} · ${esc(q.symbol)}</h3>
+    <dl class="provider-balances">
+      <div><dt>Per unit</dt><dd>${money(q.unitPrice, q.currency)}</dd></div>
+      <div><dt>MyStocks fee</dt><dd>${money(q.feeUsd)}</dd></div>
+      <div><dt>${q.side === 'BUY' ? 'Total cost' : 'Estimated proceeds'}</dt><dd>${money(q.amountUsd)}</dd></div>
+    </dl>
+    <p class="provider-note">Delayed quote · ${esc(time(q.asOf))} · expires ${esc(time(q.expiresAt))}.${q.stale ? ' MyStocks marked this price stale.' : ''}</p>
+    ${q.confirmation ? '<button type="button" class="investor-primary" data-provider-action="submit">Confirm simulated order</button>' :
+      `<p class="negative">${q.side === 'BUY' ? 'Insufficient virtual buying power.' : 'Insufficient units to sell.'}</p>`}
+  </section>`;
+}
+
+function checklistView(records) {
+  const byKey = new Map(records.map(row => [row.check_key, row]));
+  return Object.entries(checks).map(([key, name]) => {
+    const row = byKey.get(key);
+    const current = row?.status || 'pending';
+    const options = [['pending', 'Pending'], ['in_progress', 'In progress'], ['complete', 'Evidence recorded']];
+    return `<form class="onboarding-row" data-provider-form="check" data-check="${key}">
+      <h3>${name}</h3>
+      <label>Status<select name="status">${options.map(([value, label]) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+      <label>Evidence or reference<input name="evidence" maxlength="1000" value="${esc(row?.evidence)}"></label>
+      <button class="investor-quiet" type="submit">Save</button>
+    </form>`;
+  }).join('');
+}
+
+export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, loadChecks, saveCheck }) {
+  host.innerHTML = `<section class="investor-page provider-workspace">
+    <header class="investor-heading"><div><span class="investor-kicker">PROVIDERS</span><h1>MyStocks Africa</h1>
+    <p>MyStocks test environment · Live trading is disabled.</p></div>
+    ${isAdmin ? '<a class="investor-quiet" href="https://partners.mystocks.africa/partners/sandbox">Partner console ↗</a>' : ''}</header>
+    ${isAdmin ? `<p data-provider-status class="provider-status" role="status" aria-live="polite"></p>
+      <div data-provider-content><p>Loading MyStocks test account…</p></div>
+      <section class="investor-panel provider-section"><h2>Production onboarding</h2>
+      <p>Record the evidence required for a controlled MyStocks launch. This checklist tracks readiness.</p>
+      <div data-provider-checks><p>Loading readiness records…</p></div></section>` :
+      `<section class="investor-panel provider-section"><h2>Partner access</h2>
+      <p>The MyStocks test workspace is available to Kete administrators.</p>
+      ${signedIn ? '' : '<a class="investor-primary" href="#signin" data-action="account">Sign in</a>'}</section>`}
+    </section>`;
+  if (!isAdmin) return;
+
+  const view = host.querySelector('.provider-workspace');
+  const content = view.querySelector('[data-provider-content]');
+  const status = view.querySelector('[data-provider-status]');
+  const checklist = view.querySelector('[data-provider-checks]');
+  let quote = null;
+  let busy = false;
+  let quoteFormVersion = 0;
+
+  const message = (text, error = false) => {
+    status.textContent = text;
+    status.classList.toggle('negative', error);
+  };
+
+  async function run(action, fields = {}, button) {
+    if (busy) return;
+    busy = true;
+    if (button) button.disabled = true;
+    let order;
+    message('Contacting MyStocks…');
+    try {
+      if (action === 'quote') {
+        const version = quoteFormVersion;
+        const target = content.querySelector('[data-provider-quote]');
+        target.replaceChildren();
+        const nextQuote = await sandbox({ action, ...fields });
+        if (version !== quoteFormVersion) {
+          message('Order details changed. Get a quote for the updated order.');
+          return;
+        }
+        quote = nextQuote;
+        target.innerHTML = quoteView(quote);
+        message('Quote received.');
+        return;
+      }
+      if (action === 'submit') {
+        if (!quote?.confirmation) throw new Error('Get a fresh quote to continue.');
+        const { confirmation } = quote;
+        quote = null;
+        content.querySelector('[data-provider-quote]').replaceChildren();
+        order = (await sandbox({ action, confirmation })).order;
+      }
+      if (action === 'credit') await sandbox({ action });
+      quote = null;
+      const snapshot = await sandbox({ action: action === 'create' ? 'create' : 'snapshot' });
+      content.innerHTML = snapshotView(snapshot);
+      message(order ? 'Order ' + order.id + ' · ' + (order.execution || 'Received') :
+        action === 'credit' ? 'Virtual balance refreshed.' : 'MyStocks records refreshed.');
+    } catch (error) {
+      message((order ? 'Order ' + order.id + ' received. ' : '') + error.message, true);
+      if (action === 'snapshot' && !content.querySelector('button')) {
+        content.innerHTML = '<button class="investor-quiet" type="button" data-provider-action="snapshot">Retry MyStocks connection</button>';
+      }
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  view.addEventListener('click', event => {
+    const button = event.target.closest('[data-provider-action]');
+    if (button) run(button.dataset.providerAction, {}, button);
+  });
+  view.addEventListener('input', event => {
+    if (!event.target.closest('[data-provider-form="quote"]')) return;
+    quoteFormVersion++;
+    quote = null;
+    content.querySelector('[data-provider-quote]')?.replaceChildren();
+  });
+  view.addEventListener('submit', async event => {
+    const form = event.target;
+    const kind = form.dataset.providerForm;
+    if (!kind) return;
+    event.preventDefault();
+    const fields = new FormData(form);
+    const button = form.querySelector('button[type="submit"]');
+    if (kind === 'quote') {
+      await run(kind, { symbol: fields.get('symbol'), side: fields.get('side'), units: Number(fields.get('units')) }, button);
+      return;
+    }
+    const evidence = String(fields.get('evidence')).trim();
+    const state = fields.get('status');
+    if (state === 'complete' && !evidence) {
+      message('Add an evidence reference before marking this check complete.', true);
+      return;
+    }
+    button.disabled = true;
+    try {
+      await saveCheck(form.dataset.check, state, evidence);
+      message('Readiness record saved.');
+    } catch (error) { message(error.message, true); }
+    finally { button.disabled = false; }
+  });
+  run('snapshot');
+  loadChecks().then(rows => { checklist.innerHTML = checklistView(rows); }).catch(() => {
+    checklist.textContent = 'Readiness records could not be loaded. Reopen Providers to retry.';
+  });
+}
