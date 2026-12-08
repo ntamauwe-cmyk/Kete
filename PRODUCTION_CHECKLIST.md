@@ -7,20 +7,21 @@ Status key: **Done** = implemented and verified; **Partial** = interface or limi
 ## Current build status
 
 - [x] Premium Kete web interface and primary navigation.
-- [x] Fund comparison page with editable amount, expense-ratio cost estimates, fee ranking, and fund-count exposure summaries.
-- [x] Alpaca paper account connectivity check on the Vercel preview. This confirms a simulated account only; it does not enable real investing or public redistribution of its market data.
-- [~] Supabase project and browser-side sign-in entry point exist; production authentication, database-backed profiles, and authorization policies still need completion and verification.
-- [~] Fund catalog and some quote fields are illustrative/sample values. They must not be presented as live data.
-- [ ] Live production broker/custodian integrations and actual order placement.
-- [ ] African product and provider feed, account onboarding, KYC, and real cash funding workflows.
-- [ ] Production portfolio accounting, real-time position valuation, and verified profit/loss.
+- [~] Responsive Kete workspace with public market directory, multi-asset comparison, investor account, portfolio, and provider navigation.
+- [~] Supabase email sign-up/sign-in/sign-out and password recovery flows implemented; redirect allowlist, email confirmation, and account recovery must be configured and verified in the deployed project.
+- [x] User-owned profiles, watchlists and positions are protected by existing row-level security policies; a user-scoped portfolio trade ledger and migration are added.
+- [~] Investor portfolio calculates open cost basis and realized profit/loss from recorded transactions. Live valuations and unrealized profit/loss are gated on approved market-data rights and provider feed access.
+- [~] MyStocks Africa read-only assets, quotes and market-movers proxy is implemented. The portal confirms isolated sandbox access with 15-minute delayed quotes; the sandbox key and public-display approval gate are not configured in Vercel.
+- [ ] Production trading, user account onboarding/KYC, payments and custody through a licensed provider.
+- [ ] Confirm MyStocks data display and redistribution rights, then configure the approved provider key and feed access.
+- [ ] Production portfolio reconciliation, real-time or delayed quote valuations, corporate actions, FX conversion and verified P&L.
 - [ ] Compliance, security, operations, support, and launch-readiness sign-off.
 
 ## Compulsory for production
 
 ### 1. Product access and investor accounts
 
-- [ ] Supabase authentication: registration, sign-in, sign-out, recovery, session expiry, and account deletion.
+- [~] Supabase authentication: registration, sign-in, sign-out, recovery and session refresh are implemented. Account deletion and deployed redirect/confirmation verification remain.
 - [ ] Investor profile, country/residency, base currency, preferences, and consent records.
 - [ ] Server-side authorization and row-level security for every investor-owned record.
 - [ ] KYC/AML and sanctions screening through the selected regulated partner; clear review, rejection, and retry states.

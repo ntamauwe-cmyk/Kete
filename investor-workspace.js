@@ -1,0 +1,345 @@
+const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
+const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
+const host = document.getElementById('pageContent');
+const sessionKey = 'kete.auth.session.v1';
+const model = { view: 'overview', user: null, profile: null, transactions: [], watchlist: new Set(), compare: new Set(), assets: [], quotes: new Map(), portfolioQuotes: new Map(), portfolioQuoteError: '', marketQuery: '', marketClass: '', marketCursor: '', marketHasMore: false, marketError: '', marketLoading: false, searchTimer: null };
+const session = () => { try { return JSON.parse(localStorage.getItem(sessionKey) || 'null'); } catch { return null; } };
+const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const money = (value, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(value || 0));
+const quoteDate = quote => { const raw = quote.asOf || quote.timestamp || quote.updatedAt || quote.updated_at; if (!raw) return ''; const date = new Date(raw); return Number.isNaN(date.getTime()) ? '' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); };
+const toast = message => { const node = document.getElementById('toast'); node.textContent = message; node.classList.add('show'); window.setTimeout(() => node.classList.remove('show'), 3200); };
+
+async function authRequest(path, body) {
+  const response = await fetch(`${supabaseUrl}/auth/v1/${path}`, { method: 'POST', headers: { apikey: supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || 'We could not complete that account request.');
+  return payload;
+}
+
+async function refreshSession() {
+  let current = session();
+  if (!current?.refresh_token) return null;
+  if (current.expires_at && current.expires_at > Math.floor(Date.now() / 1000) + 60) return current;
+  const payload = await authRequest('token?grant_type=refresh_token', { refresh_token: current.refresh_token });
+  current = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) };
+  localStorage.setItem(sessionKey, JSON.stringify(current));
+  return current;
+}
+
+async function db(path, { method = 'GET', body, prefer } = {}) {
+  const active = await refreshSession();
+  if (!active?.access_token) throw new Error('Sign in to access your investment workspace.');
+  const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, { method, headers: { apikey: supabaseKey, Authorization: `Bearer ${active.access_token}`, 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const payload = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.message || payload.details || 'Your account data could not be loaded.');
+  return payload;
+}
+
+function setActiveNavigation(view) {
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
+  const name = view === 'portfolio' ? 'Portfolio' : view === 'explore' ? 'Explore' : view === 'compare' ? 'Compare' : 'Overview';
+  const breadcrumb = document.getElementById('breadcrumbPage');
+  if (breadcrumb) breadcrumb.textContent = name;
+  const accountButton = document.querySelector('[data-action="account"]');
+  if (accountButton) accountButton.textContent = model.user ? 'My account' : 'Sign in';
+}
+
+function marketScreen() {
+  const assetLabel = { STOCK: 'Stocks', ETF: 'ETFs', BOND: 'Bonds', FUND: 'Funds' }[model.marketClass] || 'All investments';
+  const rows = model.assets.map(asset => {
+    const symbol = asset.symbol || asset.assetId || asset.sourceId || '—';
+    const quote = model.quotes.get(symbol.toUpperCase()) || {};
+    const px = quote.lastPrice ?? quote.price ?? quote.last ?? quote.close;
+    const pct = quote.changePct == null ? null : Number(quote.changePct) * 100;
+    const id = asset.assetId || `${asset.assetClass}:${symbol}`;
+    return `<tr><td><strong>${esc(symbol)}</strong><small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${px == null ? '—' : `${money(px, asset.currency || 'USD')}${quoteDate(quote) ? `<small>${esc(quoteDate(quote))}</small>` : ''}`}</td><td>${pct == null ? '—' : `<span class="${pct >= 0 ? 'positive' : 'negative'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
+  }).join('');
+  const status = model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading approved market data…</strong></div>' : model.marketError ? `<div class="market-state market-unavailable"><span>◎</span><strong>MyStocks Africa market data</strong><p>${esc(model.marketError)}</p><button class="investor-quiet" data-workspace="refresh-market">Refresh data</button></div>` : !model.assets.length ? '<div class="market-state"><strong>No investments match this search.</strong><p>Adjust your search or select another asset class.</p></div>' : '';
+  return `<section class="investor-page market-page"><header class="market-intro"><div><span class="investor-kicker">AFRICAN MARKETS · GLOBAL ACCESS</span><h1>Markets, in one place.</h1><p>Explore listed stocks, ETFs and fixed-income products. Compare verified market data, then continue through an investment provider.</p></div><button class="investor-primary investor-small" data-action="account">${model.user ? 'My account' : 'Join Kete'} <span>↗</span></button></header><div class="market-facts"><div><span>ASSET COVERAGE</span><strong>Stocks · ETFs · Bonds · Funds</strong></div><div><span>MARKET DATA</span><strong>MyStocks Africa · 15 minute delay</strong></div><div><span>TRADE EXECUTION</span><strong>Completed with licensed provider</strong></div></div><div class="market-tools"><div class="market-class-list"><button class="market-class ${!model.marketClass ? 'active' : ''}" data-workspace="market-class" data-class="">All investments</button><button class="market-class ${model.marketClass === 'STOCK' ? 'active' : ''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass === 'ETF' ? 'active' : ''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass === 'BOND' ? 'active' : ''}" data-workspace="market-class" data-class="BOND">Bonds</button><button class="market-class ${model.marketClass === 'FUND' ? 'active' : ''}" data-workspace="market-class" data-class="FUND">Funds</button></div><label class="market-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Search name, symbol or exchange"></label></div><section class="investor-panel market-table-panel"><div class="investor-panel-head"><div><span class="investor-kicker">${esc(assetLabel.toUpperCase())} · MARKET DIRECTORY</span><h2>Investment catalogue</h2></div><button class="investor-text-button" data-workspace="refresh-market">Refresh ↻</button></div>${status}${model.assets.length ? `<div class="investor-table-wrap"><table class="investor-table market-table"><thead><tr><th>Instrument</th><th>Class</th><th>Exchange</th><th>Currency</th><th>Price</th><th>Session %</th><th>Availability</th><th>Watchlist</th></tr></thead><tbody>${rows}</tbody></table></div><div class="market-table-footer"><span>${model.assets.length} verified listings · prices sourced from MyStocks Africa</span>${model.marketHasMore ? '<button class="investor-quiet" data-workspace="market-more">Load more</button>' : ''}</div>` : ''}</section><p class="investor-disclaimer">Prices are delayed, carry the displayed quote timestamp when supplied, and may be unavailable outside exchange hours. Kete provides discovery and portfolio tools; your provider verifies eligibility, collects investment funds, holds assets and executes orders.</p></section>`;
+}
+
+function compareScreen() {
+  const selected = model.assets.filter(asset => model.compare.has(asset.assetId || `${asset.assetClass}:${asset.symbol}`));
+  const values = selected.map(asset => {
+    const symbol = String(asset.symbol || asset.assetId || '').toUpperCase();
+    const quote = model.quotes.get(symbol) || {};
+    const last = quote.lastPrice ?? quote.price ?? quote.last ?? quote.close;
+    const pct = quote.changePct == null ? null : Number(quote.changePct) * 100;
+    return `<article class="compare-asset-card"><button class="compare-remove" data-workspace="toggle-compare" data-id="${esc(asset.assetId || `${asset.assetClass}:${asset.symbol}`)}" aria-label="Remove ${esc(symbol)}">×</button><span class="investor-kicker">${esc(asset.assetClass || 'ASSET')} · ${esc(asset.exchange || 'EXCHANGE')}</span><h3>${esc(symbol)}</h3><p>${esc(asset.name || 'Market-listed investment')}</p><div class="compare-price">${last == null ? 'Price unavailable' : money(last, asset.currency || 'USD')}</div><div class="compare-quote-line"><span>Session performance</span><strong class="${pct == null ? '' : pct >= 0 ? 'positive' : 'negative'}">${pct == null ? '—' : `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`}</strong></div><div class="compare-quote-line"><span>Currency</span><strong>${esc(asset.currency || '—')}</strong></div><div class="compare-quote-line"><span>Market access</span><strong>${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</strong></div></article>`;
+  }).join('');
+  const options = model.assets.map(asset => { const id = asset.assetId || `${asset.assetClass}:${asset.symbol}`; return `<label class="compare-picker-row"><input type="checkbox" data-workspace="toggle-compare" data-id="${esc(id)}" ${model.compare.has(id) ? 'checked' : ''}><span><strong>${esc(asset.symbol || '—')}</strong><small>${esc(asset.name || asset.assetClass || '')} · ${esc(asset.exchange || '—')}</small></span><b>${esc(asset.assetClass || '—')}</b></label>`; }).join('');
+  const status = model.marketError ? `<div class="market-state market-unavailable"><span>◎</span><div><strong>MyStocks Africa market data</strong><p>${esc(model.marketError)}</p></div><button class="investor-quiet" data-workspace="refresh-market">Refresh data</button></div>` : '';
+  return `<section class="investor-page compare-market-page"><header class="market-intro"><div><span class="investor-kicker">MARKET DATA · SIDE BY SIDE</span><h1>Compare with confidence.</h1><p>Evaluate price movement, currency, exchange and provider eligibility using sourced market records.</p></div><span class="compare-selected-count">${selected.length} SELECTED</span></header><div class="compare-live-note"><strong>Data and analytics</strong><span>15 minute delayed quotes · MyStocks Africa · quote values as of provider timestamp</span></div><div class="compare-market-grid"><section class="investor-panel compare-picker"><div class="investor-panel-head"><div><span class="investor-kicker">MARKET DIRECTORY</span><h2>Select instruments</h2></div></div><div class="market-class-list"><button class="market-class ${!model.marketClass?'active':''}" data-workspace="market-class" data-class="">All</button><button class="market-class ${model.marketClass==='STOCK'?'active':''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass==='ETF'?'active':''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass==='BOND'?'active':''}" data-workspace="market-class" data-class="BOND">Bonds</button></div><label class="market-search compare-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Find a stock, ETF or bond"></label>${status}${model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading verified listings…</strong></div>' : options || '<div class="market-state"><strong>No market records found.</strong></div>'}</section><section class="investor-panel compare-results"><div class="investor-panel-head"><div><span class="investor-kicker">LIVE COMPARISON</span><h2>Selected investments</h2></div></div>${values ? `<div class="compare-asset-grid">${values}</div>` : `<div class="investor-empty"><div><strong>Select investments from the market directory</strong><p>Prices, percentage change, currency and exchange availability will appear for each item.</p></div></div>`}</section></div><p class="investor-disclaimer">Market data provided by MyStocks Africa. Quotes are 15 minutes delayed. Product eligibility and trade execution are confirmed by the licensed investment provider.</p></section>`;
+}
+
+function renderMarketResult() { host.innerHTML = model.view === 'compare' ? compareScreen() : marketScreen(); }
+
+async function loadMarket({ append = false } = {}) {
+  model.marketLoading = true; model.marketError = '';
+  if (!append) model.marketCursor = '';
+  renderMarketResult();
+  const params = new URLSearchParams({ mode: 'assets', limit: '50' });
+  if (model.marketClass) params.set('assetClass', model.marketClass);
+  if (model.marketQuery) params.set('search', model.marketQuery);
+  if (append && model.marketCursor) params.set('cursor', model.marketCursor);
+  try {
+    const response = await fetch(`/api/mystocks-market?${params}`);
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'Market data is temporarily unavailable.');
+    const page = payload.data || [];
+    model.assets = append ? [...model.assets, ...page] : page;
+    model.marketCursor = payload.nextCursor || '';
+    model.marketHasMore = Boolean(payload.hasMore && model.marketCursor);
+    const symbols = [...new Set(model.assets.map(asset => asset.symbol).filter(Boolean))].slice(0, 50);
+    if (symbols.length) {
+      const quoteResponse = await fetch(`/api/mystocks-market?mode=quotes&symbols=${encodeURIComponent(symbols.join(','))}`);
+      const quotePayload = await quoteResponse.json();
+      if (quoteResponse.ok) for (const quote of quotePayload.data || []) model.quotes.set(String(quote.symbol || '').toUpperCase(), quote);
+    }
+  } catch (error) { model.marketError = error.message; if (!append) model.assets = []; }
+  model.marketLoading = false;
+  renderMarketResult();
+}
+
+function accountScreen(message = '') {
+  return `<section class="investor-page"><div class="investor-intro"><span class="investor-kicker">KETE INVESTOR ACCOUNT</span><h1>Your investment workspace,<br><em>built around your records.</em></h1><p>Sign in to keep your watchlist and portfolio records safely in your own account.</p></div><div class="investor-auth-grid"><div class="investor-auth-card"><div class="investor-auth-tabs"><button class="investor-tab active" type="button" data-auth-mode="signin">Sign in</button><button class="investor-tab" type="button" data-auth-mode="signup">Create account</button></div>${message ? `<div class="investor-message" role="status">${esc(message)}</div>` : ''}<form id="investorAuthForm"><input type="hidden" name="mode" value="signin"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label><label class="investor-name-field" hidden>Your name<input name="display_name" autocomplete="name" placeholder="Full name"></label><button class="investor-primary" type="submit">Sign in securely <span>↗</span></button><button class="investor-recovery-link" type="button" data-workspace="recover">Forgot your password?</button><p class="investor-auth-foot">Your account is protected by Kete’s Supabase authentication and private, per-account data rules.</p></form></div><div class="investor-assurance"><span class="assurance-mark">K</span><div><strong>Your records stay yours</strong><p>Watchlists and trade history are stored under your account and only accessible to you.</p></div><div><strong>Investment funds stay with providers</strong><p>Kete records your portfolio activity. It never receives or holds your investment principal.</p></div><div><strong>Verified performance</strong><p>Cost basis and realized returns come from your recorded trades. Market value updates when a licensed quote connection is available.</p></div></div></div></section>`;
+}
+
+function summarizeTrades() {
+  const positions = new Map();
+  const realized = new Map();
+  for (const trade of [...model.transactions].sort((a, b) => new Date(a.executed_at) - new Date(b.executed_at))) {
+    const key = trade.instrument_id.toLowerCase();
+    const currency = trade.currency.trim();
+    const current = positions.get(key) || { instrument_id: key, symbol: trade.symbol, name: trade.instrument_name, asset: trade.asset_type, exchange: trade.exchange || 'Unknown', currency, units: 0, cost: 0 };
+    const qty = Number(trade.units), price = Number(trade.unit_price);
+    if (trade.side === 'buy') { current.cost += qty * price; current.units += qty; }
+    else if (current.units > 0) { const sold = Math.min(qty, current.units); realized.set(currency, (realized.get(currency) || 0) + (price - current.cost / current.units) * sold); current.cost -= current.cost / current.units * sold; current.units -= sold; }
+    positions.set(key, current);
+  }
+  const open = [...positions.values()].filter(position => position.units > 0.00000001).map(position => ({ ...position, averageCost: position.cost / position.units }));
+  const currencies = [...new Set([...open.map(position => position.currency), ...realized.keys()])];
+  return { open, realized, currencies, invested: open.reduce((groups, position) => ({ ...groups, [position.currency]: (groups[position.currency] || 0) + position.cost }), {}) };
+}
+
+async function loadPortfolioQuotes() {
+  model.portfolioQuoteError = '';
+  const positions = summarizeTrades().open;
+  const symbols = [...new Set(positions.map(position => position.symbol.toUpperCase()))].slice(0, 50);
+  if (!symbols.length) { model.portfolioQuotes.clear(); return; }
+  try {
+    const response = await fetch(`/api/mystocks-market?mode=quotes&symbols=${encodeURIComponent(symbols.join(','))}`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Portfolio prices are unavailable.');
+    const rows = Array.isArray(data.quotes) ? data.quotes : Array.isArray(data.data?.quotes) ? data.data.quotes : Array.isArray(data.data) ? data.data : Array.isArray(data) ? data : [];
+    model.portfolioQuotes = new Map(rows.map(row => [String(row.symbol || row.ticker || row.assetId || '').toUpperCase(), row]));
+  } catch (error) { model.portfolioQuoteError = error.message; }
+}
+
+function moneySummary(values) {
+  const entries = Object.entries(values || {}).filter(([, value]) => Math.abs(value) > 0.000001);
+  if (!entries.length) return money(0, model.profile?.preferred_currency || 'USD');
+  if (entries.length === 1) return money(entries[0][1], entries[0][0]);
+  return `<span class="investor-money-stack">${entries.map(([currency, value]) => `<span>${money(value, currency)}</span>`).join('')}</span>`;
+}
+
+function portfolioScreen() {
+  const summary = summarizeTrades();
+  const rows = summary.open.map(position => {
+    const quote = model.portfolioQuotes.get(position.symbol.toUpperCase()) || {};
+    const latest = Number(quote.lastPrice ?? quote.price ?? quote.last ?? quote.close);
+    const valid = Number.isFinite(latest) && latest > 0;
+    const marketValue = valid ? latest * position.units : null;
+    const gain = valid ? marketValue - position.cost : null;
+    const pct = valid && position.cost ? (gain / position.cost) * 100 : null;
+    return `<tr><td><strong>${esc(position.symbol)}</strong><small>${esc(position.name)} · ${esc(position.exchange)}</small></td><td>${esc(position.asset.toUpperCase())}</td><td>${Number(position.units.toFixed(6)).toLocaleString()}</td><td>${money(position.averageCost, position.currency)}</td><td>${money(position.cost, position.currency)}</td><td>${valid ? `${money(latest, position.currency)}<small>${quoteDate(quote) ? esc(quoteDate(quote)) : '15 min delayed'}</small>` : '<span class="quote-waiting">Quote unavailable</span>'}</td><td>${valid ? money(marketValue, position.currency) : '—'}</td><td>${valid ? `<strong class="${gain >= 0 ? 'positive' : 'negative'}">${gain >= 0 ? '+' : ''}${money(gain, position.currency)}</strong><small class="${gain >= 0 ? 'positive' : 'negative'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</small>` : '—'}</td></tr>`;
+  }).join('');
+  const recent = model.transactions.slice(0, 8).map(trade => `<tr><td>${new Date(trade.executed_at).toLocaleDateString()}</td><td><strong>${esc(trade.symbol)}</strong><small>${esc(trade.instrument_name)} · ${esc(trade.exchange || 'Unknown')}</small></td><td><span class="trade-side ${trade.side}">${trade.side.toUpperCase()}</span></td><td>${Number(trade.units).toLocaleString()}</td><td>${money(Number(trade.units) * Number(trade.unit_price), trade.currency.trim())}</td></tr>`).join('');
+  const costBasis = moneySummary(summary.invested);
+  const realized = moneySummary(Object.fromEntries(summary.realized));
+  const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
+  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Portfolio market value and unrealized returns use available MyStocks Africa sandbox quotes. Prices are indicative and not tradeable orders.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div><div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss on recorded sells, calculated against weighted average cost and grouped by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Execution price − average cost</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div></section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Recorded value</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="explore">Explore products ↗</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
+}
+
+function tradeDialog() {
+  const backdrop = document.getElementById('modalBackdrop');
+  const body = document.getElementById('modalBody');
+  body.innerHTML = `<div class="investor-trade-modal"><span class="investor-kicker">PORTFOLIO ACTIVITY</span><h2 id="modalTitle">Record a completed trade</h2><p>Enter the details from a confirmed brokerage transaction. This records your activity in Kete; it does not place an order.</p><form id="tradeRecordForm"><div class="trade-form-grid"><label>Action<select name="side" required><option value="buy">Buy</option><option value="sell">Sell</option></select></label><label>Asset class<select name="asset_type" required><option value="stock">Stock</option><option value="etf">ETF</option><option value="bond">Bond</option><option value="debenture">Debenture</option></select></label><label>Symbol<input name="symbol" required maxlength="24" placeholder="e.g. MTNN"></label><label>Exchange or market<input name="exchange" required maxlength="48" placeholder="e.g. NGX"></label><label>Currency<select name="currency" required><option value="NGN">NGN · Nigerian naira</option><option value="USD">USD · US dollar</option><option value="GHS">GHS · Ghanaian cedi</option><option value="KES">KES · Kenyan shilling</option><option value="ZAR">ZAR · South African rand</option><option value="GBP">GBP · British pound</option><option value="EUR">EUR · Euro</option></select></label><label class="trade-form-wide">Instrument name<input name="instrument_name" required maxlength="160" placeholder="Full product or company name"></label><label>Units<input name="units" type="number" min="0.00000001" step="any" required placeholder="0.00"></label><label>Price per unit<input name="unit_price" type="number" min="0" step="any" required placeholder="0.00"></label><label class="trade-form-wide">Trade date<input name="executed_at" type="date" required value="${new Date().toISOString().slice(0,10)}"></label><label class="trade-form-wide">Note <span>(optional)</span><textarea name="note" maxlength="500" rows="2" placeholder="Reference or personal note"></textarea></label></div><div class="trade-form-actions"><button class="investor-quiet" type="button" data-workspace="close-modal">Cancel</button><button class="investor-primary" type="submit">Save trade record <span>↗</span></button></div></form></div>`;
+  backdrop.hidden = false;
+}
+
+async function loadAccount() {
+  const current = await refreshSession();
+  if (!current?.access_token) { model.user = null; model.transactions = []; model.watchlist.clear(); return; }
+  model.user = current.user;
+  const [profiles, transactions, watchlist] = await Promise.all([
+    db(`profiles?user_id=eq.${encodeURIComponent(model.user.id)}&select=display_name,preferred_currency&limit=1`),
+    db('portfolio_transactions?select=id,instrument_id,symbol,instrument_name,asset_type,exchange,side,units,unit_price,currency,executed_at,note&order=executed_at.desc'),
+    db('watchlist_items?select=instrument_id&order=created_at.desc')
+  ]);
+  model.profile = profiles?.[0] || null;
+  model.transactions = transactions || [];
+  model.watchlist = new Set((watchlist || []).map(item => item.instrument_id));
+}
+
+async function show(view = 'overview') {
+  model.view = view;
+  setActiveNavigation(view);
+  try { await loadAccount(); }
+  catch (error) { toast(error.message); }
+  if (view === 'account') host.innerHTML = accountScreen();
+  else if (view === 'portfolio' && model.user) { await loadPortfolioQuotes(); host.innerHTML = portfolioScreen(); }
+  else if (view === 'portfolio') host.innerHTML = accountScreen('Sign in to open your private portfolio.');
+  else { await loadMarket(); const compareCount = document.getElementById('compareCount'); if (compareCount) compareCount.textContent = model.compare.size; }
+  setActiveNavigation(view);
+}
+
+async function signIn(form) {
+  const values = new FormData(form);
+  const payload = await authRequest('token?grant_type=password', { email: values.get('email'), password: values.get('password') });
+  localStorage.setItem(sessionKey, JSON.stringify({ ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) }));
+  await show('overview');
+  toast('You are signed in to Kete.');
+}
+
+async function signUp(form) {
+  const values = new FormData(form);
+  const payload = await authRequest(`signup?redirect_to=${encodeURIComponent(location.origin)}`, { email: values.get('email'), password: values.get('password'), data: { display_name: values.get('display_name') || '' } });
+  if (!payload.access_token) { host.innerHTML = accountScreen('Your account is ready. Check your email to confirm your address, then sign in.'); return; }
+  const current = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) };
+  localStorage.setItem(sessionKey, JSON.stringify(current));
+  await fetch(`${supabaseUrl}/rest/v1/profiles`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: payload.user.id, display_name: values.get('display_name') || null, preferred_currency: 'NGN' }) });
+  await show('overview'); toast('Your Kete investment account is ready.');
+}
+
+function showRecovery() {
+  host.innerHTML = `<section class="investor-page"><div class="investor-intro"><span class="investor-kicker">ACCOUNT RECOVERY</span><h1>Reset your password.</h1><p>We’ll send a secure reset link to the email on your account.</p></div><div class="investor-auth-card recovery-card"><form id="recoveryRequestForm"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><button class="investor-primary" type="submit">Send reset link <span>↗</span></button><button class="investor-recovery-link" type="button" data-workspace="account">Back to sign in</button></form></div></section>`;
+}
+
+function showPasswordUpdate() {
+  host.innerHTML = `<section class="investor-page"><div class="investor-intro"><span class="investor-kicker">SECURE PASSWORD RESET</span><h1>Set a new password.</h1><p>Choose a strong password to secure your Kete account.</p></div><div class="investor-auth-card recovery-card"><form id="passwordUpdateForm"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label><button class="investor-primary" type="submit">Update password <span>↗</span></button></form></div></section>`;
+}
+
+async function saveTrade(form) {
+  const values = new FormData(form);
+  const trade = Object.fromEntries(values.entries());
+  trade.user_id = model.user.id;
+  trade.symbol = String(trade.symbol).trim().toUpperCase();
+  trade.exchange = String(trade.exchange || 'Unknown').trim();
+  trade.instrument_id = `${trade.asset_type}:${trade.exchange.toUpperCase()}:${trade.symbol}`.toLowerCase();
+  trade.units = Number(trade.units);
+  trade.unit_price = Number(trade.unit_price);
+  trade.executed_at = new Date(`${trade.executed_at}T12:00:00`).toISOString();
+  if (trade.side === 'sell') {
+    const available = summarizeTrades().open.find(position => position.instrument_id === trade.instrument_id)?.units || 0;
+    if (trade.units > available + 0.00000001) throw new Error(`You have ${available} recorded ${trade.symbol} units available to sell.`);
+  }
+  const inserted = await db('portfolio_transactions', { method: 'POST', body: trade, prefer: 'return=representation' });
+  model.transactions.unshift(inserted[0]);
+  model.transactions.sort((a, b) => new Date(b.executed_at) - new Date(a.executed_at));
+  document.getElementById('modalBackdrop').hidden = true;
+  host.innerHTML = portfolioScreen();
+  toast(`${trade.side === 'buy' ? 'Buy' : 'Sell'} trade saved to your portfolio history.`);
+}
+
+async function handleClick(event) {
+  const authButton = event.target.closest('[data-action="account"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="explore"], [data-view="compare"]');
+  const action = event.target.closest('[data-workspace]');
+  const saved = event.target.closest('[data-action="save"]');
+  if (authButton) { event.preventDefault(); event.stopImmediatePropagation(); await show(model.user ? 'overview' : 'account'); return; }
+  if (nav) { event.preventDefault(); event.stopImmediatePropagation(); await show(nav.dataset.view); return; }
+  if (saved && model.user) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const id = saved.dataset.id;
+    try {
+      if (model.watchlist.has(id)) { await db(`watchlist_items?user_id=eq.${encodeURIComponent(model.user.id)}&instrument_id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); model.watchlist.delete(id); toast(`${id.toUpperCase()} removed from your watchlist.`); }
+      else { await db('watchlist_items', { method: 'POST', body: { user_id: model.user.id, instrument_id: id }, prefer: 'resolution=ignore-duplicates' }); model.watchlist.add(id); toast(`${id.toUpperCase()} saved to your account.`); }
+      saved.classList.toggle('saved', model.watchlist.has(id)); saved.textContent = model.watchlist.has(id) ? '✓ Saved' : '＋ Save';
+    } catch (error) { toast(error.message); }
+    return;
+  }
+  if (!action) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (action.dataset.workspace === 'record') tradeDialog();
+  if (action.dataset.workspace === 'recover') showRecovery();
+  if (action.dataset.workspace === 'account') await show('account');
+  if (action.dataset.workspace === 'market-class') { model.marketClass = action.dataset.class; await loadMarket(); }
+  if (action.dataset.workspace === 'refresh-market') await loadMarket();
+  if (action.dataset.workspace === 'refresh-quotes') { await loadPortfolioQuotes(); host.innerHTML = portfolioScreen(); }
+  if (action.dataset.workspace === 'market-more') await loadMarket({ append: true });
+  if (action.dataset.workspace === 'toggle-compare') {
+    if (model.compare.has(action.dataset.id)) model.compare.delete(action.dataset.id); else if (model.compare.size < 4) model.compare.add(action.dataset.id); else toast('Compare up to four investments at a time.');
+    const compareCount = document.getElementById('compareCount'); if (compareCount) compareCount.textContent = model.compare.size;
+    renderMarketResult();
+  }
+  if (action.dataset.workspace === 'buy') {
+    const backdrop = document.getElementById('modalBackdrop');
+    document.getElementById('modalBody').innerHTML = `<div class="investor-trade-modal"><span class="investor-kicker">PROVIDER ORDER ROUTE</span><h2 id="modalTitle">A provider completes your order.</h2><p>Kete is your market and portfolio workspace. Investment orders, investor checks, funding, custody and execution take place in your selected licensed provider account.</p><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider order activation</strong><p>MyStocks Africa sandbox access is active. Live trading remains under partner review.</p></div></div><button class="investor-quiet" type="button" data-workspace="close-modal">Close</button></div>`;
+    backdrop.hidden = false;
+  }
+  if (action.dataset.workspace === 'close-modal') document.getElementById('modalBackdrop').hidden = true;
+  if (action.dataset.workspace === 'logout') { const current = session(); if (current?.access_token) fetch(`${supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}` } }).catch(() => {}); localStorage.removeItem(sessionKey); model.user = null; await show('account'); toast('You have signed out.'); }
+  if (action.dataset.workspace === 'unwatch') { try { await db(`watchlist_items?user_id=eq.${encodeURIComponent(model.user.id)}&instrument_id=eq.${encodeURIComponent(action.dataset.id)}`, { method: 'DELETE' }); model.watchlist.delete(action.dataset.id); host.innerHTML = portfolioScreen(); } catch (error) { toast(error.message); } }
+}
+
+document.addEventListener('click', handleClick, true);
+document.addEventListener('submit', async event => {
+  if (event.target.id === 'recoveryRequestForm') {
+    event.preventDefault();
+    const email = new FormData(event.target).get('email');
+    try {
+      const response = await fetch(`${supabaseUrl}/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin)}`, { method: 'POST', headers: { apikey: supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      if (!response.ok) { const payload = await response.json().catch(() => ({})); throw new Error(payload.msg || 'We could not send a reset link.'); }
+      host.innerHTML = accountScreen('If an account uses that address, a secure password reset link is on its way.');
+    } catch (error) { host.innerHTML = accountScreen(error.message); }
+  }
+  if (event.target.id === 'passwordUpdateForm') {
+    event.preventDefault();
+    try {
+      const active = await refreshSession();
+      if (!active?.access_token) throw new Error('Open the password reset link from your email again.');
+      const response = await fetch(`${supabaseUrl}/auth/v1/user`, { method: 'PUT', headers: { apikey: supabaseKey, Authorization: `Bearer ${active.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: new FormData(event.target).get('password') }) });
+      if (!response.ok) throw new Error('We could not update your password. Request a fresh reset link and try again.');
+      await fetch(`${supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${active.access_token}` } });
+      localStorage.removeItem(sessionKey); history.replaceState(null, '', location.pathname); await show('account'); toast('Your password has been updated. Sign in with your new password.');
+    } catch (error) { host.innerHTML = accountScreen(error.message); }
+  }
+  if (event.target.id === 'investorAuthForm') {
+    event.preventDefault();
+    try { const mode = new FormData(event.target).get('mode'); mode === 'signup' ? await signUp(event.target) : await signIn(event.target); }
+    catch (error) { host.innerHTML = accountScreen(error.message); }
+  }
+  if (event.target.id === 'tradeRecordForm') { event.preventDefault(); try { await saveTrade(event.target); } catch (error) { toast(error.message); } }
+}, true);
+document.addEventListener('click', event => {
+  const tab = event.target.closest('[data-auth-mode]');
+  if (!tab) return;
+  document.querySelectorAll('[data-auth-mode]').forEach(item => item.classList.toggle('active', item === tab));
+  const form = document.getElementById('investorAuthForm');
+  const mode = tab.dataset.authMode;
+  form.elements.mode.value = mode;
+  form.elements.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  form.querySelector('.investor-name-field').hidden = mode !== 'signup';
+  form.querySelector('button[type="submit"]').innerHTML = mode === 'signup' ? 'Create Kete account <span>↗</span>' : 'Sign in securely <span>↗</span>';
+}, true);
+document.addEventListener('input', event => {
+  if (event.target.id !== 'marketSearch') return;
+  model.marketQuery = event.target.value.trim();
+  clearTimeout(model.searchTimer);
+  model.searchTimer = setTimeout(() => loadMarket(), 350);
+});
+
+if (supabaseUrl && supabaseKey && host) {
+  window.setInterval(async () => {
+    if (model.view !== 'portfolio' || !model.user || document.visibilityState !== 'visible') return;
+    await loadPortfolioQuotes();
+    if (model.view === 'portfolio') host.innerHTML = portfolioScreen();
+  }, 5 * 60 * 1000);
+  document.querySelector('[data-view="overview"]')?.setAttribute('aria-label', 'Investment dashboard');
+  const recoveryHash = new URLSearchParams(location.hash.slice(1));
+  if (recoveryHash.get('type') === 'recovery' && recoveryHash.get('access_token')) {
+    const recovered = { access_token: recoveryHash.get('access_token'), refresh_token: recoveryHash.get('refresh_token'), expires_in: Number(recoveryHash.get('expires_in') || 3600), expires_at: Number(recoveryHash.get('expires_at') || Math.floor(Date.now() / 1000) + 3600) };
+    localStorage.setItem(sessionKey, JSON.stringify(recovered)); showPasswordUpdate();
+  } else show('overview');
+}

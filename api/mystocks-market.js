@@ -1,0 +1,65 @@
+const API_ROOT = 'https://mystocks.africa/api/sandbox/v1/partner';
+const ASSET_CLASSES = new Set(['STOCK', 'ETF', 'BOND', 'FUND']);
+
+function send(res, status, payload, cache = 'no-store') {
+  res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', cache);
+  res.end(JSON.stringify(payload));
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
+  const key = process.env.MYSTOCKS_SANDBOX_API_KEY;
+  if (!key) return send(res, 503, { error: 'Sandbox market data is not configured for this deployment.' });
+  if (process.env.MYSTOCKS_PUBLIC_DISPLAY_APPROVED !== 'true') {
+    return send(res, 403, { error: 'Public market-data display approval is required before quotes can be shown.' });
+  }
+
+  const mode = String(req.query?.mode || 'assets');
+  const params = new URLSearchParams();
+  let resource;
+  if (mode === 'assets') {
+    resource = 'assets';
+    const assetClass = String(req.query?.assetClass || '').toUpperCase();
+    if (assetClass && !ASSET_CLASSES.has(assetClass)) return send(res, 400, { error: 'Unsupported asset class.' });
+    if (assetClass) params.set('assetClass', assetClass);
+    const search = String(req.query?.search || '').trim().slice(0, 80);
+    if (search) params.set('search', search);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 50));
+    params.set('limit', String(limit));
+    const cursor = String(req.query?.cursor || '').slice(0, 500);
+    if (cursor) params.set('cursor', cursor);
+  } else if (mode === 'quotes') {
+    resource = 'market/quotes';
+    const symbols = [...new Set(String(req.query?.symbols || '').split(',').map(value => value.trim()).filter(Boolean))];
+    if (!symbols.length || symbols.length > 50 || symbols.some(symbol => !/^[A-Z0-9._:-]{1,32}$/i.test(symbol))) {
+      return send(res, 400, { error: 'Provide between 1 and 50 valid instrument symbols.' });
+    }
+    params.set('symbols', symbols.join(','));
+  } else if (mode === 'movers') {
+    resource = 'market/movers';
+    const exchange = String(req.query?.exchange || '').slice(0, 16);
+    if (exchange) params.set('exchange', exchange);
+    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query?.limit, 10) || 10));
+    params.set('limit', String(limit));
+  } else {
+    return send(res, 400, { error: 'Unsupported market-data request.' });
+  }
+
+  try {
+    const query = params.toString();
+    const response = await fetch(`${API_ROOT}/${resource}${query ? `?${query}` : ''}`, {
+      headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      const status = response.status === 401 || response.status === 403 ? 502 : response.status === 429 ? 503 : 502;
+      return send(res, status, { error: response.status === 429 ? 'Market-data provider is rate limiting requests.' : 'Market data could not be loaded from MyStocks Africa.' });
+    }
+    const data = await response.json();
+    res.setHeader('X-Kete-Data-Provider', 'MyStocks Africa');
+    return send(res, 200, { ...data, marketData: { provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: 15, attribution: 'Market data provided by MyStocks Africa' } }, 'public, s-maxage=60, stale-while-revalidate=60');
+  } catch {
+    return send(res, 502, { error: 'MyStocks Africa market data is temporarily unavailable.' });
+  }
+}

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#0A2472" />
   <meta name="kete-supabase-url" content="https://hfopxognxnydxkbhiiuz.supabase.co" />
   <meta name="kete-supabase-key" content="sb_publishable_b5pomcdm-Jl8CtQUQDWPww_cd2wKfDq" />
-  <meta name="description" content="Kete brings ETF choices into one clear comparison." />
+  <meta name="description" content="Kete brings verified stock, ETF and fixed-income market data, investment comparison and portfolio tracking into one African-first workspace." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <title>Kete — A clearer way to choose your ETF</title>
+  <title>Kete — Stocks, ETFs and portfolio management</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="accessibility.css" />
   <link rel="stylesheet" href="brand.css" />
   <link rel="stylesheet" href="compare-analytics.css" />
+  <link rel="stylesheet" href="investor-workspace.css" />
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to content</a>
@@ -34,16 +35,16 @@
           <button class="nav-item" data-view="learn">Field notes</button>
           <button class="nav-item" data-view="providers">Providers</button>
         </nav>
-        <div class="top-actions"><span class="preview-pill"><span></span> Market examples</span><button class="account-cta" data-action="account">Sign in</button><button class="help-button" data-view="learn">About Kete <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div>
+        <div class="top-actions"><span class="preview-pill"><span></span> MyStocks sandbox access pending</span><button class="account-cta" data-action="account">Sign in</button><button class="help-button" data-view="learn">About Kete <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div>
         <span class="breadcrumb" aria-hidden="true"><strong id="breadcrumbPage">Home</strong></span>
       </header>
       <div id="pageContent"></div>
-      <footer class="site-footer"><span>Kete brings investment research, comparison and portfolio tools together.</span><span>Kete brings research, portfolio tracking and provider access into one investment workspace. Market references are illustrative.</span></footer>
+      <footer class="site-footer"><span>Kete brings investment research, comparison and portfolio tools together.</span><span>Investment orders and custody are completed by your selected provider.</span></footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div id="modalBody"></div></section></div>
   <script type="module" src="./app.js"></script>
-  <script type="module" src="./paper-status.js"></script>
+  <script type="module" src="./investor-workspace.js"></script>
 </body>
 </html>
