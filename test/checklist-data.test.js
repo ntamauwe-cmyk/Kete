@@ -24,3 +24,13 @@ test('an unchecked item cannot be promoted to verified by its estimated stage', 
 test('a missing milestone makes the build tests fail instead of hiding checklist items', () => {
   assert.throws(() => readChecklist(source.replace('- [ ] Nigeria NIN integration\n', '').replace('- [ ] Nigeria NIN integration\r\n', '')), /milestone/);
 });
+
+test('items awaiting owner input stay in order and verified items clear their input request', () => {
+  const sample = '## 1. Compulsory features\n### A. Onboarding\n- [ ] Easy registration\n- [ ] Identity verification';
+  const entries = { '1A': [[75, 'Verify delivery.', 'Connect email.'], [0, 'Test identification.', 'Approve a provider.']] };
+  const pending = readChecklist(sample, entries);
+  assert.deepEqual(pending[0].items.map(item => item.name), ['Easy registration', 'Identity verification']);
+  const completed = readChecklist(sample.replace('- [ ] Easy registration', '- [x] Easy registration'), entries);
+  assert.equal(completed[0].items[0].ownerAction, null);
+  assert.equal(summarizeChecklist(completed).awaitingInput, summarizeChecklist(pending).awaitingInput - 1);
+});

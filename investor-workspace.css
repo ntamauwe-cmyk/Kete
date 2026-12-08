@@ -39,13 +39,15 @@
 .checklist-progress span{grid-column:1/-1;color:#4d5d73;font-size:12px}
 .checklist-item p{margin:0;color:#3d4e65;font-size:14px;line-height:1.5}
 .checklist-item p span{display:block;color:var(--kete-navy);font-weight:750;font-size:12px;margin-bottom:3px}
+.checklist-details{display:grid;gap:9px;min-width:0}
+.checklist-item .checklist-owner-action{background:#fff5d9;border-inline-start:3px solid var(--kete-amber);padding:8px 10px}
 @media(max-width:760px){
   .checklist-overall{grid-template-columns:1fr 1fr;gap:12px}
   .checklist-overall p{grid-column:1/-1}
   .checklist-controls{grid-template-columns:1fr 1fr}
   .checklist-controls label:first-child{grid-column:1/-1}
   .checklist-item{grid-template-columns:minmax(0,1fr) minmax(0,.7fr)}
-  .checklist-item p{grid-column:1/-1}
+  .checklist-details{grid-column:1/-1}
 }
 .learn-workspace-grid,.watchlist-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
 .learn-workspace .investor-panel,.watchlist-workspace .investor-panel{padding:clamp(18px,3vw,29px)}

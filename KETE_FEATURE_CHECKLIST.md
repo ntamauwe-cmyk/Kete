@@ -4,7 +4,7 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ## Registration verification
 
-**1.A.1 Easy registration — public email delivery pending.** This is the first unchecked item. Complete its customer verification before moving to 1.A.2.
+**1.A.1 Easy registration — public email delivery pending.** It remains open while independent items are addressed in checklist order.
 
 - Evidence: Kete Preview has separate registration and sign-in forms. A confirmed Supabase team account has successfully registered and signed in. Supabase uses the built-in mail service, which sends only to project team addresses.
 - The confirmation screen can request a fresh link, and unconfirmed sign-ins open that screen with the email prefilled.
@@ -12,6 +12,10 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 - 8 December 2026, Preview at `084c201`: an invalid signup session did not show a success message, its token was cleared from the URL, and an expired link offered resend. Supabase Auth still showed built-in email delivery with no configured Send Email hook.
 - To pass: verify a new customer outside the Supabase team can register, receive a confirmation, return to Kete, and sign in with the verified account. Verify an invalid or expired confirmation is handled with a usable recovery path.
 - Evidence to record: deployment and date, test environment, account type, result and any remaining limitation. Keep credentials, IDs and confirmation links out of this file.
+
+## Onboarding dependencies
+
+- Items 1.A.2–1.A.6 require an approved verification and screening provider. MyStocks asks partners to verify customers before submitting a verified status. Dojah documents identity, Nigerian BVN/NIN, and AML screening; the provider choice, enabled checks and review ownership still need confirmation. [MyStocks onboarding](https://partners.mystocks.africa/partners/docs/quickstart) · [Dojah verification coverage](https://support.dojah.io/articles/what-does-dojah-do)
 
 ## 1. Compulsory features
 

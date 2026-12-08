@@ -21,11 +21,14 @@ export function readChecklist(markdown, milestones = checklistMilestones) {
     } else if (group && item) {
       const index = group.items.length;
       const checked = item[2].toLowerCase() === 'x';
-      const [percentage, next] = milestones[group.id]?.[index] || [];
+      const [percentage, next, ownerAction] = milestones[group.id]?.[index] || [];
       if (![0, 25, 50, 75, 100].includes(percentage) || (!checked && percentage === 100) || !next?.trim()) {
         throw new Error(`Invalid checklist milestone for ${group.id} item ${index + 1}.`);
       }
-      group.items.push({ name: item[3], nested: Boolean(item[1]), percent: checked ? 100 : percentage, next });
+      group.items.push({
+        name: item[3], nested: Boolean(item[1]), percent: checked ? 100 : percentage,
+        next, ownerAction: checked ? null : ownerAction || null
+      });
     }
   }
   const keys = Object.keys(milestones);
@@ -40,6 +43,7 @@ export function summarizeChecklist(groups) {
   return {
     items: items.length,
     checked: items.filter(item => item.percent === 100).length,
+    awaitingInput: items.filter(item => item.ownerAction).length,
     percent: items.length ? Math.round(items.reduce((sum, item) => sum + item.percent, 0) / items.length * 10) / 10 : 0
   };
 }

@@ -37,7 +37,8 @@ export function mountChecklistWorkspace(host, { loadChecklist }) {
         ${groups.map(group => `<option value="${esc(group.id)}">${esc(group.name)}</option>`).join('')}
       </select></label>
       <label>Show<select data-checklist-status-filter><option value="">All stages</option>
-        <option value="open">In progress or pending</option><option value="verified">Verified</option></select></label>
+        <option value="open">In progress or pending</option><option value="verified">Verified</option>
+        <option value="input">Needs your input (${summary.awaitingInput})</option></select></label>
     </div>
     <p data-checklist-count role="status"></p><div data-checklist-groups></div>`;
     const search = body.querySelector('[data-checklist-search]');
@@ -50,8 +51,8 @@ export function mountChecklistWorkspace(host, { loadChecklist }) {
       let visible = 0;
       results.innerHTML = groups.filter(group => !section.value || section.value === group.id).map(group => {
         const items = group.items.filter(item =>
-          (!stage.value || (stage.value === 'verified') === (item.percent === 100)) &&
-          (!query || [item.name, item.next, group.name].some(value => value.toLowerCase().includes(query)))
+          (!stage.value || (stage.value === 'input' ? item.ownerAction : (stage.value === 'verified') === (item.percent === 100))) &&
+          (!query || [item.name, item.next, item.ownerAction, group.name].some(value => value?.toLowerCase().includes(query)))
         );
         if (!items.length) return '';
         visible += items.length;
@@ -63,7 +64,10 @@ export function mountChecklistWorkspace(host, { loadChecklist }) {
               <progress value="${item.percent}" max="100" aria-label="${esc(item.name)} completion"></progress>
               <span>${statusLabels[item.percent]}</span>
             </div>
-            <p><span>${item.percent === 100 ? 'Verification' : 'Next step'}</span>${esc(item.next)}</p>
+            <div class="checklist-details">
+              ${item.ownerAction ? `<p class="checklist-owner-action"><span>Needs your input</span>${esc(item.ownerAction)}</p>` : ''}
+              <p><span>${item.percent === 100 ? 'Verification' : 'Next step'}</span>${esc(item.next)}</p>
+            </div>
           </li>`).join('')}</ul></section>`;
       }).join('');
       count.textContent = visible ? `Showing ${visible} of ${summary.items} items` : 'No checklist items match these filters.';

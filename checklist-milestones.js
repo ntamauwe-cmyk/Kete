@@ -1,12 +1,12 @@
 // Keep each group in the order of its checkboxes in KETE_FEATURE_CHECKLIST.md.
 export const checklistMilestones = {
   '1A': [
-    [75, 'Configure transactional email in Supabase Auth. Verify a customer outside the project team can register, confirm, resend, and sign in.'],
-    [25, 'Connect an approved verification provider. Test the full review, rejection, and retry flow before allowing brokerage onboarding.'],
-    [0, 'Integrate consent, document and liveness checks with the approved identity provider. Verify pass, mismatch, and manual review.'],
-    [0, 'Add consent-based BVN verification through the approved Nigerian provider. Test name and date-of-birth mismatches.'],
-    [0, 'Add consent-based NIN verification through the approved Nigerian provider. Test identity mismatches and unavailable records.'],
-    [0, 'Connect sanctions and politically exposed person screening, case review, and ongoing monitoring. Exercise a match and a false positive.'],
+    [75, 'Verify that a customer outside the Supabase team can register, confirm, resend, and sign in.', 'Connect your transactional email service in Supabase Auth.'],
+    [25, 'Connect the approved provider and test review, rejection and retry before opening brokerage onboarding.', 'Approve Kete’s identity verification provider and authorize its test workspace.'],
+    [0, 'Integrate consent, document and liveness checks. Verify matching, mismatch and manual review.', 'Enable identity document and liveness checks with the selected provider.'],
+    [0, 'Verify BVN name and date-of-birth matches and mismatches using provider test identities.', 'Enable Nigeria BVN verification with the selected provider.'],
+    [0, 'Verify NIN matches, mismatches and unavailable records using provider test identities.', 'Enable Nigeria NIN verification with the selected provider.'],
+    [0, 'Test clear results, possible matches and escalation using the screening provider’s test cases.', 'Authorize sanctions and PEP screening and identify who will review flagged cases.'],
     [75, 'Save an assessment with a dedicated Preview account, sign in again, and check that its answers and result return.'],
     [0, 'Add passkey sign-in with platform authenticators. Test enrollment, cross-device use, and lost-device recovery.']
   ],
