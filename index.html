@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0A2472" />
+  <meta name="kete-supabase-url" content="https://hfopxognxnydxkbhiiuz.supabase.co" />
+  <meta name="kete-supabase-key" content="sb_publishable_b5pomcdm-Jl8CtQUQDWPww_cd2wKfDq" />
   <meta name="description" content="Kete brings ETF choices into one clear comparison." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>Kete — A clearer way to choose your ETF</title>
@@ -13,6 +15,7 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="accessibility.css" />
   <link rel="stylesheet" href="brand.css" />
+  <link rel="stylesheet" href="compare-analytics.css" />
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to content</a>
@@ -31,15 +34,16 @@
           <button class="nav-item" data-view="learn">Field notes</button>
           <button class="nav-item" data-view="providers">Providers</button>
         </nav>
-        <div class="top-actions"><span class="preview-pill"><span></span> Sample data</span><button class="help-button" data-view="learn">About Kete <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div>
+        <div class="top-actions"><span class="preview-pill"><span></span> Sample data</span><button class="account-cta" data-action="account">Sign in</button><button class="help-button" data-view="learn">About Kete <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div>
         <span class="breadcrumb" aria-hidden="true"><strong id="breadcrumbPage">Home</strong></span>
       </header>
       <div id="pageContent"></div>
-      <footer class="site-footer"><span>Kete is an ETF discovery and comparison prototype.</span><span>Investments can go down as well as up. Sample figures are illustrative.</span></footer>
+      <footer class="site-footer"><span>Kete brings investment research, comparison and portfolio tools together.</span><span>Investments can go down as well as up. Sample figures are illustrative.</span></footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div id="modalBody"></div></section></div>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./paper-status.js"></script>
 </body>
 </html>

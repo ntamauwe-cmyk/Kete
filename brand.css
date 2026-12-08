@@ -215,3 +215,26 @@ body { background: var(--cream); }
   .brand-name { font-size: 23px; }
   .brand-cord { width: 65px; height: 13px; }
 }
+
+.payment-choice-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; }
+.payment-choice { min-height:112px; padding:17px; display:flex; flex-direction:column; align-items:flex-start; gap:7px; border:1px solid #d9dbe3; border-radius:4px 14px 4px 14px; background:#fff9ef; color:#0A2472; text-align:left; }
+.payment-choice:hover,.payment-choice:focus-visible { border-color:#FFBA08; background:#fff4d4; outline:2px solid #FFBA08; outline-offset:2px; }
+.payment-choice-icon { color:#0A2472; font-size:21px; font-weight:800; }
+.payment-choice strong { font-size:14px; }
+.payment-choice small { color:#72798a; font-size:11px; }
+@media(max-width:520px){.payment-choice-grid{grid-template-columns:1fr}}
+
+.account-cta { padding:9px 15px; border:1px solid #0A2472; border-radius:3px 10px 3px 10px; background:#0A2472; color:#fff; font-weight:700; font-size:11px; }
+.account-cta:hover { background:#183b91; }
+.account-status { color:#576176; font-size:10px; }
+@media(max-width:650px){.account-cta{padding:7px 10px;font-size:10px}}
+
+.pricing-strip { display:flex; justify-content:space-between; align-items:center; gap:28px; margin:8px 0 28px; padding:22px 25px; border:1px solid #e5dbc8; border-left:4px solid #FFBA08; background:#fff9ef; }
+.pricing-strip h2 { margin:7px 0; color:#0A2472; font:600 23px/1.15 Fraunces,Georgia,serif; }
+.pricing-strip p { max-width:620px; margin:0; color:#73798a; font-size:12px; line-height:1.6; }
+.pricing-offer { display:grid; gap:5px; min-width:190px; }
+.pricing-offer strong { color:#0A2472; font:800 24px Manrope,sans-serif; }
+.pricing-offer strong span { font:500 12px 'DM Sans',sans-serif; }
+.pricing-offer small { color:#73798a; font-size:10px; }
+.pricing-offer button { justify-self:start; margin-top:6px; }
+@media(max-width:650px){.pricing-strip{display:grid;padding:18px}.pricing-strip h2{font-size:20px}}
