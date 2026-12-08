@@ -27,7 +27,7 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 - [ ] Nigeria BVN integration
 - [ ] Nigeria NIN integration
 - [ ] AML checks
-- [ ] Risk assessment questionnaire
+- [x] Risk assessment questionnaire
 - [ ] Biometric login
 
 ### B. Portfolio dashboard
@@ -186,3 +186,4 @@ For a feature listed in more than one section, link to shared implementation and
 - 8 December 2026, Preview at `1af2a5c`: all 102 checklist rows render and can be searched and filtered. All seven Field notes explainers expand with their source links. Annual expenses recalculate for edited amounts, currencies, and a zero expense ratio.
 - The same Preview verified MSFT charts for all six windows and all four indicator overlays. It loaded the Alpaca paper account and reviewed a one-share MSFT test order. Paper submission and fill reconciliation require a separate provider acceptance test.
 - The same Preview loaded private Watchlists and displayed all five wealth goal categories. At 10% assumed inflation over two years, its calculator showed NGN 82,644.63 buying power for NGN 100,000 and NGN 121,000 as the estimated future cost. Working with official dated inflation inputs and full account-based goal and watchlist tests remains open.
+- 8 December 2026, Preview at `e33bd78`: an isolated test investor saved all five risk answers, received the Growth band, reloaded the page, and recovered the same answers and band after signing out and signing in again. Database rollback tests had previously verified all bands, answer validation and cross-account isolation.

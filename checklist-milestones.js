@@ -7,8 +7,8 @@ export const checklistMilestones = {
     [0, 'Verify BVN name and date-of-birth matches and mismatches using provider test identities.', 'Enable Nigeria BVN verification with the selected provider.'],
     [0, 'Verify NIN matches, mismatches and unavailable records using provider test identities.', 'Enable Nigeria NIN verification with the selected provider.'],
     [0, 'Test clear results, possible matches and escalation using the screening provider’s test cases.', 'Authorize sanctions and PEP screening and identify who will review flagged cases.'],
-    [75, 'Save an assessment with a dedicated Preview account, sign in again, and check that its answers and result return.'],
-    [0, 'Add passkey sign-in with platform authenticators. Test enrollment, cross-device use, and lost-device recovery.']
+    [100, 'A dedicated Preview investor saved five answers, received a risk band, and recovered both after signing out and back in.'],
+    [0, 'Enable and verify enrollment, biometric sign-in and recovery on the approved WebAuthn domain.', 'Confirm Kete’s permanent sign-in domain for passkeys.']
   ],
   '1B': [
     [50, 'Reconcile provider positions and cash, then compare complete values against an approved quote feed in each currency.'],
