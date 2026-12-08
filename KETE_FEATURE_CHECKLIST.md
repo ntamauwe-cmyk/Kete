@@ -1,0 +1,171 @@
+# Kete feature checklist
+
+Source: the user's investment-app checklist supplied on 8 December 2026. Work through the sections and items in order. A checked item needs an implementation in Kete and evidence that the intended user can complete the flow in the target environment. Existing preview capabilities are evidence for the relevant environment. Record provider approvals, data rights, and production checks on the items that depend on them.
+
+## Current gate
+
+**1.A.1 Easy registration — blocked on transactional email delivery to customers.**
+
+- Evidence: Kete Preview has separate registration and sign-in forms. A confirmed Supabase team account has successfully registered and signed in. Supabase uses the built-in mail service, which sends only to project team addresses.
+- To pass: verify a new customer outside the Supabase team can register, receive a confirmation, return to Kete, and sign in with the verified account. Verify an invalid or expired confirmation is handled with a usable recovery path.
+- Evidence to record: deployment and date, test environment, account type, result and any remaining limitation. Keep credentials, IDs and confirmation links out of this file.
+
+## 1. Compulsory features
+
+### A. User onboarding and compliance
+
+- [ ] Easy registration
+- [ ] KYC verification
+- [ ] Identity verification
+- [ ] Nigeria BVN integration
+- [ ] Nigeria NIN integration
+- [ ] AML checks
+- [ ] Risk assessment questionnaire
+- [ ] Biometric login
+
+### B. Portfolio dashboard
+
+- [ ] Total portfolio value
+- [ ] Daily gain or loss
+- [ ] Overall gain or loss
+- [ ] Asset allocation
+- [ ] Cash balance
+- [ ] Investment performance
+
+### C. Real-time prices
+
+- [ ] Stock prices
+- [ ] ETF prices
+- [ ] Bond prices
+- [ ] Currency rates
+- [ ] Market indexes
+  - [ ] S&P 500
+  - [ ] Nasdaq index
+  - [ ] NGX All-Share Index
+  - [ ] FTSE 100
+
+### D. Research centre
+
+- [ ] Business summary
+- [ ] Management
+- [ ] Revenue
+- [ ] Profit
+- [ ] Market capitalization
+- [ ] Income statement
+- [ ] Balance sheet
+- [ ] Cash flow statement
+- [ ] P/E
+- [ ] P/B
+- [ ] Return on equity
+- [ ] Dividend yield
+- [ ] Debt-to-equity ratio
+
+### E. Charts
+
+- [ ] One day
+- [ ] One week
+- [ ] One month
+- [ ] Three months
+- [ ] One year
+- [ ] Five years
+- [ ] RSI
+- [ ] MACD
+- [ ] Moving average
+- [ ] Bollinger Bands
+
+### F. Trading engine
+
+- [ ] Buy
+- [ ] Sell
+- [ ] Recurring investments
+- [ ] Market order
+- [ ] Limit order
+- [ ] Stop loss
+- [ ] Take profit
+
+Verify supported instrument coverage and provider permissions for stocks, ETFs, bonds, debentures, mutual funds and treasury bills when testing the applicable catalogue, research, and trade items.
+
+### G. Watchlists
+
+- [ ] Save assets
+- [ ] Organize lists
+- [ ] Track opportunities
+
+### H. Notifications
+
+- [ ] Price targets
+- [ ] Dividends
+- [ ] Earnings reports
+- [ ] Bond maturities
+- [ ] News events
+
+### I. Security
+
+- [ ] Two-factor authentication
+- [ ] Device verification
+- [ ] End-to-end encryption
+- [ ] Fraud detection
+- [ ] Session management
+- [ ] Activity logs
+
+### J. Deposits and withdrawals
+
+- [ ] Bank transfers
+- [ ] Cards
+- [ ] Mobile money
+- [ ] Wallets
+- [ ] Nigeria Paystack
+- [ ] Nigeria Flutterwave
+- [ ] Nigeria bank transfers
+
+Test deposits and withdrawals per supported route. Confirm the named provider receives and disburses investment funds.
+
+### K. Statements and documents
+
+- [ ] Account statements
+- [ ] Tax reports
+- [ ] Dividend history
+- [ ] Investment certificates
+- [ ] PDF export
+
+### L. Customer support
+
+- [ ] Live chat
+- [ ] Email
+- [ ] Phone support
+- [ ] AI assistant
+
+## 2. Innovation features
+
+- [ ] AI investment copilot with sourced explanations of market moves and historical context
+- [ ] Plain-English investing, including annual fee examples at a selected investment amount
+- [ ] Portfolio health score
+- [ ] Goal-based investing for retirement, home purchase, education, emergency savings and relocation
+
+## 3. Gaps to address
+
+- [ ] What should I buy next? Use risk, age, goals and existing holdings in the workflow.
+- [ ] Behavioural coaching and sell-time prompts during significant market declines
+- [ ] Automatic portfolio health warnings and repair suggestions
+- [ ] Simple explanations for each investment type, including corporate bonds
+- [ ] Personal economic impact, including inflation's effect on purchasing power
+- [ ] One-click diversification with conservative, balanced and aggressive plans
+- [ ] Verified investor community with experience, strategy and optional returns
+
+## 4. Next-generation features
+
+- [ ] AI financial advisor
+- [ ] Goal-based wealth planning
+- [ ] Portfolio health and repair
+- [ ] Behavioural finance coach
+- [ ] Plain-language investment explanations
+- [ ] Personalized risk management
+- [ ] Tax optimization suggestions
+- [ ] Scenario simulator with recurring contribution and time horizon inputs
+
+For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
+
+## Preview verification outside launch sign-off
+
+- 8 December 2026, Vercel Preview at commit `8667ea6`: verified the signed-in Providers page automatically returns Alpaca IEX prices, searching Microsoft returns MSFT, MyStocks remains visible, and the launch checklist is absent from Providers.
+- Internal provider launch checks are at the admin-only `#operations` route.
