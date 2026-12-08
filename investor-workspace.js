@@ -1,10 +1,12 @@
 import { mountLaunchChecks, mountProviderWorkspace } from './provider-workspace.js';
 import { mountInstrumentPicker } from './instrument-picker.js';
+import { mountPlanningWorkspace } from './planning-workspace.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
 const host = document.getElementById('pageContent');
 const sessionKey = 'kete.auth.session.v1';
+const riskProfileFields = 'horizon,liquidity,reserves,experience,volatility,risk_band';
 let navigationVersion = 0;
 let marketVersion = 0;
 let isAdmin = false;
@@ -22,6 +24,7 @@ async function authRequest(path, body) {
   if (!response.ok) {
     const error = new Error(payload.msg || payload.message || payload.error_description || 'We could not complete that account request.');
     error.status = response.status;
+    error.code = payload.error_code || payload.code;
     throw error;
   }
   return payload;
@@ -85,7 +88,7 @@ async function alpacaPaperRequest(search) {
 
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = { portfolio: 'Portfolio', explore: 'Explore', compare: 'Compare', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
+  const name = { portfolio: 'Portfolio', plan: 'Plan', explore: 'Explore', compare: 'Compare', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
@@ -163,7 +166,7 @@ async function loadMarket({ append = false } = {}) {
 }
 
 function accountScreen(message = '') {
-  return `<section class="investor-page"><div class="investor-intro"><span class="investor-kicker">KETE INVESTOR ACCOUNT</span><h1>Your investment workspace,<br><em>built around your records.</em></h1><p>Sign in to keep your watchlist and portfolio records safely in your own account.</p></div><div class="investor-auth-grid"><div class="investor-auth-card"><div class="investor-auth-tabs"><button class="investor-tab active" type="button" data-auth-mode="signin">Sign in</button><button class="investor-tab" type="button" data-auth-mode="signup">Create account</button></div>${message ? `<div class="investor-message" role="status">${esc(message)}</div>` : ''}<form id="investorAuthForm"><input type="hidden" name="mode" value="signin"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label><label class="investor-name-field" hidden>Your name<input name="display_name" autocomplete="name" placeholder="Full name"></label><button class="investor-primary" type="submit">Sign in securely <span>↗</span></button><button class="investor-recovery-link" type="button" data-workspace="recover">Forgot your password?</button><p class="investor-auth-foot">Your account is protected by Kete’s Supabase authentication and private, per-account data rules.</p></form></div><div class="investor-assurance"><span class="assurance-mark">K</span><div><strong>Your records stay yours</strong><p>Watchlists and trade history are stored under your account and only accessible to you.</p></div><div><strong>Investment funds stay with providers</strong><p>Kete records your portfolio activity. It never receives or holds your investment principal.</p></div><div><strong>Verified performance</strong><p>Cost basis and realized returns come from your recorded trades. Market value updates when a licensed quote connection is available.</p></div></div></div></section>`;
+  return `<section class="investor-page"><div class="investor-intro"><span class="investor-kicker">KETE INVESTOR ACCOUNT</span><h1>Your investment workspace,<br><em>built around your records.</em></h1><p>Sign in to keep your watchlist and portfolio records safely in your own account.</p></div><div class="investor-auth-grid"><div class="investor-auth-card"><div class="investor-auth-tabs"><button class="investor-tab active" type="button" data-auth-mode="signin">Sign in</button><button class="investor-tab" type="button" data-auth-mode="signup">Create account</button></div>${message ? `<div class="investor-message" role="status">${esc(message)}</div>` : ''}<form id="investorAuthForm"><input type="hidden" name="mode" value="signin"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label><label class="investor-name-field" hidden>Your name<input name="display_name" autocomplete="name" placeholder="Full name"></label><button class="investor-primary" type="submit">Sign in securely <span>↗</span></button><button class="investor-recovery-link" type="button" data-workspace="recover">Forgot your password?</button><button class="investor-recovery-link" type="button" data-workspace="confirmation">Resend confirmation email</button><p class="investor-auth-foot">Your account is protected by Kete’s Supabase authentication and private, per-account data rules.</p></form></div><div class="investor-assurance"><span class="assurance-mark">K</span><div><strong>Your records stay yours</strong><p>Watchlists and trade history are stored under your account and only accessible to you.</p></div><div><strong>Investment funds stay with providers</strong><p>Kete records your portfolio activity. It never receives or holds your investment principal.</p></div><div><strong>Verified performance</strong><p>Cost basis and realized returns come from your recorded trades. Market value updates when a licensed quote connection is available.</p></div></div></div></section>`;
 }
 
 function summarizeTrades() {
@@ -329,6 +332,23 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       alpaca: alpacaPaperRequest
     });
     window.scrollTo(0, 0);
+  } else if (view === 'plan') {
+    mountPlanningWorkspace(host, {
+      signedIn: Boolean(model.user),
+      loadRiskProfile: async () => {
+        const rows = await db(`investor_risk_assessments?select=${riskProfileFields}&order=created_at.desc,id.desc&limit=1`);
+        return rows[0] ?? null;
+      },
+      submitRiskProfile: async answers => {
+        const rows = await db(`investor_risk_assessments?select=${riskProfileFields}`, {
+          method: 'POST',
+          prefer: 'return=representation',
+          body: answers
+        });
+        return rows[0];
+      }
+    });
+    window.scrollTo(0, 0);
   } else if (view === 'operations') {
     if (!model.user) {
       await show('account', 'signin', 'Sign in with an administrator account to open launch checks.');
@@ -369,12 +389,45 @@ async function signIn(form) {
 
 async function signUp(form) {
   const values = new FormData(form);
-  const payload = await authRequest(`signup?redirect_to=${encodeURIComponent(location.origin)}`, { email: values.get('email'), password: values.get('password'), data: { display_name: values.get('display_name') || '' } });
-  if (!payload.access_token) { host.innerHTML = accountScreen('Your account is ready. Check your email to confirm your address, then sign in.'); return; }
+  const email = String(values.get('email')).trim();
+  const payload = await authRequest(`signup?redirect_to=${encodeURIComponent(location.origin)}`, {
+    email, password: values.get('password'), data: { display_name: String(values.get('display_name') || '').trim() }
+  });
+  if (!payload.access_token) {
+    if (form.isConnected) showEmailConfirmation(email, 'Check your inbox and spam folder for your confirmation link.');
+    return;
+  }
   const current = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) };
   localStorage.setItem(sessionKey, JSON.stringify(current));
   await fetch(`${supabaseUrl}/rest/v1/profiles`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: payload.user.id, display_name: values.get('display_name') || null, preferred_currency: 'NGN' }) });
   await show('overview'); toast('Your Kete investment account is ready.');
+}
+
+function showEmailConfirmation(email = '', message = '') {
+  ++navigationVersion;
+  model.view = 'account';
+  history.replaceState(null, '', '#confirm-email');
+  setActiveNavigation('account');
+  host.innerHTML = `<section class="investor-page">
+    <div class="investor-intro"><h1>Confirm your email</h1>
+    <p>Use the link in your confirmation email, then sign in. You can request another link below.</p></div>
+    <div class="investor-auth-card recovery-card">
+      <p class="investor-message" data-confirmation-status role="status" aria-live="polite" ${message ? '' : 'hidden'}>${esc(message)}</p>
+      <form id="confirmationRequestForm">
+        <label>Email address<input name="email" type="email" autocomplete="email" required value="${esc(email)}"></label>
+        <button class="investor-primary" type="submit">Resend confirmation email</button>
+        <button class="investor-recovery-link" type="button" data-workspace="account">Back to sign in</button>
+      </form>
+    </div></section>`;
+  host.querySelector('h1').tabIndex = -1;
+  host.querySelector('h1').focus();
+}
+
+function accountErrorMessage(error) {
+  if (error.code === 'email_address_not_authorized') return 'Customer confirmation emails are unavailable on this preview.';
+  if (error.status === 429) return 'Too many requests. Wait a few minutes before trying again.';
+  if (error instanceof TypeError) return 'Kete couldn’t connect. Check your connection and try again.';
+  return error.message;
 }
 
 function showRecovery() {
@@ -416,7 +469,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="plan"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -441,6 +494,10 @@ async function handleClick(event) {
   event.preventDefault(); event.stopImmediatePropagation();
   if (action.dataset.workspace === 'record') tradeDialog();
   if (action.dataset.workspace === 'recover') showRecovery();
+  if (action.dataset.workspace === 'confirmation') {
+    const address = document.getElementById('investorAuthForm')?.elements.email.value;
+    showEmailConfirmation(address || '');
+  }
   if (action.dataset.workspace === 'account') await show('account');
   if (action.dataset.workspace === 'market-class') { model.marketClass = action.dataset.class; await loadMarket(); }
   if (action.dataset.workspace === 'refresh-market') await loadMarket();
@@ -470,6 +527,24 @@ async function handleClick(event) {
 
 document.addEventListener('click', handleClick, true);
 document.addEventListener('submit', async event => {
+  if (event.target.id === 'confirmationRequestForm') {
+    event.preventDefault();
+    const form = event.target;
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+    const message = host.querySelector('[data-confirmation-status]');
+    submit.disabled = true;
+    message.textContent = 'Requesting a new link…';
+    message.hidden = false;
+    try {
+      const email = String(new FormData(form).get('email')).trim();
+      await authRequest(`resend?redirect_to=${encodeURIComponent(location.origin)}`, { type: 'signup', email });
+      message.textContent = 'If this address has a registration awaiting confirmation, you’ll receive a new link.';
+    } catch (error) {
+      message.textContent = accountErrorMessage(error);
+    } finally { submit.disabled = false; }
+    return;
+  }
   if (event.target.id === 'recoveryRequestForm') {
     event.preventDefault();
     const email = new FormData(event.target).get('email');
@@ -494,16 +569,21 @@ document.addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.target;
     const submit = form.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
     submit.disabled = true;
     try {
       if (form.elements.mode.value === 'signup') await signUp(form);
       else await signIn(form);
     } catch (error) {
       if (form.isConnected) {
+        if (error.code === 'email_not_confirmed') {
+          showEmailConfirmation(form.elements.email.value, 'Confirm your email before signing in.');
+          return;
+        }
         const message = form.parentElement.querySelector('.investor-message') || document.createElement('div');
         message.className = 'investor-message';
         message.setAttribute('role', 'alert');
-        message.textContent = error.message;
+        message.textContent = accountErrorMessage(error);
         if (!message.isConnected) form.before(message);
       }
     } finally { submit.disabled = false; }
@@ -523,6 +603,7 @@ function setAuthMode(mode) {
   form.elements.password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
   form.querySelector('.investor-name-field').hidden = mode !== 'signup';
   form.querySelector('[data-workspace="recover"]').hidden = mode === 'signup';
+  form.querySelector('[data-workspace="confirmation"]').hidden = mode === 'signup';
   form.querySelector('button[type="submit"]').innerHTML = mode === 'signup' ? 'Create Kete account <span>↗</span>' : 'Sign in securely <span>↗</span>';
 }
 document.addEventListener('click', event => {
@@ -551,12 +632,16 @@ if (supabaseUrl && supabaseKey && host) {
     localStorage.setItem(sessionKey, JSON.stringify(recovered)); showPasswordUpdate();
   } else if (recoveryHash.get('type') === 'signup' && recoveryHash.get('access_token')) {
     show('account', 'signin', 'Your email is confirmed. Sign in to continue.');
+  } else if (recoveryHash.has('error') && recoveryHash.get('type') === 'signup') {
+    showEmailConfirmation('', 'This confirmation link has expired or has already been used. Request a new link below.');
   } else if (recoveryHash.has('error')) {
-    show('account', 'signin', 'This email link is no longer valid. Sign in or request a fresh link.');
+    show('account', 'signin', 'This email link is no longer valid. You can request another confirmation or password reset link.');
+  } else if (location.hash === '#confirm-email') {
+    showEmailConfirmation();
   } else if (location.hash === '#signup' || location.hash === '#signin') {
     show('account', location.hash.slice(1));
   } else {
     const initial = location.hash.slice(1);
-    show(['overview', 'explore', 'compare', 'portfolio', 'providers', 'operations'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'plan', 'providers', 'operations'].includes(initial) ? initial : 'overview');
   }
 }

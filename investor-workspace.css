@@ -1,4 +1,24 @@
 :root{--kete-navy:#0A2472;--kete-amber:#FFBA08;--kete-cream:#F7F3EA;--kete-ink:#14213b;--kete-muted:#718092;--kete-line:#e6e0d5}
+.planning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:16px;align-items:start}
+.planning-grid .investor-panel{padding:clamp(18px,3vw,28px)}
+.planning-grid h2{margin:0 0 12px;color:var(--kete-navy);font:800 22px Manrope,sans-serif;letter-spacing:-.025em}
+.planning-grid p{color:#4d5d73;font-size:14px;line-height:1.55}
+.planning-grid a.investor-primary{text-decoration:none}
+.planning-form,.planning-form fieldset,.planning-fields{display:grid;gap:14px}
+.planning-form fieldset{min-width:0;margin:0;padding:0;border:0}
+.planning-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
+.planning-form label{display:grid;gap:5px;align-content:end;color:var(--kete-ink);font-size:13px;font-weight:700}
+.planning-form input,.planning-form select{width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid #cfc7b8;border-radius:7px;background:#fff;color:var(--kete-ink);font:inherit;font-weight:500}
+.planning-form button{justify-self:start;min-height:42px}
+.planning-form button:disabled{opacity:.65;cursor:wait}
+.planning-grid .planning-result,.planning-projection{margin:14px 0;padding:12px 14px;background:#fff7e1;border-inline-start:3px solid var(--kete-amber);border-radius:4px}
+.planning-projection{display:grid;gap:7px;color:var(--kete-navy)}
+.planning-projection div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 12px;align-items:baseline;font-size:13px}
+.planning-projection dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.planning-projection div:first-child dd{font-size:clamp(18px,3vw,24px)}
+.planning-timeline summary{min-height:34px;cursor:pointer;color:var(--kete-navy);font-weight:700}
+.planning-grid .planning-note,[data-scenario-result]{font-size:13px}
+[data-scenario-result]{margin-top:12px}
 .account-signup,.top-actions .account-cta{white-space:nowrap;text-decoration:none}
 .account-signup{color:var(--kete-navy);font-size:12px;font-weight:750;padding:8px 3px}
 .account-signup[hidden],.investor-message[hidden],.investor-recovery-link[hidden]{display:none}

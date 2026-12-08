@@ -2,11 +2,12 @@
 
 Source: the user's investment-app checklist supplied on 8 December 2026. Work through the sections and items in order. A checked item needs an implementation in Kete and evidence that the intended user can complete the flow in the target environment. Existing preview capabilities are evidence for the relevant environment. Record provider approvals, data rights, and production checks on the items that depend on them.
 
-## Current gate
+## Registration verification
 
-**1.A.1 Easy registration — blocked on transactional email delivery to customers.**
+**1.A.1 Easy registration — public email delivery pending.** Independent features continue through implementation and testing.
 
 - Evidence: Kete Preview has separate registration and sign-in forms. A confirmed Supabase team account has successfully registered and signed in. Supabase uses the built-in mail service, which sends only to project team addresses.
+- The confirmation screen can request a fresh link, and unconfirmed sign-ins open that screen with the email prefilled.
 - To pass: verify a new customer outside the Supabase team can register, receive a confirmation, return to Kete, and sign in with the verified account. Verify an invalid or expired confirmation is handled with a usable recovery path.
 - Evidence to record: deployment and date, test environment, account type, result and any remaining limitation. Keep credentials, IDs and confirmation links out of this file.
 
