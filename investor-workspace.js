@@ -5,6 +5,7 @@ import { valueHoldings } from './portfolio-valuation.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
 import { mountWatchlistWorkspace } from './watchlist-workspace.js';
 import { mountChecklistWorkspace } from './checklist-workspace.js';
+import { confirmedSignupEmail, readSignupCallback } from './registration-confirmation.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -525,7 +526,9 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
 
 async function signIn(form) {
   const values = new FormData(form);
-  const payload = await authRequest('token?grant_type=password', { email: values.get('email'), password: values.get('password') });
+  const email = String(values.get('email')).trim();
+  const payload = await authRequest('token?grant_type=password', { email, password: values.get('password') });
+  if (!form.isConnected) return;
   localStorage.setItem(sessionKey, JSON.stringify({ ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) }));
   const destination = signInDestination;
   signInDestination = 'portfolio';
@@ -539,8 +542,9 @@ async function signUp(form) {
   const payload = await authRequest(`signup?redirect_to=${encodeURIComponent(location.origin)}`, {
     email, password: values.get('password'), data: { display_name: String(values.get('display_name') || '').trim() }
   });
+  if (!form.isConnected) return;
   if (!payload.access_token) {
-    if (form.isConnected) showEmailConfirmation(email, 'Check your inbox and spam folder for your confirmation link.');
+    showEmailConfirmation(email, 'Check your inbox and spam folder for your confirmation link.');
     return;
   }
   const current = { ...payload, expires_at: Math.floor(Date.now() / 1000) + (payload.expires_in || 3600) };
@@ -569,8 +573,34 @@ function showEmailConfirmation(email = '', message = '') {
   host.querySelector('h1').focus();
 }
 
+async function finishSignupConfirmation(token) {
+  // Replace the fragment before making a request, and never persist a callback session.
+  await show('account', 'signin', 'Checking your confirmation link…');
+  const version = navigationVersion;
+  const form = document.getElementById('investorAuthForm');
+  const message = host.querySelector('.investor-message');
+  const current = () => version === navigationVersion && form?.isConnected && form.elements.mode.value === 'signin';
+  try {
+    const email = await confirmedSignupEmail(token, async accessToken => {
+      const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (response.status === 401 || response.status === 403) return null;
+      if (!response.ok) throw new Error('Confirmation verification is unavailable.');
+      return response.json();
+    });
+    if (current()) {
+      form.elements.email.value ||= email;
+      message.textContent = 'Your email is confirmed. Sign in to continue.';
+    }
+  } catch {
+    if (current()) message.textContent = 'We couldn’t verify this link. Sign in if you already confirmed your email, or request a fresh confirmation link.';
+  }
+}
+
 function accountErrorMessage(error) {
-  if (error.code === 'email_address_not_authorized') return 'Customer confirmation emails are unavailable on this preview.';
+  if (error.code === 'email_address_not_authorized') return 'Customer confirmation emails are unavailable on this preview. Try again when email delivery is active.';
   if (error.status === 429) return 'Too many requests. Wait a few minutes before trying again.';
   if (error instanceof TypeError) return 'Kete couldn’t connect. Check your connection and try again.';
   return error.message;
@@ -741,6 +771,9 @@ document.addEventListener('submit', async event => {
     const submit = form.querySelector('button[type="submit"]');
     if (submit.disabled) return;
     submit.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    const tabs = form.parentElement.querySelectorAll('[data-auth-mode]');
+    tabs.forEach(tab => { tab.disabled = true; });
     try {
       if (form.elements.mode.value === 'signup') await signUp(form);
       else await signIn(form);
@@ -756,7 +789,11 @@ document.addEventListener('submit', async event => {
         message.textContent = accountErrorMessage(error);
         if (!message.isConnected) form.before(message);
       }
-    } finally { submit.disabled = false; }
+    } finally {
+      submit.disabled = false;
+      form.removeAttribute('aria-busy');
+      tabs.forEach(tab => { tab.disabled = false; });
+    }
   }
   if (event.target.id === 'tradeRecordForm') { event.preventDefault(); try { await saveTrade(event.target); } catch (error) { toast(error.message); } }
 }, true);
@@ -797,12 +834,13 @@ if (supabaseUrl && supabaseKey && host) {
   }, 5 * 60 * 1000);
   document.querySelector('[data-view="overview"]')?.setAttribute('aria-label', 'Investment dashboard');
   const recoveryHash = new URLSearchParams(location.hash.slice(1));
+  const signupCallback = readSignupCallback(location.hash);
   if (recoveryHash.get('type') === 'recovery' && recoveryHash.get('access_token')) {
     const recovered = { access_token: recoveryHash.get('access_token'), refresh_token: recoveryHash.get('refresh_token'), expires_in: Number(recoveryHash.get('expires_in') || 3600), expires_at: Number(recoveryHash.get('expires_at') || Math.floor(Date.now() / 1000) + 3600) };
     localStorage.setItem(sessionKey, JSON.stringify(recovered)); showPasswordUpdate();
-  } else if (recoveryHash.get('type') === 'signup' && recoveryHash.get('access_token')) {
-    show('account', 'signin', 'Your email is confirmed. Sign in to continue.');
-  } else if (recoveryHash.has('error') && recoveryHash.get('type') === 'signup') {
+  } else if (signupCallback?.status === 'check') {
+    finishSignupConfirmation(signupCallback.token);
+  } else if (signupCallback?.status === 'invalid') {
     showEmailConfirmation('', 'This confirmation link has expired or has already been used. Request a new link below.');
   } else if (recoveryHash.has('error')) {
     show('account', 'signin', 'This email link is no longer valid. You can request another confirmation or password reset link.');
