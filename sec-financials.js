@@ -132,3 +132,30 @@ export function annualBalanceSheet(company) {
     ...statement, totalsMatch: combined ? Math.abs(assets.value - combined.value) <= 0.005 : null
   };
 }
+
+const operatingCashTags = [
+  ['us-gaap', 'NetCashProvidedByUsedInOperatingActivities'], ['ifrs-full', 'CashFlowsFromUsedInOperatingActivities']
+];
+const cashFlowLines = [
+  ['Operating cash flow', operatingCashTags],
+  ['Investing cash flow', [
+    ['us-gaap', 'NetCashProvidedByUsedInInvestingActivities'], ['ifrs-full', 'CashFlowsFromUsedInInvestingActivities']
+  ]],
+  ['Financing cash flow', [
+    ['us-gaap', 'NetCashProvidedByUsedInFinancingActivities'], ['ifrs-full', 'CashFlowsFromUsedInFinancingActivities']
+  ]],
+  ['Effect of exchange rates on cash', [
+    ['us-gaap', 'EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'],
+    ['us-gaap', 'EffectOfExchangeRateOnCashAndCashEquivalents'],
+    ['ifrs-full', 'EffectOfExchangeRateChangesOnCashAndCashEquivalents']
+  ]],
+  ['Reported net change in cash', [
+    ['us-gaap', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect'],
+    ['us-gaap', 'CashAndCashEquivalentsPeriodIncreaseDecrease'],
+    ['ifrs-full', 'IncreaseDecreaseInCashAndCashEquivalents']
+  ]]
+];
+
+export function annualCashFlow(company) {
+  return annualStatement(company, annualFigure(company, operatingCashTags), cashFlowLines);
+}

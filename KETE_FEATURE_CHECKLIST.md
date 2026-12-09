@@ -94,6 +94,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.7 Balance sheet — 50%.** The U.S. issuer workspace groups balances from the same reporting date, currency and annual filing. Tests reject quarterly balances and detect differences between reported total assets and reported liabilities plus equity. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
+**1.D.8 Cash flow statement — 50%.** The SEC workspace shows reported annual operating, investing and financing cash flows, exchange effects and the reported net change when available. Tests preserve inflow and outflow signs and exclude quarterly or unrelated-currency records. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue

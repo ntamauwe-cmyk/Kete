@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { annualRevenue, annualProfit, annualIncomeStatement, annualBalanceSheet, findSecIssuers } from '../sec-financials.js';
+import { annualRevenue, annualProfit, annualIncomeStatement, annualBalanceSheet, annualCashFlow, findSecIssuers } from '../sec-financials.js';
 import handler from '../api/sec-research.js';
 
 const facts = {
@@ -65,6 +65,20 @@ test('assembles same-day balance sheet facts and checks the two reported totals'
   assert.equal(statement.totalsMatch, true);
   company.facts['us-gaap'].LiabilitiesAndStockholdersEquity.units.USD[0].val = 850;
   assert.equal(annualBalanceSheet(company).totalsMatch, false);
+});
+
+test('cash flow preserves signed activity and excludes quarterly and unmatched figures', () => {
+  const annual = facts.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD[0];
+  const quarter = { ...annual, start: '2026-07-01', end: '2026-09-30', filed: '2026-10-31', form: '10-Q' };
+  const company = { ...facts, facts: { 'us-gaap': {
+    NetCashProvidedByUsedInOperatingActivities: { units: { USD: [{ ...annual, val: 150 }, { ...quarter, val: 35 }] } },
+    NetCashProvidedByUsedInInvestingActivities: { units: { USD: [{ ...annual, val: -80 }] } },
+    NetCashProvidedByUsedInFinancingActivities: { units: { USD: [{ ...annual, val: -25 }], CAD: [{ ...annual, val: 44 }] } }
+  } } };
+  assert.deepEqual(annualCashFlow(company).lines.map(row => [row.label, row.value]), [
+    ['Operating cash flow', 150], ['Investing cash flow', -80], ['Financing cash flow', -25]
+  ]);
+  assert.equal(annualCashFlow(company).end, '2026-06-30');
 });
 
 test('searches the SEC issuer catalogue by name without requiring an exchange or CIK', () => {

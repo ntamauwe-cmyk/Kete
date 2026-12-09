@@ -35,6 +35,13 @@ export function mountSecResearch(host, { request }) {
           </div>
           <a target="_blank" rel="noopener noreferrer">Read the full balance sheet in SEC EDGAR</a>
         </section>
+        <section data-annual-cash-flow><h3>Annual cash flow statement</h3>
+          <p data-statement-period></p>
+          <div class="investor-table-wrap" data-statement-lines hidden>
+            <table class="investor-table"><thead><tr><th scope="col">Reported line item</th><th scope="col">Value</th></tr></thead><tbody></tbody></table>
+          </div>
+          <a target="_blank" rel="noopener noreferrer">Read the full cash flow statement in SEC EDGAR</a>
+        </section>
       </section>
     </div>
   </section>`;
@@ -86,13 +93,14 @@ export function mountSecResearch(host, { request }) {
     detail.hidden = true;
     status.textContent = 'Loading annual filings…';
     try {
-      const { name, revenue, profit, incomeStatement, balanceSheet } = await request({ cik: issuer.cik });
+      const { name, revenue, profit, incomeStatement, balanceSheet, cashFlow } = await request({ cik: issuer.cik });
       if (id !== version || !page.isConnected) return;
       detail.querySelector('h2').textContent = name || issuer.name;
       showFigure('[data-annual-revenue]', revenue, 'Annual revenue is unavailable for this issuer.');
       showFigure('[data-annual-profit]', profit, 'Annual net income is unavailable for this issuer.');
       showStatement('[data-annual-income-statement]', incomeStatement, 'Comparable SEC income statement lines are unavailable.');
       showStatement('[data-annual-balance-sheet]', balanceSheet, 'Comparable SEC balance sheet lines are unavailable.');
+      showStatement('[data-annual-cash-flow]', cashFlow, 'Comparable SEC cash flow lines are unavailable.');
       detail.querySelector('[data-balance-check]').textContent = balanceSheet?.totalsMatch === true
         ? 'Reported assets match reported liabilities and equity.'
         : balanceSheet?.totalsMatch === false ? 'The reported totals differ. Review the original filing.' : '';

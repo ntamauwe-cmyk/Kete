@@ -37,7 +37,7 @@ export const checklistMilestones = {
     [50, 'MyStocks supplies an undated market-cap amount. Verify a quote with currency and observation time, or reconcile shares outstanding with an approved share price.', 'Confirm a licensed market capitalization source with currency and timestamps.'],
     [50, 'The annual SEC income statement selects comparable tagged line items from one filing and links the full original. Complete live acceptance and African financial reporting coverage.', 'Authorize the SEC contact and confirm the African financial statements source.'],
     [50, 'The SEC workspace shows annual balance sheet facts from the same date and filing and checks reported assets against liabilities and equity.', 'Authorize the SEC contact and confirm the African financial statements source.'],
-    [0, 'Ingest cash flow statements and verify operating, investing, and financing subtotals.'],
+    [50, 'The SEC workspace shows reported operating, investing and financing cash flow from the same filing. Test against live original statements and add African source coverage.', 'Authorize the SEC contact and confirm the African financial statements source.'],
     [50, 'MyStocks P/E is connected when supplied. Verify a reported value and the earnings basis against an approved source.'],
     [0, 'Calculate or source P/B with the book value date, and handle negative or missing equity.'],
     [0, 'Verify return on equity against reported income and the stated equity basis.'],
