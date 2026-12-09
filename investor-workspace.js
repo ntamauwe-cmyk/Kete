@@ -11,6 +11,7 @@ import { confirmedSignupEmail, readSignupCallback } from './registration-confirm
 import { mountVerificationWorkspace } from './verification-workspace.js';
 import { canUsePasskeys, createPasskeyAuth, passkeySignInSession, withPasskeyAccount } from './passkey-auth.js';
 import { mountPasskeyWorkspace } from './passkey-workspace.js';
+import { indexMarketQuotes, quoteForListing, quoteValues } from './market-quotes.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -19,6 +20,7 @@ const sessionKey = 'kete.auth.session.v1';
 const riskProfileFields = 'horizon,liquidity,reserves,experience,volatility,risk_band';
 const goalFields = 'id,kind,title,currency,target_amount,saved_amount,target_date';
 const verificationRequestPath = 'investor_verification_requests?select=requested_at&limit=1';
+const marketPreviewHost = 'kete-git-kete-brand-assets-rae-horison-technologies.vercel.app';
 const passkeysAvailable = canUsePasskeys(import.meta.env.VITE_KETE_PASSKEY_ORIGIN, {
   origin: location.origin,
   secure: window.isSecureContext,
@@ -193,32 +195,43 @@ function marketInstrumentId(asset) {
   return asset.assetId || `${asset.assetClass}:${asset.symbol || asset.sourceId || '—'}`;
 }
 
+function usePrivateMarket() {
+  return isAdmin && location.hostname === marketPreviewHost && session()?.user?.id === model.user?.id;
+}
+
+async function marketRequest(params) {
+  if (!usePrivateMarket()) return fetch('/api/mystocks-market?' + params);
+  const privateParams = new URLSearchParams(params);
+  privateParams.set('scope', 'admin-preview');
+  return fetch('/api/mystocks-market?' + privateParams, { headers: await adminHeaders(), cache: 'no-store' });
+}
+
 function marketScreen() {
   const assetLabel = { STOCK: 'Stocks', ETF: 'ETFs', BOND: 'Bonds', FUND: 'Funds' }[model.marketClass] || 'All investments';
   const rows = model.assets.map(asset => {
     const symbol = asset.symbol || asset.assetId || asset.sourceId || '—';
-    const quote = model.quotes.get(symbol.toUpperCase()) || {};
-    const px = quote.lastPrice ?? quote.price ?? quote.last ?? quote.close;
-    const pct = quote.changePct == null ? null : Number(quote.changePct) * 100;
+    const quote = quoteForListing(model.quotes, asset) || {};
+    const { price: px, percent: pct } = quoteValues(quote);
+    const date = quoteDate(quote);
+    const freshness = [date, quote.stale === true || quote.dataQuality?.stale === true ? 'Stale' : ''].filter(Boolean).join(' · ');
     const id = marketInstrumentId(asset);
-    return `<tr><td><strong>${esc(symbol)}</strong><small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${px == null ? '—' : `${money(px, asset.currency || 'USD')}${quoteDate(quote) ? `<small>${esc(quoteDate(quote))}</small>` : ''}`}</td><td>${pct == null ? '—' : `<span class="${pct >= 0 ? 'positive' : 'negative'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
+    return `<tr><td><strong>${esc(symbol)}</strong><small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${px == null ? '—' : `${money(px, asset.currency || 'USD')}${freshness ? `<small>${esc(freshness)}</small>` : ''}`}</td><td>${pct == null ? '—' : `<span class="${pct >= 0 ? 'positive' : 'negative'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
   }).join('');
   const status = model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading approved market data…</strong></div>' : model.marketError ? `<div class="market-state market-unavailable"><span>◎</span><strong>MyStocks Africa market data</strong><p>${esc(model.marketError)}</p><button class="investor-quiet" data-workspace="refresh-market">Refresh data</button></div>` : !model.assets.length ? '<div class="market-state"><strong>No investments match this search.</strong><p>Adjust your search or select another asset class.</p></div>' : '';
-  return `<section class="investor-page market-page"><header class="market-intro"><div><span class="investor-kicker">AFRICAN MARKETS · GLOBAL ACCESS</span><h1>Markets, in one place.</h1><p>Explore listed stocks, ETFs and fixed-income products. Compare verified market data, then continue through an investment provider.</p></div><div class="market-header-actions">${isAdmin ? '<button class="investor-quiet" data-view="providers">US prices · Alpaca</button>' : ''}<button class="investor-primary investor-small" data-action="account">${model.user ? 'My account' : 'Join Kete'} <span>↗</span></button></div></header><div class="market-facts"><div><span>ASSET COVERAGE</span><strong>Stocks · ETFs · Bonds · Funds</strong></div><div><span>MARKET DATA</span><strong>MyStocks Africa · 15 minute delay</strong></div><div><span>TRADE EXECUTION</span><strong>Completed with licensed provider</strong></div></div><div class="market-tools"><div class="market-class-list"><button class="market-class ${!model.marketClass ? 'active' : ''}" data-workspace="market-class" data-class="">All investments</button><button class="market-class ${model.marketClass === 'STOCK' ? 'active' : ''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass === 'ETF' ? 'active' : ''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass === 'BOND' ? 'active' : ''}" data-workspace="market-class" data-class="BOND">Bonds</button><button class="market-class ${model.marketClass === 'FUND' ? 'active' : ''}" data-workspace="market-class" data-class="FUND">Funds</button></div><label class="market-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Search name, symbol or exchange"></label></div><section class="investor-panel market-table-panel"><div class="investor-panel-head"><div><span class="investor-kicker">${esc(assetLabel.toUpperCase())} · MARKET DIRECTORY</span><h2>Investment catalogue</h2></div><button class="investor-text-button" data-workspace="refresh-market">Refresh ↻</button></div>${status}${model.assets.length ? `<div class="investor-table-wrap"><table class="investor-table market-table"><thead><tr><th>Instrument</th><th>Class</th><th>Exchange</th><th>Currency</th><th>Price</th><th>Session %</th><th>Availability</th><th>Watchlist</th></tr></thead><tbody>${rows}</tbody></table></div><div class="market-table-footer"><span>${model.assets.length} verified listings · prices sourced from MyStocks Africa</span>${model.marketHasMore ? '<button class="investor-quiet" data-workspace="market-more">Load more</button>' : ''}</div>` : ''}</section><p class="investor-disclaimer">Prices are delayed, carry the displayed quote timestamp when supplied, and may be unavailable outside exchange hours. Kete provides discovery and portfolio tools; your provider verifies eligibility, collects investment funds, holds assets and executes orders.</p></section>`;
+  return `<section class="investor-page market-page"><header class="market-intro"><div><span class="investor-kicker">AFRICAN MARKETS · GLOBAL ACCESS</span><h1>Markets, in one place.</h1><p>Explore listed stocks, ETFs and fixed-income products. Compare verified market data, then continue through an investment provider.</p></div><div class="market-header-actions">${isAdmin ? '<button class="investor-quiet" data-view="providers">US prices · Alpaca</button>' : ''}<button class="investor-primary investor-small" data-action="account">${model.user ? 'My account' : 'Join Kete'} <span>↗</span></button></div></header><div class="market-facts"><div><span>ASSET COVERAGE</span><strong>Stocks · ETFs · Bonds · Funds</strong></div><div><span>MARKET DATA</span><strong>MyStocks Africa · ${usePrivateMarket() ? 'Private test feed' : 'Delayed feed'} · 15 min</strong></div><div><span>TRADE EXECUTION</span><strong>Completed with licensed provider</strong></div></div><div class="market-tools"><div class="market-class-list"><button class="market-class ${!model.marketClass ? 'active' : ''}" data-workspace="market-class" data-class="">All investments</button><button class="market-class ${model.marketClass === 'STOCK' ? 'active' : ''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass === 'ETF' ? 'active' : ''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass === 'BOND' ? 'active' : ''}" data-workspace="market-class" data-class="BOND">Bonds</button><button class="market-class ${model.marketClass === 'FUND' ? 'active' : ''}" data-workspace="market-class" data-class="FUND">Funds</button></div><label class="market-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Search name, symbol or exchange"></label></div><section class="investor-panel market-table-panel"><div class="investor-panel-head"><div><span class="investor-kicker">${esc(assetLabel.toUpperCase())} · MARKET DIRECTORY</span><h2>Investment catalogue</h2></div><button class="investor-text-button" data-workspace="refresh-market">Refresh ↻</button></div>${status}${model.assets.length ? `<div class="investor-table-wrap"><table class="investor-table market-table"><thead><tr><th>Instrument</th><th>Class</th><th>Exchange</th><th>Currency</th><th>Price</th><th>Session %</th><th>Availability</th><th>Watchlist</th></tr></thead><tbody>${rows}</tbody></table></div><div class="market-table-footer"><span>${model.assets.length} verified listings · prices sourced from MyStocks Africa</span>${model.marketHasMore ? '<button class="investor-quiet" data-workspace="market-more">Load more</button>' : ''}</div>` : ''}</section><p class="investor-disclaimer">Prices are delayed, carry the displayed quote timestamp when supplied, and may be unavailable outside exchange hours. Kete provides discovery and portfolio tools; your provider verifies eligibility, collects investment funds, holds assets and executes orders.</p></section>`;
 }
 
 function compareScreen() {
   const selected = model.assets.filter(asset => model.compare.has(asset.assetId || `${asset.assetClass}:${asset.symbol}`));
   const values = selected.map(asset => {
     const symbol = String(asset.symbol || asset.assetId || '').toUpperCase();
-    const quote = model.quotes.get(symbol) || {};
-    const last = quote.lastPrice ?? quote.price ?? quote.last ?? quote.close;
-    const pct = quote.changePct == null ? null : Number(quote.changePct) * 100;
+    const quote = quoteForListing(model.quotes, asset) || {};
+    const { price: last, percent: pct } = quoteValues(quote);
     return `<article class="compare-asset-card"><button class="compare-remove" data-workspace="toggle-compare" data-id="${esc(asset.assetId || `${asset.assetClass}:${asset.symbol}`)}" aria-label="Remove ${esc(symbol)}">×</button><span class="investor-kicker">${esc(asset.assetClass || 'ASSET')} · ${esc(asset.exchange || 'EXCHANGE')}</span><h3>${esc(symbol)}</h3><p>${esc(asset.name || 'Market-listed investment')}</p><div class="compare-price">${last == null ? 'Price unavailable' : money(last, asset.currency || 'USD')}</div><div class="compare-quote-line"><span>Session performance</span><strong class="${pct == null ? '' : pct >= 0 ? 'positive' : 'negative'}">${pct == null ? '—' : `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`}</strong></div><div class="compare-quote-line"><span>Currency</span><strong>${esc(asset.currency || '—')}</strong></div><div class="compare-quote-line"><span>Market access</span><strong>${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</strong></div></article>`;
   }).join('');
   const options = model.assets.map(asset => { const id = asset.assetId || `${asset.assetClass}:${asset.symbol}`; return `<label class="compare-picker-row"><input type="checkbox" data-workspace="toggle-compare" data-id="${esc(id)}" ${model.compare.has(id) ? 'checked' : ''}><span><strong>${esc(asset.symbol || '—')}</strong><small>${esc(asset.name || asset.assetClass || '')} · ${esc(asset.exchange || '—')}</small></span><b>${esc(asset.assetClass || '—')}</b></label>`; }).join('');
   const status = model.marketError ? `<div class="market-state market-unavailable"><span>◎</span><div><strong>MyStocks Africa market data</strong><p>${esc(model.marketError)}</p></div><button class="investor-quiet" data-workspace="refresh-market">Refresh data</button></div>` : '';
-  return `<section class="investor-page compare-market-page"><header class="market-intro"><div><span class="investor-kicker">MARKET DATA · SIDE BY SIDE</span><h1>Compare with confidence.</h1><p>Evaluate price movement, currency, exchange and provider eligibility using sourced market records.</p></div><span class="compare-selected-count">${selected.length} SELECTED</span></header><div class="compare-live-note"><strong>Data and analytics</strong><span>15 minute delayed quotes · MyStocks Africa · quote values as of provider timestamp</span></div><div class="compare-market-grid"><section class="investor-panel compare-picker"><div class="investor-panel-head"><div><span class="investor-kicker">MARKET DIRECTORY</span><h2>Select instruments</h2></div></div><div class="market-class-list"><button class="market-class ${!model.marketClass?'active':''}" data-workspace="market-class" data-class="">All</button><button class="market-class ${model.marketClass==='STOCK'?'active':''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass==='ETF'?'active':''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass==='BOND'?'active':''}" data-workspace="market-class" data-class="BOND">Bonds</button></div><label class="market-search compare-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Find a stock, ETF or bond"></label>${status}${model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading verified listings…</strong></div>' : options || '<div class="market-state"><strong>No market records found.</strong></div>'}</section><section class="investor-panel compare-results"><div class="investor-panel-head"><div><span class="investor-kicker">LIVE COMPARISON</span><h2>Selected investments</h2></div></div>${values ? `<div class="compare-asset-grid">${values}</div>` : `<div class="investor-empty"><div><strong>Select investments from the market directory</strong><p>Prices, percentage change, currency and exchange availability will appear for each item.</p></div></div>`}</section></div><p class="investor-disclaimer">Market data provided by MyStocks Africa. Quotes are 15 minutes delayed. Product eligibility and trade execution are confirmed by the licensed investment provider.</p></section>`;
+  return `<section class="investor-page compare-market-page"><header class="market-intro"><div><span class="investor-kicker">MARKET DATA · SIDE BY SIDE</span><h1>Compare with confidence.</h1><p>Evaluate price movement, currency, exchange and provider eligibility using sourced market records.</p></div><span class="compare-selected-count">${selected.length} SELECTED</span></header><div class="compare-live-note"><strong>Data and analytics</strong><span>15 minute delayed quotes · MyStocks Africa · quote values as of provider timestamp</span></div><div class="compare-market-grid"><section class="investor-panel compare-picker"><div class="investor-panel-head"><div><span class="investor-kicker">MARKET DIRECTORY</span><h2>Select instruments</h2></div></div><div class="market-class-list"><button class="market-class ${!model.marketClass?'active':''}" data-workspace="market-class" data-class="">All</button><button class="market-class ${model.marketClass==='STOCK'?'active':''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass==='ETF'?'active':''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass==='BOND'?'active':''}" data-workspace="market-class" data-class="BOND">Bonds</button></div><label class="market-search compare-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Find a stock, ETF or bond"></label>${status}${model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading verified listings…</strong></div>' : options || '<div class="market-state"><strong>No market records found.</strong></div>'}</section><section class="investor-panel compare-results"><div class="investor-panel-head"><div><span class="investor-kicker">MARKET COMPARISON</span><h2>Selected investments</h2></div></div>${values ? `<div class="compare-asset-grid">${values}</div>` : `<div class="investor-empty"><div><strong>Select investments from the market directory</strong><p>Prices, percentage change, currency and exchange availability will appear for each item.</p></div></div>`}</section></div><p class="investor-disclaimer">Market data provided by MyStocks Africa. Quotes are 15 minutes delayed. Product eligibility and trade execution are confirmed by the licensed investment provider.</p></section>`;
 }
 
 function renderMarketResult() {
@@ -230,27 +243,34 @@ function renderMarketResult() {
 async function loadMarket({ append = false } = {}) {
   const request = ++marketVersion;
   model.marketLoading = true; model.marketError = '';
-  if (!append) model.marketCursor = '';
+  if (!append) {
+    model.marketCursor = '';
+    model.quotes.clear();
+  }
   renderMarketResult();
   const params = new URLSearchParams({ mode: 'assets', limit: '50' });
   if (model.marketClass) params.set('assetClass', model.marketClass);
   if (model.marketQuery) params.set('search', model.marketQuery);
   if (append && model.marketCursor) params.set('cursor', model.marketCursor);
   try {
-    const response = await fetch(`/api/mystocks-market?${params}`);
+    const response = await marketRequest(params);
     const payload = await response.json();
     if (request !== marketVersion) return;
     if (!response.ok) throw new Error(payload.error || 'Market data is temporarily unavailable.');
-    const page = payload.data || [];
+    const page = Array.isArray(payload.data) ? payload.data : [];
     model.assets = append ? [...model.assets, ...page] : page;
     model.marketCursor = payload.nextCursor || '';
     model.marketHasMore = Boolean(payload.hasMore && model.marketCursor);
-    const symbols = [...new Set(model.assets.map(asset => asset.symbol).filter(Boolean))].slice(0, 50);
+    const symbols = [...new Set(page.map(asset => asset.symbol).filter(Boolean))].slice(0, 50);
     if (symbols.length) {
-      const quoteResponse = await fetch(`/api/mystocks-market?mode=quotes&symbols=${encodeURIComponent(symbols.join(','))}`);
+      const quoteResponse = await marketRequest(new URLSearchParams({ mode: 'quotes', symbols: symbols.join(',') }));
       const quotePayload = await quoteResponse.json();
       if (request !== marketVersion) return;
-      if (quoteResponse.ok) for (const quote of quotePayload.data || []) model.quotes.set(String(quote.symbol || '').toUpperCase(), quote);
+      if (quoteResponse.ok && Array.isArray(quotePayload.data)) {
+        for (const [key, quote] of indexMarketQuotes(quotePayload.data)) model.quotes.set(key, quote);
+      } else {
+        model.marketError = 'Quotes are temporarily unavailable. Refresh data to try again.';
+      }
     }
   } catch (error) {
     if (request !== marketVersion) return;
@@ -279,7 +299,7 @@ async function loadPortfolioQuotes() {
   try {
     for (let offset = 0; offset < symbols.length && version === navigationVersion; offset += 50) {
       const params = new URLSearchParams({ mode: 'quotes', symbols: symbols.slice(offset, offset + 50).join(',') });
-      const response = await fetch('/api/mystocks-market?' + params);
+      const response = await marketRequest(params);
       if (!response.ok) {
         message = response.status === 403 ? 'Market prices are awaiting display approval.' : 'Portfolio prices could not be refreshed.';
         break;
@@ -441,6 +461,7 @@ function tradeDialog() {
 
 async function loadAccount() {
   const current = await refreshSession();
+  if (model.user?.id !== current?.user?.id) clearPrivateMarket();
   if (!current?.access_token) {
     model.user = null;
     isAdmin = false;
@@ -465,10 +486,20 @@ async function loadAccount() {
     db('kete_admins?select=user_id&limit=1').catch(() => [])
   ]);
   if (session()?.user?.id !== current.user?.id) return;
+  if (isAdmin && admin.length !== 1) clearPrivateMarket();
   isAdmin = admin.length === 1;
   model.profile = profiles?.[0] || null;
   model.transactions = transactions || [];
   model.watchlist = new Set((watchlist || []).map(item => item.instrument_id));
+}
+
+function clearPrivateMarket() {
+  ++marketVersion;
+  model.assets = [];
+  model.quotes.clear();
+  model.compare.clear();
+  model.marketCursor = '';
+  model.marketHasMore = false;
 }
 
 async function show(view = 'overview', authMode = 'signin', message = '') {
@@ -945,6 +976,14 @@ document.addEventListener('input', event => {
 });
 
 if (supabaseUrl && supabaseKey && host) {
+  window.addEventListener('storage', event => {
+    if (event.key !== sessionKey || !isAdmin || session()?.user?.id === model.user?.id) return;
+    clearPrivateMarket();
+    if (['overview', 'explore', 'compare', 'portfolio', 'providers', 'research', 'checklist', 'operations'].includes(model.view)) {
+      host.replaceChildren();
+      show(model.view);
+    }
+  });
   window.setInterval(async () => {
     if (model.view !== 'portfolio' || !model.user || document.visibilityState !== 'visible') return;
     await loadPortfolioQuotes();

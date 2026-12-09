@@ -1,3 +1,5 @@
+import { requireAdmin, RequestError } from './mystocks-sandbox.js';
+
 const API_ROOT = 'https://mystocks.africa/api/sandbox/v1/partner';
 const ASSET_CLASSES = new Set(['STOCK', 'ETF', 'BOND', 'FUND']);
 
@@ -10,10 +12,14 @@ function send(res, status, payload, cache = 'no-store') {
 export default async function handler(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
   const key = process.env.MYSTOCKS_SANDBOX_API_KEY;
-  if (!key) return send(res, 503, { error: 'Sandbox market data is not configured for this deployment.' });
-  if (process.env.MYSTOCKS_PUBLIC_DISPLAY_APPROVED !== 'true') {
+  const privatePreview = req.query?.scope === 'admin-preview';
+  if (privatePreview && (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'kete-brand-assets')) {
+    return send(res, 403, { error: 'The administrator market workspace is available in Kete Preview.' });
+  }
+  if (!privatePreview && process.env.MYSTOCKS_PUBLIC_DISPLAY_APPROVED !== 'true') {
     return send(res, 403, { error: 'Public market-data display approval is required before quotes can be shown.' });
   }
+  if (!key?.startsWith('sk_sandbox_')) return send(res, 503, { error: 'Sandbox market data is not configured for this deployment.' });
 
   const mode = String(req.query?.mode || 'assets');
   const params = new URLSearchParams();
@@ -47,9 +53,11 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (privatePreview) await requireAdmin(req);
     const query = params.toString();
     const response = await fetch(`${API_ROOT}/${resource}${query ? `?${query}` : ''}`, {
       headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+      redirect: 'error',
       signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) {
@@ -58,8 +66,10 @@ export default async function handler(req, res) {
     }
     const data = await response.json();
     res.setHeader('X-Kete-Data-Provider', 'MyStocks Africa');
-    return send(res, 200, { ...data, marketData: { provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: 15, attribution: 'Market data provided by MyStocks Africa' } }, 'public, s-maxage=60, stale-while-revalidate=60');
-  } catch {
+    return send(res, 200, { ...data, marketData: { provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: 15, attribution: 'Market data provided by MyStocks Africa' } },
+      privatePreview ? 'private, no-store' : 'public, s-maxage=60, stale-while-revalidate=60');
+  } catch (error) {
+    if (error instanceof RequestError) return send(res, error.status, { error: error.message });
     return send(res, 502, { error: 'MyStocks Africa market data is temporarily unavailable.' });
   }
 }

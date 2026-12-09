@@ -19,7 +19,7 @@ export const checklistMilestones = {
     [75, 'Monthly realized results passed in Preview. MyStocks also supplies a cash-flow-adjusted performance chart and dated valuation records. Compare a period with transfers and trades against live broker statements.']
   ],
   '1C': [
-    [50, 'Verify live stock prices, timestamps, and stale-price handling against entitled exchanges.', 'Confirm the signed end-user display rights and live stock feed coverage.'],
+    [75, 'Administrator Preview displays delayed MyStocks prices by exchange and currency, with source timestamps and correctly scaled daily moves. Verify the licensed live customer feed.', 'Confirm end-user display rights and live stock feed coverage.'],
     [50, 'Verify live ETF coverage, exchange, currency, and quote timestamps.', 'Confirm licensed live ETF coverage for customer display.'],
     [25, 'Verify clean versus dirty prices, yield basis, and market timestamps.', 'Confirm a fixed-income data provider and customer display rights.'],
     [0, 'Verify supported currency pairs, quote direction, timestamps, and stale rates.', 'Confirm FX feed access covering the launch currencies.'],

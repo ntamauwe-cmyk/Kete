@@ -58,6 +58,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### C. Real-time prices
 
+**1.C.1 Stock prices — 75%.** The Preview administrator market directory reads MyStocks delayed prices, matches each quote by listing, exchange and currency, and shows its observation time and reported session change. A provider value of 1.54 means 1.54%. Public customer display and live acceptance require licensed feed access. [MyStocks quote schema](https://partners.mystocks.africa/partners/docs/endpoints/getBatchQuotes)
+
 - [ ] Stock prices
 - [ ] ETF prices
 - [ ] Bond prices
