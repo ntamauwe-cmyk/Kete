@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { reconcileMyStocksValue } from '../mystocks-portfolio-value.js';
-import { latestMyStocksDailyResult, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
+import { latestMyStocksDailyResult, myStocksPerformanceHistory, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
 
 const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
 const authRoot = 'https://hfopxognxnydxkbhiiuz.supabase.co';
@@ -194,7 +194,8 @@ async function snapshot(call, base, account) {
     performance: {
       available: Boolean(performance),
       daily: latestMyStocksDailyResult(performance),
-      overall: overallMyStocksResult(performance)
+      overall: overallMyStocksResult(performance),
+      history: myStocksPerformanceHistory(performance)
     },
     orders, holdings, historyComplete: complete, reconciliation: reconcile(holdings, orders, complete),
     checkedAt: new Date().toISOString()

@@ -204,3 +204,10 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 }
 .passkey-list strong { overflow-wrap: anywhere; }
 .passkey-confirmation { margin-top: 16px; }
+
+.provider-performance-plot { margin: 15px 0; }
+.provider-performance-plot svg { width: 100%; height: auto; max-height: 184px; }
+.provider-performance-plot path { fill: none; stroke: var(--kete-navy); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.provider-performance-zero { stroke: #b3a47e; stroke-dasharray: 4 4; }
+.provider-performance-plot figcaption { display: flex; gap: 12px; justify-content: space-between; font-size: 13px; }
+.provider-performance-records summary { padding: 9px 0; color: var(--kete-navy); cursor: pointer; }

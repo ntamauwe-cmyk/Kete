@@ -19,6 +19,7 @@ const money = (value, currency = 'USD') => value == null ? '—' : new Intl.Numb
   style: 'currency', currency: /^[A-Z]{3}$/.test(currency ?? '') ? currency : 'USD'
 }).format(value);
 const time = value => value && Number.isFinite(new Date(value).getTime()) ? new Date(value).toLocaleString() : '—';
+const percent = value => Number.isFinite(value) ? value.toFixed(2) + '%' : '—';
 
 function table(headers, rows, empty, actions) {
   if (!rows.length) return `<p>${empty}</p>`;
@@ -26,6 +27,43 @@ function table(headers, rows, empty, actions) {
     ${headers.map(name => `<th scope="col">${name}</th>`).join('')}${actions ? '<th scope="col">Actions</th>' : ''}
     </tr></thead><tbody>${rows.map((row, index) => `<tr>${row.map(value => `<td>${esc(value ?? '—')}</td>`).join('')}${actions ? '<td>' + actions(index) + '</td>' : ''}</tr>`).join('')}</tbody>
   </table></div>`;
+}
+
+function performanceHistoryView(history) {
+  if (!history.length) return '<p>MyStocks will show performance history after it records comparable daily valuations.</p>';
+  const firstTime = Date.parse(history[0].timestamp);
+  const span = Date.parse(history.at(-1).timestamp) - firstTime;
+  const returns = history.map(point => point.returnPercent).filter(Number.isFinite);
+  const low = Math.min(0, ...returns);
+  const high = Math.max(0, ...returns);
+  const height = high - low || 1;
+  const y = value => 16 + (high - value) / height * 104;
+  let drawing = false;
+  const trace = history.map(point => {
+    if (!Number.isFinite(point.returnPercent)) {
+      drawing = false;
+      return '';
+    }
+    const x = 16 + (Date.parse(point.timestamp) - firstTime) / span * 608;
+    const command = drawing ? 'L' : 'M';
+    drawing = true;
+    return `${command}${x.toFixed(2)},${y(point.returnPercent).toFixed(2)}`;
+  }).join(' ');
+  const recent = history.slice(-30).reverse().map(row => [
+    time(row.timestamp), money(row.equity), money(row.cashFlow), money(row.pnl), percent(row.returnPercent)
+  ]);
+  return `<p>Time-weighted return from MyStocks’ opening valuation. Deposits and withdrawals are tracked as cash flows.</p>
+    ${returns.length >= 2 ? `<figure class="provider-performance-plot">
+      <svg viewBox="0 0 640 136" aria-hidden="true">
+        <line class="provider-performance-zero" x1="16" x2="624" y1="${y(0)}" y2="${y(0)}"/>
+        <path d="${trace}"/>
+      </svg>
+      <figcaption><span>${esc(time(history[0].timestamp))}</span><span>${esc(time(history.at(-1).timestamp))}</span></figcaption>
+    </figure>` : ''}
+    <details class="provider-performance-records">
+      <summary>View ${recent.length} most recent valuations</summary>
+      ${table(['Valuation time', 'Equity', 'Net cash flow', 'Daily gain or loss', 'Cumulative return'], recent, '')}
+    </details>`;
 }
 
 function snapshotView(data) {
@@ -115,6 +153,10 @@ function snapshotView(data) {
       </dl>
       <p>Available MyStocks history ${esc(time(overall.start))} → ${esc(time(overall.end))}.</p>
     ` : '<p>Overall gain or loss appears once MyStocks has comparable opening and closing values.</p>'}
+  </section>
+  <section class="investor-panel provider-section">
+    <h2>Investment performance</h2>
+    ${performanceHistoryView(data.performance?.history ?? [])}
   </section>
   <section class="investor-panel provider-section"><h2>Test orders</h2>
     ${table(['Symbol', 'Order', 'Side', 'Units', 'Filled', 'Execution', 'Settlement', 'Fee', 'Total', 'Submitted'], orders, 'Test orders appear here.')}

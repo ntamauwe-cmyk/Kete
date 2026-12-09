@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { latestMyStocksDailyResult, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
+import { latestMyStocksDailyResult, overallMyStocksResult, myStocksPerformanceHistory } from '../mystocks-portfolio-performance.js';
 
 const source = {
   baseCurrency: 'USD',
@@ -46,4 +46,15 @@ test('reports the complete broker history and excludes cumulative net deposits',
   assert.equal(overallMyStocksResult({ ...data, period: '1M' }), null);
   assert.equal(overallMyStocksResult({ ...data, summary: { ...data.summary, totalPnl: 150 } }), null);
   assert.equal(overallMyStocksResult({ ...data, summary: { ...data.summary, endEquity: 1100 } }), null);
+});
+
+test('keeps historical equity, external cash flow and cumulative performance distinct', () => {
+  const first = { ...source.points[0], netCashFlow: null, cumulativeReturn: 0 };
+  const second = { ...source.points[1], cumulativeReturn: 0.05 };
+  assert.deepEqual(myStocksPerformanceHistory({ ...source, points: [second, first] }), [
+    { timestamp: first.timestamp, equity: 1000, cashFlow: null, pnl: null, returnPercent: 0 },
+    { timestamp: second.timestamp, equity: 1150, cashFlow: 100, pnl: 50, returnPercent: 5 }
+  ]);
+  assert.deepEqual(myStocksPerformanceHistory({ ...source, points: [first, first, second] }), []);
+  assert.deepEqual(myStocksPerformanceHistory({ ...source, cashFlowAdjusted: false }), []);
 });

@@ -47,6 +47,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.B.5 Cash balance — 75%.** MyStocks Preview displays virtual wallet cash, buying power, cash available to withdraw, unsettled sell proceeds, funds locked in open buy orders and settlement dates. The broker supplies each field. Verify settled cash and pending withdrawals against live customer account statements after production approval. [MyStocks buying power](https://partners.mystocks.africa/partners/docs/trading-account)
 
+**1.B.6 Investment performance — 75%.** Kete displays the MyStocks cumulative time-weighted return across recent daily observations. Investors can inspect the underlying equity, deposits and withdrawals, and daily profit or loss dates in the test workspace. Compare the chart and records with a customer brokerage statement covering trades and cash flows after production access is approved. [MyStocks portfolio performance](https://partners.mystocks.africa/partners/docs/portfolio-performance)
+
 - [ ] Total portfolio value
 - [ ] Daily gain or loss
 - [ ] Overall gain or loss

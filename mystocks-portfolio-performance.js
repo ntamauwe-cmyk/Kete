@@ -52,3 +52,17 @@ export function overallMyStocksResult(data) {
     pnl: totalPnl, returnPercent: returnPercent(totalReturn)
   };
 }
+
+export function myStocksPerformanceHistory(data) {
+  const points = performancePoints(data);
+  if (!points || points.some((point, index) => index > 0 &&
+      timestamp(point) === timestamp(points[index - 1]))) return [];
+
+  return points.slice(-252).map(point => ({
+    timestamp: point.timestamp,
+    equity: Number.isFinite(point.equity) ? point.equity : null,
+    cashFlow: Number.isFinite(point.netCashFlow) ? point.netCashFlow : null,
+    pnl: Number.isFinite(point.dailyPnl) ? point.dailyPnl : null,
+    returnPercent: returnPercent(point.cumulativeReturn)
+  }));
+}

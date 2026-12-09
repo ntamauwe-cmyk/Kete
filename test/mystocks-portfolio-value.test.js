@@ -96,8 +96,8 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
           baseCurrency: 'USD', timeframe: '1D', period: 'ALL', cashFlowAdjusted: true, calculation: 'DAILY_MODIFIED_DIETZ_LINKED_TWR',
           summary: { startEquity: 80, endEquity: 150, netCashFlow: 50, totalPnl: 20, totalReturn: 0.2 },
           points: [
-            { timestamp: '2026-12-07T22:00:00Z', equity: 80 },
-            { timestamp: '2026-12-08T22:00:00Z', equity: 150, netCashFlow: 50, dailyPnl: 20, dailyReturn: null }
+            { timestamp: '2026-12-07T22:00:00Z', equity: 80, cumulativeReturn: 0 },
+            { timestamp: '2026-12-08T22:00:00Z', equity: 150, netCashFlow: 50, dailyPnl: 20, dailyReturn: null, cumulativeReturn: 0.2 }
           ]
         });
       default: throw new Error('Unexpected URL');
@@ -123,4 +123,5 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
   assert.equal(response.body.performance.daily.pnl, 20);
   assert.equal(response.body.performance.daily.cashFlow, 50);
   assert.equal(response.body.performance.overall.returnPercent, 20);
+  assert.equal(response.body.performance.history.at(-1).returnPercent, 20);
 });
