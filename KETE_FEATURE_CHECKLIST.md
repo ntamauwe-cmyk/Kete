@@ -58,7 +58,9 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### C. Real-time prices
 
-**1.C.1 Stock prices — 75%.** The Preview administrator market directory reads MyStocks delayed prices, matches each quote by listing, exchange and currency, and shows its observation time and reported session change. A provider value of 1.54 means 1.54%. Public customer display and live acceptance require licensed feed access. [MyStocks quote schema](https://partners.mystocks.africa/partners/docs/endpoints/getBatchQuotes)
+**1.C.1 Stock prices — 75%.** The Preview administrator market directory matches MyStocks delayed quotes by listing, exchange and currency. It calculates the change from the previous close when supplied. The 9 December 2026 Preview check displayed Safaricom at KES 33.85 with a provider timestamp. On the first mixed catalogue page, 34 of 50 listings displayed prices after the partial-batch fix. Public customer display and live acceptance require licensed feed access. [MyStocks quote schema](https://partners.mystocks.africa/partners/docs/endpoints/getBatchQuotes)
+
+**1.C.2 ETF prices — 75%.** On 9 December 2026, the Preview ETF filter displayed prices for 40 of its first 50 listings. JSE listings including AGOGE.ZA and APACXJ.ZA showed local ZAR prices, provider times and session changes. Unavailable prices were left blank. Customer live-feed and display approval is still required. [MyStocks quote schema](https://partners.mystocks.africa/partners/docs/endpoints/getBatchQuotes)
 
 - [ ] Stock prices
 - [ ] ETF prices
