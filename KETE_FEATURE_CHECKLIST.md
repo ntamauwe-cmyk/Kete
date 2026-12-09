@@ -4,16 +4,16 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ## Registration verification
 
-**1.A.1 Easy registration — public email delivery pending.** It remains open while independent items are addressed in checklist order.
+**1.A.1 Easy registration — verified in Preview.**
 
-- Evidence: Kete Preview has separate registration and sign-in forms. A confirmed Supabase team account has successfully registered and signed in. Supabase uses the built-in mail service, which sends only to project team addresses.
+- Kete Preview has separate registration and sign-in forms. Before Custom SMTP was connected, a Supabase team account successfully registered and signed in using the built-in mail service.
 - The confirmation screen can request a fresh link, and unconfirmed sign-ins open that screen with the email prefilled.
 - Registration verifies a returned signup session with Supabase before showing confirmation success. Invalid or expired links offer a fresh confirmation request, and the callback token is removed from the visible URL.
 - 8 December 2026, Preview at `084c201`: an invalid signup session did not show a success message, its token was cleared from the URL, and an expired link offered resend. Supabase Auth still showed built-in email delivery with no configured Send Email hook.
 - 9 December 2026: Spaceship manages the DNS for `ketecapital.com`. Proposed sender is `accounts@ketecapital.com`. Set up the mailbox in Spacemail and configure Supabase Auth Custom SMTP with `mail.spacemail.com`, port `465` (TLS), and the full mailbox address as username. Credentials belong in Supabase Auth settings. [Spacemail SMTP settings](https://www.spaceship.com/knowledgebase/set-up-spacemail-outlook-imap-pop3/) · [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 - 9 December 2026: after Custom SMTP was configured, a signup request using the Preview redirect returned HTTP 500. Supabase Auth logged Spacemail rejecting SMTP authentication with `535 5.7.8`. No test account was created. Verify the primary mailbox credentials and repeat the delivery test.
 - 9 December 2026, after mailbox setup: the public signup endpoint accepted the Preview test registration, and Supabase recorded that it sent the confirmation. The test account was awaiting confirmation. The inbox and confirmation link still need verification before the sign-in test.
-- To pass: verify a new customer outside the Supabase team can register, receive a confirmation, return to Kete, and sign in with the verified account. Verify an invalid or expired confirmation is handled with a usable recovery path.
+- 9 December 2026: a new test investor used the delivered confirmation link and returned to the Preview sign-in page. Supabase showed the confirmed email, the normal password sign-in returned a valid session, and the account accessed its private profile. The test session was closed.
 - Evidence to record: deployment and date, test environment, account type, result and any remaining limitation. Keep credentials, IDs and confirmation links out of this file.
 
 ## Onboarding dependencies
@@ -24,7 +24,7 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### A. User onboarding and compliance
 
-- [ ] Easy registration
+- [x] Easy registration
 - [ ] KYC verification
 - [ ] Identity verification
 - [ ] Nigeria BVN integration
