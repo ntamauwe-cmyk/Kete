@@ -84,21 +84,21 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.2 Management — awaiting source coverage.** MyStocks returned no structured management records for the verified profiles. Officer and director records need issuer disclosures or an approved reference feed with effective dates and a named owner for updates.
 
-**1.D.3 Revenue — 50%.** The U.S. issuer research workspace matches names or tickers to SEC filers and selects reported annual revenue. Tests preserve the fiscal period, reporting currency, form, filing date and original EDGAR link. The live acceptance test requires an authorized public contact for SEC requests. African issuer coverage remains open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+**1.D.3 Revenue — 75%.** The U.S. issuer research workspace matches names or tickers to SEC filers and selects reported annual revenue. Tests preserve the fiscal period, reporting currency, form, filing date and original EDGAR link. Microsoft annual revenue matched the SEC filing in Preview. African issuer coverage remains open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
-**1.D.4 Profit — 50%.** The U.S. issuer workspace extracts reported annual net income or loss. Tests cover negative values, amended filings and exclusion of operating income. The same SEC contact approval is needed for live acceptance. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+**1.D.4 Profit — 75%.** The U.S. issuer workspace extracts reported annual net income or loss. Tests cover negative values, amended filings and exclusion of operating income. Microsoft net income matched the SEC filing in Preview. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
 **1.D.5 Market capitalization — 50%.** MyStocks supplies a market-cap amount without currency or observation date. Kete needs a dated market-cap feed or an approved price and verified shares outstanding. The cover-page SEC public float describes a narrower share base than total market capitalization. [Microsoft FY2026 filing](https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm)
 
-**1.D.6 Income statement — 50%.** The U.S. issuer research view shows selected income statement lines from the same fiscal period, currency and filing. Tests exclude unmatched values when a filing is amended. The SEC link opens the complete statement. Live acceptance and African reporting coverage remain open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+**1.D.6 Income statement — 75%.** The U.S. issuer research view shows selected income statement lines from the same fiscal period, currency and filing. Tests exclude unmatched values when a filing is amended. The SEC link opens the complete statement. Microsoft income statement lines rendered in Preview. African reporting coverage remains open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
-**1.D.7 Balance sheet — 50%.** The U.S. issuer workspace groups balances from the same reporting date, currency and annual filing. Tests reject quarterly balances and detect differences between reported total assets and reported liabilities plus equity. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+**1.D.7 Balance sheet — 75%.** The U.S. issuer workspace groups balances from the same reporting date, currency and annual filing. Tests reject quarterly balances and detect differences between reported total assets and reported liabilities plus equity. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
-**1.D.8 Cash flow statement — 50%.** The SEC workspace shows reported annual operating, investing and financing cash flows, exchange effects and the reported net change when available. Tests preserve inflow and outflow signs and exclude quarterly or unrelated-currency records. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+**1.D.8 Cash flow statement — 75%.** The SEC workspace shows reported annual operating, investing and financing cash flows, exchange effects and the reported net change when available. Tests preserve inflow and outflow signs and exclude quarterly or unrelated-currency records. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
 **1.D.9–1.D.10 P/E and P/B.** The existing provider P/E needs a verified earnings basis and price date. P/B needs licensed market capitalization and book equity in a consistent currency. Both await a suitable priced source.
 
-**1.D.11 Return on equity — 50%.** The SEC workspace divides annual income attributable to the parent by average opening and closing parent shareholders’ equity. Tests preserve negative returns and withhold the ratio for missing or non-positive equity. [CFA Institute ratio list](https://www.cfainstitute.org/sites/default/files/-/media/documents/support/programs/cfa/cfa_program_level_ii_financial_ratio_list.pdf)
+**1.D.11 Return on equity — 75%.** The SEC workspace divides annual income attributable to the parent by average opening and closing parent shareholders’ equity. Tests preserve negative returns and withhold the ratio for missing or non-positive equity. [CFA Institute ratio list](https://www.cfainstitute.org/sites/default/files/-/media/documents/support/programs/cfa/cfa_program_level_ii_financial_ratio_list.pdf)
 
 **1.D.12 Dividend yield — 50%.** The preview research view can divide verified paid cash distributions over 365 days by a same-currency quote. Special cash payments are included where the provider reports them. Tests reject missing dates, mixed currencies and unverified payment history. Live customer data coverage is still required. [MyStocks dividend history](https://partners.mystocks.africa/partners/docs/endpoints/getDividendHistory)
 
@@ -118,7 +118,11 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 - [ ] Dividend yield
 - [ ] Debt-to-equity ratio
 
+- **SEC acceptance on 9 December 2026.** After the authorized contact was configured, Vercel Preview found Microsoft by issuer name and returned USD 331.839 billion of annual revenue and USD 133.749 billion of net income. It displayed six income statement lines, seven balance-sheet lines with matching totals, four cash flow lines and 34.04% return on equity. It withheld debt-to-equity for missing comparable debt inputs. SEC-supported work still needs African issuer coverage. [Microsoft FY2026 filing](https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm)
+
 ### E. Charts
+
+- **1.E.1–1.E.10 chart acceptance on 9 December 2026.** Safaricom displayed 1, 13, 23, 65, 280 and 261 actual observations for the one-day through five-year ranges, in checklist order. The one-day chart showed sparse source coverage. RSI, MACD, moving average and Bollinger Bands rendered numeric results on the five-year chart. Public customer coverage still depends on the licensed feed. [MyStocks candles](https://partners.mystocks.africa/partners/docs/endpoints/getStockCandles)
 
 **1.E.1 One day — 75%.** The administrator price history view can load MyStocks intraday observations for the selected African stock. The chart uses the latest available observation day, displays the listing currency and flags the source’s sampling cadence. Tests confirm that close-derived open, high and low values and missing volume are withheld. [MyStocks candles](https://partners.mystocks.africa/partners/docs/endpoints/getStockCandles)
 
