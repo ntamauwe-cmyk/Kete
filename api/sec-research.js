@@ -1,5 +1,5 @@
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
-import { annualProfit, annualRevenue, findSecIssuers, normalizeCik } from '../sec-financials.js';
+import { annualIncomeStatement, annualProfit, annualRevenue, findSecIssuers, normalizeCik } from '../sec-financials.js';
 
 const cache = new Map();
 const directoryUrl = 'https://www.sec.gov/files/company_tickers_exchange.json';
@@ -44,7 +44,8 @@ export default async function handler(req, res) {
     const company = await readEdgar(`https://data.sec.gov/api/xbrl/companyfacts/CIK${id}.json`, 900000, userAgent);
     if (normalizeCik(company?.cik) !== id) throw new RequestError(502, 'SEC EDGAR returned a different issuer.');
     return res.status(200).json({
-      cik: id, name: company.entityName, revenue: annualRevenue(company), profit: annualProfit(company)
+      cik: id, name: company.entityName, revenue: annualRevenue(company), profit: annualProfit(company),
+      incomeStatement: annualIncomeStatement(company)
     });
   } catch (error) {
     return res.status(error instanceof RequestError ? error.status : 502).json({

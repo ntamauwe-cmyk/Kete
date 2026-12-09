@@ -21,6 +21,13 @@ export function mountSecResearch(host, { request }) {
           <p data-report-amount></p><p data-report-period></p>
           <a target="_blank" rel="noopener noreferrer">View net income in SEC filing</a>
         </section>
+        <section data-annual-income-statement><h3>Annual income statement</h3>
+          <p data-statement-period></p>
+          <div class="investor-table-wrap" data-statement-lines hidden>
+            <table class="investor-table"><thead><tr><th scope="col">Reported line item</th><th scope="col">Value</th></tr></thead><tbody></tbody></table>
+          </div>
+          <a target="_blank" rel="noopener noreferrer">Read the full income statement in SEC EDGAR</a>
+        </section>
       </section>
     </div>
   </section>`;
@@ -30,11 +37,14 @@ export function mountSecResearch(host, { request }) {
   const status = page.querySelector('[role="status"]');
   const detail = page.querySelector('.research-profile');
   let version = 0;
+  const money = (value, currency) => new Intl.NumberFormat('en', {
+    style: 'currency', currency, currencyDisplay: 'code'
+  }).format(value);
 
   function showFigure(selector, report, unavailable) {
     const section = detail.querySelector(selector);
     section.querySelector('[data-report-amount]').textContent = report
-      ? new Intl.NumberFormat('en', { style: 'currency', currency: report.currency, currencyDisplay: 'code' }).format(report.value)
+      ? money(report.value, report.currency)
       : unavailable;
     section.querySelector('[data-report-period]').textContent = report
       ? `Reporting period ${report.start} to ${report.end}. Filed ${report.filed} · ${report.form}.`
@@ -44,16 +54,37 @@ export function mountSecResearch(host, { request }) {
     if (report) link.href = report.sourceUrl;
   }
 
+  function showStatement(selector, report, unavailable) {
+    const section = detail.querySelector(selector);
+    section.querySelector('[data-statement-period]').textContent = report
+      ? `Selected items for ${report.start} to ${report.end}. Filed ${report.filed} · ${report.form}.`
+      : unavailable;
+    section.querySelector('[data-statement-lines]').hidden = !report;
+    const link = section.querySelector('a');
+    link.hidden = !report;
+    if (report) link.href = report.sourceUrl;
+    section.querySelector('tbody').replaceChildren(...(report?.lines ?? []).map(item => {
+      const row = document.createElement('tr');
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = item.label;
+      row.append(label);
+      row.insertCell().textContent = money(item.value, report.currency);
+      return row;
+    }));
+  }
+
   async function loadIssuer(issuer) {
     const id = ++version;
     detail.hidden = true;
     status.textContent = 'Loading annual filings…';
     try {
-      const { name, revenue, profit } = await request({ cik: issuer.cik });
+      const { name, revenue, profit, incomeStatement } = await request({ cik: issuer.cik });
       if (id !== version || !page.isConnected) return;
       detail.querySelector('h2').textContent = name || issuer.name;
       showFigure('[data-annual-revenue]', revenue, 'Annual revenue is unavailable for this issuer.');
       showFigure('[data-annual-profit]', profit, 'Annual net income is unavailable for this issuer.');
+      showStatement('[data-annual-income-statement]', incomeStatement, 'Comparable SEC income statement lines are unavailable.');
       detail.hidden = false;
       status.textContent = '';
     } catch (error) {

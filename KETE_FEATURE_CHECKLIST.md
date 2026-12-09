@@ -88,6 +88,10 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.4 Profit — 50%.** The U.S. issuer workspace extracts reported annual net income or loss. Tests cover negative values, amended filings and exclusion of operating income. The same SEC contact approval is needed for live acceptance. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
+**1.D.5 Market capitalization — 50%.** MyStocks supplies a market-cap amount without currency or observation date. Kete needs a dated market-cap feed or an approved price and verified shares outstanding. The cover-page SEC public float describes a narrower share base than total market capitalization. [Microsoft FY2026 filing](https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm)
+
+**1.D.6 Income statement — 50%.** The U.S. issuer research view shows selected income statement lines from the same fiscal period, currency and filing. Tests exclude unmatched values when a filing is amended. The SEC link opens the complete statement. Live acceptance and African reporting coverage remain open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue

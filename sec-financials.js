@@ -41,7 +41,7 @@ export function findSecIssuers(directory, query) {
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
-function annualFigure(company, tags) {
+function annualFigure(company, tags, reference) {
   const cik = normalizeCik(company?.cik);
   if (!cik || !company.facts) return null;
   const reported = [];
@@ -50,10 +50,13 @@ function annualFigure(company, tags) {
     const units = company.facts[taxonomy]?.[tag]?.units ?? {};
     for (const [currency, facts] of Object.entries(units)) {
       if (!/^[A-Z]{3}$/.test(currency) || !Array.isArray(facts)) continue;
+      if (reference && currency !== reference.currency) continue;
       for (const fact of facts) {
         if (!annualForms.has(fact?.form) || !Number.isFinite(fact.val) || !isoDate(fact.start) ||
             !isoDate(fact.end) || !isoDate(fact.filed) || fact.filed < fact.end ||
             !/^\d{10}-\d{2}-\d{6}$/.test(fact.accn ?? '')) continue;
+        if (reference && (fact.start !== reference.start || fact.end !== reference.end ||
+            fact.accn !== reference.accession)) continue;
         const duration = (Date.parse(fact.end) - Date.parse(fact.start)) / day;
         if (duration < 330 || duration > 400) continue;
         reported.push({ ...fact, currency, taxonomy, tag, priority });
@@ -65,8 +68,36 @@ function annualFigure(company, tags) {
   if (!latest) return null;
   const { val, currency, start, end, filed, form, accn, taxonomy, tag } = latest;
   const sourceUrl = `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accn.replaceAll('-', '')}/${accn}-index.html`;
-  return { value: val, currency, start, end, filed, form, taxonomy, tag, sourceUrl };
+  return { value: val, currency, start, end, filed, form, taxonomy, tag, accession: accn, sourceUrl };
 }
 
 export const annualRevenue = company => annualFigure(company, revenueTags);
 export const annualProfit = company => annualFigure(company, profitTags);
+
+const incomeLines = [
+  ['Revenue', revenueTags],
+  ['Cost of revenue', [
+    ['us-gaap', 'CostOfRevenue'], ['us-gaap', 'CostOfGoodsAndServicesSold'], ['ifrs-full', 'CostOfSales']
+  ]],
+  ['Gross profit', [['us-gaap', 'GrossProfit'], ['ifrs-full', 'GrossProfit']]],
+  ['Operating income or loss', [['us-gaap', 'OperatingIncomeLoss'], ['ifrs-full', 'ProfitLossFromOperatingActivities']]],
+  ['Income tax expense or benefit', [['us-gaap', 'IncomeTaxExpenseBenefit'], ['ifrs-full', 'IncomeTaxExpenseContinuingOperations']]],
+  ['Net income or loss', profitTags]
+];
+
+function annualStatement(company, reference, definitions) {
+  if (!reference) return null;
+  const lines = definitions.flatMap(([label, tags]) => {
+    const fact = annualFigure(company, tags, reference);
+    return fact ? [{ label, value: fact.value, taxonomy: fact.taxonomy, tag: fact.tag }] : [];
+  });
+  if (lines.length < 2) return null;
+  return {
+    start: reference.start, end: reference.end, currency: reference.currency,
+    filed: reference.filed, form: reference.form, sourceUrl: reference.sourceUrl, lines
+  };
+}
+
+export function annualIncomeStatement(company) {
+  return annualStatement(company, annualRevenue(company) ?? annualProfit(company), incomeLines);
+}

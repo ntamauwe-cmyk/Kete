@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { annualRevenue, annualProfit, findSecIssuers } from '../sec-financials.js';
+import { annualRevenue, annualProfit, annualIncomeStatement, findSecIssuers } from '../sec-financials.js';
 import handler from '../api/sec-research.js';
 
 const facts = {
@@ -33,6 +33,22 @@ test('preserves annual reported losses, including amendments, under the net inco
   assert.equal(annualProfit(company).tag, 'NetIncomeLoss');
   delete company.facts['us-gaap'].NetIncomeLoss;
   assert.equal(annualProfit(company), null);
+});
+
+test('keeps income statement lines within a single fiscal period, currency and filing', () => {
+  const [first, , revised] = facts.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD;
+  const company = { ...facts, facts: { 'us-gaap': {
+    ...facts.facts['us-gaap'],
+    CostOfRevenue: { units: { USD: [{ ...revised, val: 180 }] } },
+    OperatingIncomeLoss: { units: { USD: [{ ...first, val: 120 }] } },
+    NetIncomeLoss: { units: { USD: [{ ...revised, val: 103 }], CAD: [{ ...revised, val: 120 }] } }
+  } } };
+  const statement = annualIncomeStatement(company);
+  assert.equal(statement.form, '10-K/A');
+  assert.equal(statement.currency, 'USD');
+  assert.deepEqual(statement.lines.map(row => [row.label, row.value]), [
+    ['Revenue', 310], ['Cost of revenue', 180], ['Net income or loss', 103]
+  ]);
 });
 
 test('searches the SEC issuer catalogue by name without requiring an exchange or CIK', () => {
