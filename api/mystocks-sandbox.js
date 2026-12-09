@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { reconcileMyStocksValue } from '../mystocks-portfolio-value.js';
 import { latestMyStocksDailyResult, myStocksPerformanceHistory, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
+import { requiresSecondFactor } from '../mfa-session.js';
 
 const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
 const authRoot = 'https://hfopxognxnydxkbhiiuz.supabase.co';
@@ -52,6 +53,9 @@ export async function requireAdmin(req) {
   const user = await userResponse.json();
   if (!user.email_confirmed_at || !/^[a-f0-9-]{36}$/i.test(user.id)) {
     throw new RequestError(403, 'Confirm your email before opening the test workspace.');
+  }
+  if (process.env.VITE_KETE_AUTHENTICATOR_ENABLED === 'true' && requiresSecondFactor(user, authorization.slice(7))) {
+    throw new RequestError(403, 'Verify your sign-in with your authenticator to continue.', 'SECOND_FACTOR_REQUIRED');
   }
   const result = await fetch(authRoot + '/rest/v1/kete_admins?select=user_id&user_id=eq.' + user.id, {
     headers, signal: AbortSignal.timeout(6000)

@@ -12,6 +12,8 @@ import { confirmedSignupEmail, readSignupCallback } from './registration-confirm
 import { mountVerificationWorkspace } from './verification-workspace.js';
 import { canUsePasskeys, createPasskeyAuth, passkeySignInSession, withPasskeyAccount } from './passkey-auth.js';
 import { mountPasskeyWorkspace } from './passkey-workspace.js';
+import { mountAuthenticatorChallenge, mountAuthenticatorSettings } from './authenticator-workspace.js';
+import { hasSecondFactorAssurance, requiresSecondFactor } from './mfa-session.js';
 import { indexMarketQuotes, quoteForListing, quoteValues } from './market-quotes.js';
 import { mountFxWorkspace } from './fx-workspace.js';
 import { mountSecResearch } from './sec-research-workspace.js';
@@ -25,6 +27,7 @@ const riskProfileFields = 'horizon,liquidity,reserves,experience,volatility,risk
 const goalFields = 'id,kind,title,currency,target_amount,saved_amount,target_date';
 const verificationRequestPath = 'investor_verification_requests?select=requested_at&limit=1';
 const marketPreviewHost = 'kete-git-kete-brand-assets-rae-horison-technologies.vercel.app';
+const authenticatorEnabled = import.meta.env.VITE_KETE_AUTHENTICATOR_ENABLED === 'true';
 const passkeysAvailable = canUsePasskeys(import.meta.env.VITE_KETE_PASSKEY_ORIGIN, {
   origin: location.origin,
   secure: window.isSecureContext,
@@ -136,6 +139,34 @@ async function managePasskeys(userId, operation) {
     if (error) throw error;
     return data;
   });
+}
+
+async function useAuthenticator(code, factorId, canContinue) {
+  const current = await refreshSession();
+  await managePasskeys(current?.user?.id, async auth => {
+    const result = await auth.mfa.challengeAndVerify({ factorId, code });
+    if (result.error) return result;
+    const verified = await auth.getSession();
+    if (verified.error) return verified;
+    const upgraded = verified.data.session;
+    if (upgraded?.user?.id !== current.user.id || !hasSecondFactorAssurance(upgraded.access_token) ||
+        session()?.refresh_token !== current.refresh_token || !canContinue()) throw new Error('Sign in again to verify your account.');
+    localStorage.setItem(sessionKey, JSON.stringify(upgraded));
+    return result;
+  });
+}
+
+async function signOut() {
+  const current = session();
+  if (current?.access_token) {
+    void fetch(`${supabaseUrl}/auth/v1/logout`, {
+      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}` }
+    }).catch(() => {});
+  }
+  localStorage.removeItem(sessionKey);
+  await loadAccount();
+  await show('account');
+  toast('You have signed out.');
 }
 
 async function alpacaPaperRequest(search) {
@@ -416,7 +447,7 @@ function portfolioScreen() {
   const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
   const performance = portfolioPerformance(currencies, summary.incomplete);
   const history = recordedPerformance(summary);
-  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" type="button" data-view="verify">Identity verification</button>${passkeysAvailable ? '<button class="investor-quiet" type="button" data-view="security">Account security</button>' : ''}<button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
+  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" type="button" data-view="verify">Identity verification</button>${passkeysAvailable || authenticatorEnabled ? '<button class="investor-quiet" type="button" data-view="security">Account security</button>' : ''}<button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
 }
 
 async function lookupInstruments(params) {
@@ -537,6 +568,21 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
     window.scrollTo(0, 0);
     return;
   }
+  const current = await refreshSession().catch(() => null);
+  if (version !== navigationVersion) return;
+  if (authenticatorEnabled && requiresSecondFactor(current?.user, current?.access_token)) {
+    mountAuthenticatorChallenge(host, {
+      factors: current.user.factors.filter(factor => factor.status === 'verified' && factor.factor_type === 'totp'),
+      confirm: async (factorId, code) => {
+        await useAuthenticator(code, factorId, () => version === navigationVersion);
+        await show(view);
+        toast('You are signed in to Kete.');
+      },
+      cancel: signOut
+    });
+    window.scrollTo(0, 0);
+    return;
+  }
   try { await loadAccount(); }
   catch (error) { toast(error.message); }
   if (version !== navigationVersion) return;
@@ -554,21 +600,28 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
     mountChecklistWorkspace(host, { loadChecklist: checklistRequest });
     window.scrollTo(0, 0);
   } else if (view === 'security') {
-    if (!passkeysAvailable) {
+    if (!passkeysAvailable && !authenticatorEnabled) {
       await show('portfolio');
       return;
     }
     if (!model.user) {
       signInDestination = 'security';
-      await show('account', 'signin', 'Sign in to manage your passkeys.');
+      await show('account', 'signin', 'Sign in to manage your account security.');
       return;
     }
     const userId = model.user.id;
-    mountPasskeyWorkspace(host, {
+    if (passkeysAvailable) mountPasskeyWorkspace(host, {
       list: () => managePasskeys(userId, auth => auth.passkey.list()),
       register: () => managePasskeys(userId, auth => auth.registerPasskey()),
       remove: passkeyId => managePasskeys(userId, auth => auth.passkey.delete({ passkeyId })),
       escape: esc
+    });
+    else host.innerHTML = '<section class="investor-page"><header class="investor-heading"><h1>Account security</h1><button class="investor-quiet" data-view="portfolio">Back to portfolio</button></header></section>';
+    if (authenticatorEnabled) mountAuthenticatorSettings(host.firstElementChild, {
+      list: async () => (await managePasskeys(userId, auth => auth.mfa.listFactors())).totp,
+      enroll: () => managePasskeys(userId, auth => auth.mfa.enroll({ factorType: 'totp', issuer: 'Kete Capital' })),
+      verify: (id, code) => useAuthenticator(code, id, () => version === navigationVersion),
+      remove: factorId => managePasskeys(userId, auth => auth.mfa.unenroll({ factorId }))
     });
     window.scrollTo(0, 0);
   } else if (view === 'verify') {
@@ -758,7 +811,7 @@ async function finishSignIn(form, payload) {
   const destination = signInDestination;
   signInDestination = 'portfolio';
   await show(destination);
-  toast('You are signed in to Kete.');
+  if (!authenticatorEnabled || !requiresSecondFactor(payload.user, payload.access_token)) toast('You are signed in to Kete.');
 }
 
 async function signUp(form) {
@@ -951,12 +1004,7 @@ async function handleClick(event) {
   }
   if (action.dataset.workspace === 'close-modal') document.getElementById('modalBackdrop').hidden = true;
   if (action.dataset.workspace === 'logout') {
-    const current = session();
-    if (current?.access_token) fetch(`${supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}` } }).catch(() => {});
-    localStorage.removeItem(sessionKey);
-    await loadAccount();
-    await show('account');
-    toast('You have signed out.');
+    await signOut();
   }
   if (action.dataset.workspace === 'unwatch') { try { await db(`watchlist_items?user_id=eq.${encodeURIComponent(model.user.id)}&instrument_id=eq.${encodeURIComponent(action.dataset.id)}`, { method: 'DELETE' }); model.watchlist.delete(action.dataset.id); host.innerHTML = portfolioScreen(); } catch (error) { toast(error.message); } }
 }

@@ -78,7 +78,7 @@ export const checklistMilestones = {
     [50, 'Private research shows attributed MyStocks news for the exact listing. Verify saved-investment subscriptions, alert preferences, one delivery per story and recovery after delivery failures.', 'Confirm permitted customer display and notification use of MyStocks or another licensed news feed.']
   ],
   '1I': [
-    [0, 'Add authenticator enrollment, recovery, and step-up checks for sensitive operations.'],
+    [50, 'Authenticator setup, challenge and protected-data rules passed automated checks. Approve the database rollout, then verify enrollment, sign-in and recovery on a test account before activation.', 'Approve the change requiring an authenticator code for opted-in accounts to read or modify private records.'],
     [0, 'Add trusted-device review, challenge, and revocation. Test lost-device recovery.'],
     [25, 'Map encryption and key custody across client, server, and provider boundaries. Implement and verify end-to-end protection where required.'],
     [0, 'Integrate fraud monitoring and case review. Test identity abuse, unusual activity, and escalation.'],
