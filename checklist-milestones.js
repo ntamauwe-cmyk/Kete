@@ -66,9 +66,9 @@ export const checklistMilestones = {
     [50, 'Verify paper take-profit orders and paired exit cancellation. Run the live provider acceptance check.']
   ],
   '1G': [
-    [50, 'Verify an approved catalogue listing can be saved, reopened on a fresh session, and removed.'],
-    [75, 'The page and database isolation passed. Verify a test customer can create and rename a list, move an asset, and delete a list without losing the asset.'],
-    [50, 'Save a research note and review date, then re-open them and verify opportunity tracking with approved market data.']
+    [100, 'Verified in Preview. Saved a listed bond from Explore, reopened it after reload, and confirmed removal in Explore.'],
+    [100, 'Verified in Preview. Created and renamed a list, moved a saved investment, and confirmed the investment returned to Unfiled when the list was deleted.'],
+    [100, 'Verified in Preview. Saved a research note and review date on a listed bond and confirmed both survived reload.']
   ],
   '1H': [
     [0, 'Add opted-in price targets, approved quote evaluation, duplicate suppression, and delivery verification.'],

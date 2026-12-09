@@ -151,9 +151,11 @@ Verify supported instrument coverage and provider permissions for stocks, ETFs, 
 
 ### G. Watchlists
 
-- [ ] Save assets
-- [ ] Organize lists
-- [ ] Track opportunities
+- [x] Save assets
+- [x] Organize lists
+- [x] Track opportunities
+
+Preview acceptance used the listed Botswana government bond BOTSGB0929.BW. The listing stayed saved after a reload and returned to the Save state after removal. Creating and renaming a list, moving a saved investment, and deleting the list retained the investment under Unfiled. The research note and review date survived a reload. Test records were removed after verification.
 
 ### H. Notifications
 
