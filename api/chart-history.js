@@ -1,22 +1,37 @@
 import { chartPeriods, chartWindow, visibleBarIndex } from '../chart-data.js';
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
-import { myStocksChartHistory, myStocksChartRange } from '../mystocks-chart-data.js';
+import { myStocksChartHistory, myStocksChartRange, myStocksRequestWindows } from '../mystocks-chart-data.js';
 
 const dataRoot = 'https://data.alpaca.markets/v2/stocks/';
 const instrumentSymbol = /^[A-Z0-9][A-Z0-9.-]{0,19}$/;
 const qualifiedSymbol = /^[A-Z0-9][A-Z0-9._-]{0,29}\.[A-Z0-9]{2,8}$/;
 
-async function africanBars(symbol, period, key) {
-  const range = myStocksChartRange(period);
+async function africanBarsPage(symbol, range, key, signal) {
   const url = new URL(`https://mystocks.africa/api/sandbox/v1/partner/stocks/${encodeURIComponent(symbol)}/candles`);
   url.search = new URLSearchParams({ interval: range.interval, from: range.from, to: range.to, adjustment: 'raw' });
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
-    redirect: 'error', signal: AbortSignal.timeout(8500)
+    redirect: 'error', signal
   });
   if (response.status === 429) throw new RequestError(429, 'MyStocks is rate limiting requests. Try again shortly.');
   if (!response.ok) throw new RequestError(502, 'MyStocks could not load this chart. Try again shortly.');
-  return myStocksChartHistory(await response.json(), symbol, period, range);
+  return response.json();
+}
+
+async function africanBars(symbol, period, key) {
+  const range = myStocksChartRange(period);
+  const windows = myStocksRequestWindows(range);
+  const signal = AbortSignal.timeout(15000);
+  const pages = [];
+  for (let offset = 0; offset < windows.length; offset += 4) {
+    const batch = await Promise.all(windows.slice(offset, offset + 4)
+      .map(window => africanBarsPage(symbol, window, key, signal)));
+    pages.push(...batch);
+  }
+  const latest = pages.at(-1);
+  if (pages.some(page => page?.symbol !== symbol || page.currency !== latest?.currency || page.interval !== range.interval ||
+      !Array.isArray(page.candles))) throw new RequestError(502, 'MyStocks returned inconsistent chart history.');
+  return myStocksChartHistory({ ...latest, candles: pages.flatMap(page => page.candles) }, symbol, period, range);
 }
 
 async function getBars(symbol, range, headers) {

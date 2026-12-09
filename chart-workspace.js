@@ -215,7 +215,7 @@ export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' })
     get('close').textContent = priceText.format(bars.at(-1).close);
     get('price').hidden = false;
     get('meta').textContent = african
-      ? `${bars.length} observations · ${data.interval} buckets · MyStocks Africa · Delayed, unadjusted · UTC${intraday && data.samplingCadenceSeconds
+      ? `${bars.length} ${bars.length === 1 ? 'observation' : 'observations'} · ${data.interval} buckets · MyStocks Africa · Delayed, unadjusted · UTC${intraday && data.samplingCadenceSeconds
         ? ` · Median source gap ${Math.round(data.samplingCadenceSeconds / 60)} min` : ''}`
       : `${chartPeriods[period].interval} bars · Alpaca IEX · Split-adjusted · Historical data through 15 minutes before the request`;
     for (const [name, bar] of [['first', bars[0]], ['last', bars.at(-1)]]) {

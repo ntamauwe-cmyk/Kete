@@ -9,6 +9,22 @@ export function myStocksChartRange(period, now = new Date()) {
   return { to, start, from: offsetDate(start, 0, settings.warmup), interval: intervals[period] };
 }
 
+export function myStocksRequestWindows(range) {
+  if (range.interval === '15m' || range.interval === '1h') return [range];
+  let from = range.from;
+  if (range.interval === '1w') {
+    from = offsetDate(from, 0, (new Date(from).getUTCDay() + 6) % 7);
+  }
+  const windows = [];
+  while (from <= range.to) {
+    const cutoff = offsetDate(from, 0, -279);
+    const to = cutoff < range.to ? cutoff : range.to;
+    windows.push({ from, to, interval: range.interval });
+    from = offsetDate(to, 0, -1);
+  }
+  return windows;
+}
+
 export function myStocksChartHistory(data, symbol, period, range) {
   if (data?.symbol !== symbol || !/^[A-Z]{3}$/.test(data.currency) ||
       data.interval !== range.interval || !Array.isArray(data.candles)) {
