@@ -62,6 +62,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.C.2 ETF prices — 75%.** On 9 December 2026, the Preview ETF filter displayed prices for 40 of its first 50 listings. JSE listings including AGOGE.ZA and APACXJ.ZA showed local ZAR prices, provider times and session changes. Unavailable prices were left blank. Customer live-feed and display approval is still required. [MyStocks quote schema](https://partners.mystocks.africa/partners/docs/endpoints/getBatchQuotes)
 
+**1.C.3 Bond prices — 50%.** The private MyStocks catalogue displays the provider's bond price per unit, coupon and maturity. Price and face value are separate fields. The source does not specify an observation time, accrued interest or a clean/dirty price basis for these catalogue values. Customer display has its own fixed-income approval gate. [MyStocks bonds reference](https://partners.mystocks.africa/partners/docs/bonds-funds)
+
 - [ ] Stock prices
 - [ ] ETF prices
 - [ ] Bond prices

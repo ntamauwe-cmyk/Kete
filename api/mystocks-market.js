@@ -1,4 +1,5 @@
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
+import { bondListings } from '../bond-prices.js';
 
 const API_ROOT = 'https://mystocks.africa/api/sandbox/v1/partner';
 const ASSET_CLASSES = new Set(['STOCK', 'ETF', 'BOND', 'FUND']);
@@ -43,15 +44,18 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
   const key = process.env.MYSTOCKS_SANDBOX_API_KEY;
   const privatePreview = req.query?.scope === 'admin-preview';
+  const mode = String(req.query?.mode || 'assets');
   if (privatePreview && (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'kete-brand-assets')) {
     return send(res, 403, { error: 'The administrator market workspace is available in Kete Preview.' });
   }
   if (!privatePreview && process.env.MYSTOCKS_PUBLIC_DISPLAY_APPROVED !== 'true') {
     return send(res, 403, { error: 'Public market-data display approval is required before quotes can be shown.' });
   }
+  if (!privatePreview && mode === 'bonds' && process.env.MYSTOCKS_FIXED_INCOME_DISPLAY_APPROVED !== 'true') {
+    return send(res, 403, { error: 'Fixed-income display approval is required before bond prices can be shown.' });
+  }
   if (!key?.startsWith('sk_sandbox_')) return send(res, 503, { error: 'Sandbox market data is not configured for this deployment.' });
 
-  const mode = String(req.query?.mode || 'assets');
   const params = new URLSearchParams();
   let resource;
   let quoteSymbols;
@@ -66,6 +70,8 @@ export default async function handler(req, res) {
     params.set('limit', String(limit));
     const cursor = String(req.query?.cursor || '').slice(0, 500);
     if (cursor) params.set('cursor', cursor);
+  } else if (mode === 'bonds') {
+    resource = 'bonds';
   } else if (mode === 'quotes') {
     const symbols = [...new Set(String(req.query?.symbols || '').split(',').map(value => value.trim()).filter(Boolean))];
     if (!symbols.length || symbols.length > 50 || symbols.some(symbol => !/^[A-Z0-9._:-]{1,32}$/i.test(symbol))) {
@@ -96,10 +102,14 @@ export default async function handler(req, res) {
         });
       }
       data = await response.json();
+      if (mode === 'bonds') {
+        if (!Array.isArray(data.bonds)) throw new Error('MyStocks bonds were unreadable');
+        data = { data: bondListings(data.bonds, String(req.query?.search || '').slice(0, 80)), hasMore: false };
+      }
     }
     res.setHeader('X-Kete-Data-Provider', 'MyStocks Africa');
     return send(res, 200, { ...data, marketData: {
-      provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: 15,
+      provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: mode === 'bonds' ? null : 15,
       attribution: 'Market data provided by MyStocks Africa', partial: data.partial === true
     } }, privatePreview || data.partial ? 'private, no-store' : 'public, s-maxage=60, stale-while-revalidate=60');
   } catch (error) {
