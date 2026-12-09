@@ -86,6 +86,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.3 Revenue — 50%.** The U.S. issuer research workspace matches names or tickers to SEC filers and selects reported annual revenue. Tests preserve the fiscal period, reporting currency, form, filing date and original EDGAR link. The live acceptance test requires an authorized public contact for SEC requests. African issuer coverage remains open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
+**1.D.4 Profit — 50%.** The U.S. issuer workspace extracts reported annual net income or loss. Tests cover negative values, amended filings and exclusion of operating income. The same SEC contact approval is needed for live acceptance. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue

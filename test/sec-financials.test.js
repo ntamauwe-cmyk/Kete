@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { annualRevenue, findSecIssuers } from '../sec-financials.js';
+import { annualRevenue, annualProfit, findSecIssuers } from '../sec-financials.js';
 import handler from '../api/sec-research.js';
 
 const facts = {
@@ -21,6 +21,18 @@ test('selects annual filed revenue and keeps the accession, currency and period'
   assert.equal(row.end, '2026-06-30');
   assert.equal(row.form, '10-K/A');
   assert.match(row.sourceUrl, /\/789019\/000078901926000013\/0000789019-26-000013-index\.html$/);
+});
+
+test('preserves annual reported losses, including amendments, under the net income tag', () => {
+  const base = facts.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD[0];
+  const company = { ...facts, facts: { 'us-gaap': {
+    NetIncomeLoss: { units: { USD: [base, { ...base, val: -42, filed: '2026-09-08', form: '10-K/A' }] } },
+    OperatingIncomeLoss: { units: { USD: [base] } }
+  } } };
+  assert.equal(annualProfit(company).value, -42);
+  assert.equal(annualProfit(company).tag, 'NetIncomeLoss');
+  delete company.facts['us-gaap'].NetIncomeLoss;
+  assert.equal(annualProfit(company), null);
 });
 
 test('searches the SEC issuer catalogue by name without requiring an exchange or CIK', () => {

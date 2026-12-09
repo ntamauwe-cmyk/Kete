@@ -11,10 +11,16 @@ export function mountSecResearch(host, { request }) {
     <p role="status" aria-live="polite"></p>
     <div class="research-layout">
       <section class="research-directory investor-panel" aria-label="SEC issuers"><h2>Issuers</h2><ul></ul></section>
-      <section class="research-profile investor-panel" aria-label="Annual revenue" hidden>
-        <h2></h2><h3>Annual reported revenue</h3>
-        <p data-revenue></p><p data-report-period></p>
-        <a target="_blank" rel="noopener noreferrer">View original SEC filing</a>
+      <section class="research-profile investor-panel" aria-label="Annual financial figures" hidden>
+        <h2></h2>
+        <section data-annual-revenue><h3>Annual reported revenue</h3>
+          <p data-report-amount></p><p data-report-period></p>
+          <a target="_blank" rel="noopener noreferrer">View revenue in SEC filing</a>
+        </section>
+        <section data-annual-profit><h3>Annual reported net income</h3>
+          <p data-report-amount></p><p data-report-period></p>
+          <a target="_blank" rel="noopener noreferrer">View net income in SEC filing</a>
+        </section>
       </section>
     </div>
   </section>`;
@@ -23,25 +29,31 @@ export function mountSecResearch(host, { request }) {
   const results = page.querySelector('.research-directory ul');
   const status = page.querySelector('[role="status"]');
   const detail = page.querySelector('.research-profile');
-  const link = detail.querySelector('a');
   let version = 0;
+
+  function showFigure(selector, report, unavailable) {
+    const section = detail.querySelector(selector);
+    section.querySelector('[data-report-amount]').textContent = report
+      ? new Intl.NumberFormat('en', { style: 'currency', currency: report.currency, currencyDisplay: 'code' }).format(report.value)
+      : unavailable;
+    section.querySelector('[data-report-period]').textContent = report
+      ? `Reporting period ${report.start} to ${report.end}. Filed ${report.filed} · ${report.form}.`
+      : '';
+    const link = section.querySelector('a');
+    link.hidden = !report;
+    if (report) link.href = report.sourceUrl;
+  }
 
   async function loadIssuer(issuer) {
     const id = ++version;
     detail.hidden = true;
     status.textContent = 'Loading annual filings…';
     try {
-      const { name, revenue } = await request({ cik: issuer.cik });
+      const { name, revenue, profit } = await request({ cik: issuer.cik });
       if (id !== version || !page.isConnected) return;
       detail.querySelector('h2').textContent = name || issuer.name;
-      detail.querySelector('[data-revenue]').textContent = revenue
-        ? new Intl.NumberFormat('en', { style: 'currency', currency: revenue.currency, currencyDisplay: 'code' }).format(revenue.value)
-        : 'No comparable annual revenue figure was available for this issuer.';
-      detail.querySelector('[data-report-period]').textContent = revenue
-        ? `Reporting period ${revenue.start} to ${revenue.end}. Filed ${revenue.filed} · ${revenue.form}.`
-        : '';
-      link.hidden = !revenue;
-      if (revenue) link.href = revenue.sourceUrl;
+      showFigure('[data-annual-revenue]', revenue, 'Annual revenue is unavailable for this issuer.');
+      showFigure('[data-annual-profit]', profit, 'Annual net income is unavailable for this issuer.');
       detail.hidden = false;
       status.textContent = '';
     } catch (error) {

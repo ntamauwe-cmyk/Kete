@@ -33,7 +33,7 @@ export const checklistMilestones = {
     [75, 'Preview stock listings open the exact MyStocks issuer profile and its source-labelled business summary. Confirm customer display rights and issuer coverage across launch exchanges.'],
     [0, 'The MyStocks company profile omits management. Connect authoritative officer and director records with role dates and source links.', 'Approve coverage for structured management records or designate an issuer disclosure review owner.'],
     [50, 'The U.S. issuer revenue flow preserves fiscal dates, currency and original filing links. Verify the live SEC connection and African issuer coverage.', 'Authorize the Kete contact used by SEC automated requests and confirm the African financial statements source.'],
-    [0, 'Reconcile net income and fiscal period against a filing. Test losses and restated results.'],
+    [50, 'The U.S. issuer flow preserves filed annual net income, losses, reporting periods and amendments. Verify an issuer against the live SEC connection and add African coverage.', 'Authorize the contact for SEC requests and confirm the African financial statements source.'],
     [50, 'Preview displayed market capitalization with its missing currency and date identified. Verify the amount with a dated, currency-labelled source.'],
     [0, 'Ingest issuer income statements and verify fiscal periods, restatements, and source links.', 'Confirm a statements source for the launch exchanges.'],
     [0, 'Ingest issuer balance sheets and reconcile totals, currency, and reporting dates.'],

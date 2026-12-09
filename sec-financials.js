@@ -6,6 +6,12 @@ const revenueTags = [
   ['us-gaap', 'SalesRevenueNet'],
   ['ifrs-full', 'Revenue']
 ];
+const profitTags = [
+  ['us-gaap', 'NetIncomeLoss'],
+  ['us-gaap', 'ProfitLoss'],
+  ['ifrs-full', 'ProfitLossAttributableToOwnersOfParent'],
+  ['ifrs-full', 'ProfitLoss']
+];
 
 export function normalizeCik(value) {
   const cik = String(value ?? '');
@@ -35,12 +41,12 @@ export function findSecIssuers(directory, query) {
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
-export function annualRevenue(company) {
+function annualFigure(company, tags) {
   const cik = normalizeCik(company?.cik);
   if (!cik || !company.facts) return null;
   const reported = [];
 
-  for (const [priority, [taxonomy, tag]] of revenueTags.entries()) {
+  for (const [priority, [taxonomy, tag]] of tags.entries()) {
     const units = company.facts[taxonomy]?.[tag]?.units ?? {};
     for (const [currency, facts] of Object.entries(units)) {
       if (!/^[A-Z]{3}$/.test(currency) || !Array.isArray(facts)) continue;
@@ -61,3 +67,6 @@ export function annualRevenue(company) {
   const sourceUrl = `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accn.replaceAll('-', '')}/${accn}-index.html`;
   return { value: val, currency, start, end, filed, form, taxonomy, tag, sourceUrl };
 }
+
+export const annualRevenue = company => annualFigure(company, revenueTags);
+export const annualProfit = company => annualFigure(company, profitTags);
