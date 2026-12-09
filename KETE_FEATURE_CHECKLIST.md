@@ -64,6 +64,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.C.3 Bond prices — 50%.** The private MyStocks catalogue displays the provider's bond price per unit, coupon and maturity. Price and face value are separate fields. The source does not specify an observation time, accrued interest or a clean/dirty price basis for these catalogue values. Customer display has its own fixed-income approval gate. [MyStocks bonds reference](https://partners.mystocks.africa/partners/docs/bonds-funds)
 
+**1.C.4 Currency rates — 50%.** Kete links to a freely available, dated ECB publication and displays its reference rates. The screen labels cross-rates calculated from that publication, identifies the base currency and flags older publications. Live NGN and KES coverage and executable funding rates still require a production FX provider. [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) · [ECB reuse terms](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)
+
 - [ ] Stock prices
 - [ ] ETF prices
 - [ ] Bond prices

@@ -22,7 +22,7 @@ export const checklistMilestones = {
     [75, 'Administrator Preview displays delayed MyStocks prices by exchange and currency, with source timestamps and correctly scaled daily moves. Verify the licensed live customer feed.', 'Confirm end-user display rights and live stock feed coverage.'],
     [75, 'Vercel Preview displayed delayed ETF prices, quote times and session changes for exchange-qualified listings. Unavailable prices are identified. Verify the licensed live customer feed.', 'Confirm licensed live ETF coverage for customer display.'],
     [50, 'The private MyStocks catalogue shows bond prices per unit, coupon rates and maturity. Verify clean and dirty pricing, yield basis and timestamps with the approved fixed-income feed.', 'Confirm fixed-income customer display rights and a provider with timestamped market valuations.'],
-    [0, 'Verify supported currency pairs, quote direction, timestamps, and stale rates.', 'Confirm FX feed access covering the launch currencies.'],
+    [50, 'Kete displays dated ECB reference rates and clearly identifies calculated cross-rates. Verify live currency quotes, including NGN and KES, and reconcile executable rates with the funding provider.', 'Confirm a production FX feed covering Kete’s launch currencies.'],
     [0, 'Verify each licensed index, including market hours and last-close fallback.', 'Confirm benchmark data licences for all four indexes.'],
     [0, 'Verify S&P 500 index values and session movement.', 'Confirm S&P 500 customer display coverage.'],
     [0, 'Confirm the intended Nasdaq index and verify its quote and session movement.', 'Confirm the Nasdaq benchmark and its licensed coverage.'],
