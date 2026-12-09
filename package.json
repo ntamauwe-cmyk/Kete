@@ -15,5 +15,8 @@
   },
   "devDependencies": {
     "vite": "^7.0.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.105.0"
   }
 }

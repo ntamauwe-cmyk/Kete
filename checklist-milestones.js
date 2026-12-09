@@ -8,7 +8,7 @@ export const checklistMilestones = {
     [0, 'Verify NIN matches, mismatches and unavailable records using provider test identities.', 'Enable Nigeria NIN verification with the selected provider.'],
     [0, 'Test clear results, possible matches and escalation using the screening provider’s test cases.', 'Authorize sanctions and PEP screening and identify who will review flagged cases.'],
     [100, 'A dedicated Preview investor saved five answers, received a risk band, and recovered both after signing out and back in.'],
-    [0, 'Verify the HTTPS sign-in host under ketecapital.com, then test passkey enrollment, sign-in and recovery.']
+    [50, 'Passkey enrollment, sign-in and credential removal are integrated and limited to the configured HTTPS origin. Verify them on the launch domain, including password recovery and cancelled device prompts.', 'Connect the Kete sign-in domain in Spaceship and authorize passkeys for that origin in Supabase.']
   ],
   '1B': [
     [50, 'Reconcile provider positions and cash, then compare complete values against an approved quote feed in each currency.', 'Confirm customer access for the licensed brokerage and market data feeds.'],

@@ -189,3 +189,18 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .verification-panel [hidden] {
   display: none;
 }
+
+.investor-heading-actions { flex-wrap: wrap; }
+.passkey-signin { width: 100%; margin-top: 8px; }
+.passkey-signin[hidden] { display: none; }
+.passkey-list { margin: 0; padding: 0; list-style: none; }
+.passkey-list li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--kete-line);
+  padding: 12px 0;
+}
+.passkey-list strong { overflow-wrap: anywhere; }
+.passkey-confirmation { margin-top: 16px; }
