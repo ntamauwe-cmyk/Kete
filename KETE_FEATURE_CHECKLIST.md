@@ -92,6 +92,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.6 Income statement — 50%.** The U.S. issuer research view shows selected income statement lines from the same fiscal period, currency and filing. Tests exclude unmatched values when a filing is amended. The SEC link opens the complete statement. Live acceptance and African reporting coverage remain open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
+**1.D.7 Balance sheet — 50%.** The U.S. issuer workspace groups balances from the same reporting date, currency and annual filing. Tests reject quarterly balances and detect differences between reported total assets and reported liabilities plus equity. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue

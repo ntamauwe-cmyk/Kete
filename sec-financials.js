@@ -41,7 +41,7 @@ export function findSecIssuers(directory, query) {
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
-function annualFigure(company, tags, reference) {
+function annualFigure(company, tags, reference, instant = false) {
   const cik = normalizeCik(company?.cik);
   if (!cik || !company.facts) return null;
   const reported = [];
@@ -52,13 +52,18 @@ function annualFigure(company, tags, reference) {
       if (!/^[A-Z]{3}$/.test(currency) || !Array.isArray(facts)) continue;
       if (reference && currency !== reference.currency) continue;
       for (const fact of facts) {
-        if (!annualForms.has(fact?.form) || !Number.isFinite(fact.val) || !isoDate(fact.start) ||
+        if (!annualForms.has(fact?.form) || !Number.isFinite(fact.val) ||
             !isoDate(fact.end) || !isoDate(fact.filed) || fact.filed < fact.end ||
             !/^\d{10}-\d{2}-\d{6}$/.test(fact.accn ?? '')) continue;
         if (reference && (fact.start !== reference.start || fact.end !== reference.end ||
             fact.accn !== reference.accession)) continue;
-        const duration = (Date.parse(fact.end) - Date.parse(fact.start)) / day;
-        if (duration < 330 || duration > 400) continue;
+        if (instant) {
+          if (fact.start !== undefined) continue;
+        } else {
+          if (!isoDate(fact.start)) continue;
+          const duration = (Date.parse(fact.end) - Date.parse(fact.start)) / day;
+          if (duration < 330 || duration > 400) continue;
+        }
         reported.push({ ...fact, currency, taxonomy, tag, priority });
       }
     }
@@ -85,10 +90,10 @@ const incomeLines = [
   ['Net income or loss', profitTags]
 ];
 
-function annualStatement(company, reference, definitions) {
+function annualStatement(company, reference, definitions, instant = false) {
   if (!reference) return null;
   const lines = definitions.flatMap(([label, tags]) => {
-    const fact = annualFigure(company, tags, reference);
+    const fact = annualFigure(company, tags, reference, instant);
     return fact ? [{ label, value: fact.value, taxonomy: fact.taxonomy, tag: fact.tag }] : [];
   });
   if (lines.length < 2) return null;
@@ -100,4 +105,30 @@ function annualStatement(company, reference, definitions) {
 
 export function annualIncomeStatement(company) {
   return annualStatement(company, annualRevenue(company) ?? annualProfit(company), incomeLines);
+}
+
+const assetsTags = [['us-gaap', 'Assets'], ['ifrs-full', 'Assets']];
+const equityTags = [
+  ['us-gaap', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'],
+  ['us-gaap', 'StockholdersEquity'], ['ifrs-full', 'Equity']
+];
+const combinedTags = [['us-gaap', 'LiabilitiesAndStockholdersEquity'], ['ifrs-full', 'EquityAndLiabilities']];
+const balanceLines = [
+  ['Cash and cash equivalents', [['us-gaap', 'CashAndCashEquivalentsAtCarryingValue'], ['ifrs-full', 'CashAndCashEquivalents']]],
+  ['Current assets', [['us-gaap', 'AssetsCurrent'], ['ifrs-full', 'CurrentAssets']]],
+  ['Total assets', assetsTags],
+  ['Current liabilities', [['us-gaap', 'LiabilitiesCurrent'], ['ifrs-full', 'CurrentLiabilities']]],
+  ['Total liabilities', [['us-gaap', 'Liabilities'], ['ifrs-full', 'Liabilities']]],
+  ['Reported equity', equityTags],
+  ['Reported liabilities and equity', combinedTags]
+];
+
+export function annualBalanceSheet(company) {
+  const assets = annualFigure(company, assetsTags, undefined, true);
+  const statement = annualStatement(company, assets, balanceLines, true);
+  if (!statement) return null;
+  const combined = annualFigure(company, combinedTags, assets, true);
+  return {
+    ...statement, totalsMatch: combined ? Math.abs(assets.value - combined.value) <= 0.005 : null
+  };
 }

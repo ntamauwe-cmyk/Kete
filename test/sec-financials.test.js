@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { annualRevenue, annualProfit, annualIncomeStatement, findSecIssuers } from '../sec-financials.js';
+import { annualRevenue, annualProfit, annualIncomeStatement, annualBalanceSheet, findSecIssuers } from '../sec-financials.js';
 import handler from '../api/sec-research.js';
 
 const facts = {
@@ -49,6 +49,22 @@ test('keeps income statement lines within a single fiscal period, currency and f
   assert.deepEqual(statement.lines.map(row => [row.label, row.value]), [
     ['Revenue', 310], ['Cost of revenue', 180], ['Net income or loss', 103]
   ]);
+});
+
+test('assembles same-day balance sheet facts and checks the two reported totals', () => {
+  const point = { end: '2026-06-30', filed: '2026-07-30', form: '10-K', accn: '0000789019-26-000010' };
+  const company = { ...facts, facts: { 'us-gaap': {
+    Assets: { units: { USD: [{ ...point, val: 800 }, { ...point, end: '2026-09-30', filed: '2026-10-31', form: '10-Q', val: 900 }] } },
+    Liabilities: { units: { USD: [{ ...point, val: 250 }] } },
+    StockholdersEquity: { units: { USD: [{ ...point, val: 550 }] } },
+    LiabilitiesAndStockholdersEquity: { units: { USD: [{ ...point, val: 800 }] } }
+  } } };
+  const statement = annualBalanceSheet(company);
+  assert.equal(statement.end, '2026-06-30');
+  assert.equal(statement.start, undefined);
+  assert.equal(statement.totalsMatch, true);
+  company.facts['us-gaap'].LiabilitiesAndStockholdersEquity.units.USD[0].val = 850;
+  assert.equal(annualBalanceSheet(company).totalsMatch, false);
 });
 
 test('searches the SEC issuer catalogue by name without requiring an exchange or CIK', () => {
