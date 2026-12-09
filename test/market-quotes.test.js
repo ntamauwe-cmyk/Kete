@@ -6,6 +6,7 @@ import handler from '../api/mystocks-market.js';
 test('MyStocks percentages are percentage points and are never multiplied by 100', () => {
   assert.deepEqual(quoteValues({ price: 16.5, changePct: 1.54 }), { price: 16.5, percent: 1.54 });
   assert.deepEqual(quoteValues({ price: 45, previousClose: 50 }), { price: 45, percent: -10 });
+  assert.ok(Math.abs(quoteValues({ price: 16.5, previousClose: 16.25, changePct: 0.0154 }).percent - 1.53846) < 0.00001);
   assert.deepEqual(quoteValues({ price: null, changePct: 12 }), { price: null, percent: null });
 });
 
@@ -32,6 +33,7 @@ test('delayed quotes are available only to admins on the sandbox Preview unless 
   const userId = '12345678-1234-1234-1234-123456789012';
   let administrator = false;
   let providerCalls = 0;
+  let receivedBatches = [];
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const url = new URL(input);
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, email_confirmed_at: '2026-12-01' });
@@ -39,12 +41,14 @@ test('delayed quotes are available only to admins on the sandbox Preview unless 
     assert.equal(url.origin, 'https://mystocks.africa');
     assert.equal(url.pathname, '/api/sandbox/v1/partner/market/quotes');
     assert.equal(options.redirect, 'error');
-    assert.equal(url.searchParams.get('symbols'), 'SCOM.KE');
     assert.equal(url.searchParams.has('scope'), false);
     providerCalls++;
-    return Response.json({ data: [{ symbol: 'SCOM.KE', price: 16.5, changePct: 1.54 }] });
+    const symbols = url.searchParams.get('symbols').split(',');
+    receivedBatches.push(symbols);
+    if (symbols.includes('FAIL.KE')) return Response.json({}, { status: 503 });
+    return Response.json({ data: symbols.map(symbol => ({ symbol, price: 16.5, changePct: 1.54 })) });
   });
-  async function request(scope, authorization = 'Bearer test-session') {
+  async function request(scope, authorization = 'Bearer test-session', symbols = 'SCOM.KE') {
     const result = {
       headers: {},
       status(code) { this.statusCode = code; return this; },
@@ -52,7 +56,7 @@ test('delayed quotes are available only to admins on the sandbox Preview unless 
       end(value) { this.body = JSON.parse(value); }
     };
     await handler({
-      method: 'GET', query: { scope, mode: 'quotes', symbols: 'SCOM.KE' }, headers: { authorization }
+      method: 'GET', query: { scope, mode: 'quotes', symbols }, headers: { authorization }
     }, result);
     return result;
   }
@@ -68,4 +72,12 @@ test('delayed quotes are available only to admins on the sandbox Preview unless 
   process.env.VERCEL_ENV = 'production';
   assert.equal((await request('admin-preview')).statusCode, 403);
   assert.equal(providerCalls, 1);
+  process.env.VERCEL_ENV = 'preview';
+  receivedBatches = [];
+  const symbols = [...Array.from({ length: 10 }, (_, index) => 'TEST' + index + '.KE'), 'FAIL.KE'];
+  const partial = await request('admin-preview', 'Bearer test-session', symbols.join(','));
+  assert.equal(partial.statusCode, 200);
+  assert.equal(partial.body.data.length, 10);
+  assert.equal(partial.body.marketData.partial, true);
+  assert.deepEqual(receivedBatches, [symbols.slice(0, 10), ['FAIL.KE']]);
 });

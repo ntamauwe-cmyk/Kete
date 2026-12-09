@@ -30,6 +30,6 @@ export function quoteValues(quote) {
   const previous = number(quote?.previousClose);
   return {
     price,
-    percent: number(quote?.changePct) ?? (previous > 0 ? (price - previous) / previous * 100 : null)
+    percent: previous > 0 ? (price - previous) / previous * 100 : number(quote?.changePct)
   };
 }

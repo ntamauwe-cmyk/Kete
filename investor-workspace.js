@@ -261,13 +261,15 @@ async function loadMarket({ append = false } = {}) {
     model.assets = append ? [...model.assets, ...page] : page;
     model.marketCursor = payload.nextCursor || '';
     model.marketHasMore = Boolean(payload.hasMore && model.marketCursor);
-    const symbols = [...new Set(page.map(asset => asset.symbol).filter(Boolean))].slice(0, 50);
+    const symbols = [...new Set(page.filter(asset => ['STOCK', 'ETF'].includes(asset.assetClass))
+      .map(asset => asset.symbol).filter(symbol => typeof symbol === 'string' && /^[A-Z0-9._:-]{1,32}$/i.test(symbol)))].slice(0, 50);
     if (symbols.length) {
       const quoteResponse = await marketRequest(new URLSearchParams({ mode: 'quotes', symbols: symbols.join(',') }));
       const quotePayload = await quoteResponse.json();
       if (request !== marketVersion) return;
       if (quoteResponse.ok && Array.isArray(quotePayload.data)) {
         for (const [key, quote] of indexMarketQuotes(quotePayload.data)) model.quotes.set(key, quote);
+        if (quotePayload.marketData?.partial) model.marketError = 'Some quotes are temporarily unavailable.';
       } else {
         model.marketError = 'Quotes are temporarily unavailable. Refresh data to try again.';
       }

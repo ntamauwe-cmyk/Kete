@@ -9,6 +9,36 @@ function send(res, status, payload, cache = 'no-store') {
   res.end(JSON.stringify(payload));
 }
 
+function readMarket(resource, params, key) {
+  return fetch(`${API_ROOT}/${resource}?${params}`, {
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(10000)
+  });
+}
+
+async function readQuoteBatches(symbols, key) {
+  const requests = [];
+  for (let offset = 0; offset < symbols.length; offset += 10) {
+    const params = new URLSearchParams({ symbols: symbols.slice(offset, offset + 10).join(',') });
+    requests.push((async () => {
+      const response = await readMarket('market/quotes', params, key);
+      if (!response.ok) throw new Error('MyStocks quote batch unavailable');
+      const body = await response.json();
+      if (!Array.isArray(body.data)) throw new Error('MyStocks quote batch was unreadable');
+      return body;
+    })());
+  }
+  const settled = await Promise.allSettled(requests);
+  const responses = settled.filter(item => item.status === 'fulfilled').map(item => item.value);
+  if (!responses.length) throw new Error('MyStocks quote batches were unavailable');
+  return {
+    data: responses.flatMap(body => body.data),
+    not_found: responses.flatMap(body => Array.isArray(body.not_found) ? body.not_found : []),
+    partial: responses.length < settled.length
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed.' });
   const key = process.env.MYSTOCKS_SANDBOX_API_KEY;
@@ -24,6 +54,7 @@ export default async function handler(req, res) {
   const mode = String(req.query?.mode || 'assets');
   const params = new URLSearchParams();
   let resource;
+  let quoteSymbols;
   if (mode === 'assets') {
     resource = 'assets';
     const assetClass = String(req.query?.assetClass || '').toUpperCase();
@@ -36,12 +67,11 @@ export default async function handler(req, res) {
     const cursor = String(req.query?.cursor || '').slice(0, 500);
     if (cursor) params.set('cursor', cursor);
   } else if (mode === 'quotes') {
-    resource = 'market/quotes';
     const symbols = [...new Set(String(req.query?.symbols || '').split(',').map(value => value.trim()).filter(Boolean))];
     if (!symbols.length || symbols.length > 50 || symbols.some(symbol => !/^[A-Z0-9._:-]{1,32}$/i.test(symbol))) {
       return send(res, 400, { error: 'Provide between 1 and 50 valid instrument symbols.' });
     }
-    params.set('symbols', symbols.join(','));
+    quoteSymbols = symbols;
   } else if (mode === 'movers') {
     resource = 'market/movers';
     const exchange = String(req.query?.exchange || '').slice(0, 16);
@@ -54,20 +84,24 @@ export default async function handler(req, res) {
 
   try {
     if (privatePreview) await requireAdmin(req);
-    const query = params.toString();
-    const response = await fetch(`${API_ROOT}/${resource}${query ? `?${query}` : ''}`, {
-      headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
-      redirect: 'error',
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!response.ok) {
-      const status = response.status === 401 || response.status === 403 ? 502 : response.status === 429 ? 503 : 502;
-      return send(res, status, { error: response.status === 429 ? 'Market-data provider is rate limiting requests.' : 'Market data could not be loaded from MyStocks Africa.' });
+    let data;
+    if (quoteSymbols) {
+      data = await readQuoteBatches(quoteSymbols, key);
+    } else {
+      const response = await readMarket(resource, params, key);
+      if (!response.ok) {
+        const rateLimited = response.status === 429;
+        return send(res, rateLimited ? 503 : 502, {
+          error: rateLimited ? 'Market-data provider is rate limiting requests.' : 'Market data could not be loaded from MyStocks Africa.'
+        });
+      }
+      data = await response.json();
     }
-    const data = await response.json();
     res.setHeader('X-Kete-Data-Provider', 'MyStocks Africa');
-    return send(res, 200, { ...data, marketData: { provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: 15, attribution: 'Market data provided by MyStocks Africa' } },
-      privatePreview ? 'private, no-store' : 'public, s-maxage=60, stale-while-revalidate=60');
+    return send(res, 200, { ...data, marketData: {
+      provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: 15,
+      attribution: 'Market data provided by MyStocks Africa', partial: data.partial === true
+    } }, privatePreview || data.partial ? 'private, no-store' : 'public, s-maxage=60, stale-while-revalidate=60');
   } catch (error) {
     if (error instanceof RequestError) return send(res, error.status, { error: error.message });
     return send(res, 502, { error: 'MyStocks Africa market data is temporarily unavailable.' });
