@@ -18,6 +18,7 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ## Onboarding dependencies
 
+- **1.A.2 KYC verification — 50%.** Portfolio → Identity verification lets signed-in investors save a request and see its status. On 9 December 2026, database tests verified that repeat requests preserve the original timestamp, other investors cannot read the request, and signed-out access is denied. The request contains an account identifier, a request version and a timestamp. The provider test still needs an approved workspace to check document collection, results, retry and the MyStocks handoff.
 - Items 1.A.2–1.A.6 require an approved verification and screening provider. MyStocks asks partners to verify customers before submitting a verified status. Dojah documents identity, Nigerian BVN/NIN, and AML screening; the provider choice, enabled checks and review ownership still need confirmation. [MyStocks onboarding](https://partners.mystocks.africa/partners/docs/quickstart) · [Dojah verification coverage](https://support.dojah.io/articles/what-does-dojah-do)
 
 ## 1. Compulsory features

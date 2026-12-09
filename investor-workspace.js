@@ -8,6 +8,7 @@ import { mountLearnWorkspace } from './learn-workspace.js';
 import { mountWatchlistWorkspace } from './watchlist-workspace.js';
 import { mountChecklistWorkspace } from './checklist-workspace.js';
 import { confirmedSignupEmail, readSignupCallback } from './registration-confirmation.js';
+import { mountVerificationWorkspace } from './verification-workspace.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -15,6 +16,7 @@ const host = document.getElementById('pageContent');
 const sessionKey = 'kete.auth.session.v1';
 const riskProfileFields = 'horizon,liquidity,reserves,experience,volatility,risk_band';
 const goalFields = 'id,kind,title,currency,target_amount,saved_amount,target_date';
+const verificationRequestPath = 'investor_verification_requests?select=requested_at&limit=1';
 let navigationVersion = 0;
 let marketVersion = 0;
 let isAdmin = false;
@@ -88,6 +90,22 @@ async function changeAccountRow(path, method, body) {
   const rows = await db(path, { method, body, prefer: 'return=representation' });
   if (!Array.isArray(rows) || rows.length !== 1) throw new Error('This entry could not be updated. Refresh the page and try again.');
   return rows[0];
+}
+
+async function loadVerificationRequest() {
+  const rows = await db(verificationRequestPath);
+  return rows[0] ?? null;
+}
+
+async function submitVerificationRequest() {
+  await db('investor_verification_requests?on_conflict=user_id', {
+    method: 'POST',
+    body: { request_version: 1 },
+    prefer: 'resolution=ignore-duplicates,return=minimal,missing=default'
+  });
+  const request = await loadVerificationRequest();
+  if (!request) throw new Error('Verification request could not be confirmed.');
+  return request;
 }
 
 async function alpacaPaperRequest(search) {
@@ -339,7 +357,7 @@ function portfolioScreen() {
   const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
   const performance = portfolioPerformance(currencies, summary.incomplete);
   const history = recordedPerformance(summary);
-  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
+  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" type="button" data-view="verify">Identity verification</button><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
 }
 
 async function lookupInstruments(params) {
@@ -461,6 +479,14 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       return;
     }
     mountChecklistWorkspace(host, { loadChecklist: checklistRequest });
+    window.scrollTo(0, 0);
+  } else if (view === 'verify') {
+    if (!model.user) {
+      signInDestination = 'verify';
+      await show('account', 'signin', 'Sign in to check your identity verification request.');
+      return;
+    }
+    mountVerificationWorkspace(host, { loadRequest: loadVerificationRequest, submitRequest: submitVerificationRequest });
     window.scrollTo(0, 0);
   } else if (view === 'research') {
     if (!isAdmin) {
@@ -680,7 +706,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="explore"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -889,6 +915,6 @@ if (supabaseUrl && supabaseKey && host) {
     show('account', location.hash.slice(1));
   } else {
     const initial = location.hash.slice(1);
-    show(['overview', 'explore', 'compare', 'portfolio', 'watchlist', 'plan', 'learn', 'providers', 'research', 'operations', 'checklist'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'watchlist', 'plan', 'learn', 'providers', 'research', 'operations', 'checklist'].includes(initial) ? initial : 'overview');
   }
 }
