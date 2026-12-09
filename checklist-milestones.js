@@ -1,14 +1,14 @@
 // Keep each group in the order of its checkboxes in KETE_FEATURE_CHECKLIST.md.
 export const checklistMilestones = {
   '1A': [
-    [75, 'Verify that a customer outside the Supabase team can register, confirm, resend, and sign in.', 'Connect your transactional email service in Supabase Auth.'],
+    [75, 'Verify that a customer outside the Supabase team can register, confirm, resend, and sign in.', 'Set up the Kete mailbox in Spaceship and enter its SMTP credentials directly in Supabase Auth.'],
     [25, 'Connect the approved provider and test review, rejection and retry before opening brokerage onboarding.', 'Approve Kete’s identity verification provider and authorize its test workspace.'],
     [0, 'Integrate consent, document and liveness checks. Verify matching, mismatch and manual review.', 'Enable identity document and liveness checks with the selected provider.'],
     [0, 'Verify BVN name and date-of-birth matches and mismatches using provider test identities.', 'Enable Nigeria BVN verification with the selected provider.'],
     [0, 'Verify NIN matches, mismatches and unavailable records using provider test identities.', 'Enable Nigeria NIN verification with the selected provider.'],
     [0, 'Test clear results, possible matches and escalation using the screening provider’s test cases.', 'Authorize sanctions and PEP screening and identify who will review flagged cases.'],
     [100, 'A dedicated Preview investor saved five answers, received a risk band, and recovered both after signing out and back in.'],
-    [0, 'Enable and verify enrollment, biometric sign-in and recovery on the approved WebAuthn domain.', 'Confirm Kete’s permanent sign-in domain for passkeys.']
+    [0, 'Verify the HTTPS sign-in host under ketecapital.com, then test passkey enrollment, sign-in and recovery.']
   ],
   '1B': [
     [50, 'Reconcile provider positions and cash, then compare complete values against an approved quote feed in each currency.', 'Confirm customer access for the licensed brokerage and market data feeds.'],
