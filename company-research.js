@@ -35,7 +35,7 @@ function renderDetail({ source, attribution, company, metrics = [], financials =
   const summaries = metrics.length ? `<dl class="research-metrics">${metrics.map(metric => `
     <div><dt>${escape(metric.label)}</dt><dd>${formatValue(metric.value, metric.unit, metric.format)}</dd>
     <small>${escape([metric.label === 'Market capitalization' && !metric.unit ? 'Currency unavailable' : '',
-      metric.asOf || 'Date unavailable'].filter(Boolean).join(' · '))}</small></div>`).join('')}</dl>`
+      metric.asOf || 'Date unavailable', metric.note].filter(Boolean).join(' · '))}</small></div>`).join('')}</dl>`
     : '<p>The provider did not supply key measures for this listing.</p>';
   const statements = Object.entries(statementTitles).map(([type, title]) => {
     const reports = financials.filter(report => report.type === type);

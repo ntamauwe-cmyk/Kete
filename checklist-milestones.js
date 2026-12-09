@@ -41,7 +41,7 @@ export const checklistMilestones = {
     [50, 'MyStocks displays reported P/E. Verify earnings basis and the quoted-date price against the licensed feed.', 'Confirm the licensed price and earnings coverage for P/E.'],
     [0, 'Calculate P/B from a verified market capitalization and reported book equity. Preserve their separate dates and withhold results for non-positive equity.', 'Confirm a licensed market capitalization source.'],
     [50, 'Kete calculates return on equity from filed net income and average opening and closing parent shareholders’ equity. Compare live issuer figures after SEC activation.', 'Authorize the contact for SEC requests and confirm African issuer coverage.'],
-    [0, 'Verify trailing dividends against the current price and handle special distributions explicitly.'],
+    [50, 'The test feed calculates trailing paid cash yield from verified same-currency amounts and a dated quote. It identifies the inclusion of any special cash payments and withholds incomplete cases.', 'Confirm the licensed dividend history and quote feed for customer display.'],
     [0, 'Verify the debt and equity definitions, reporting period, and treatment of negative equity.']
   ],
   '1E': [

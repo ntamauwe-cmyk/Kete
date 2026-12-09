@@ -1,6 +1,8 @@
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
+import { paidCashYield } from '../dividend-yield.js';
 
-const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner/companies';
+const partnerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
+const providerRoot = partnerRoot + '/companies';
 const source = {
   source: 'MyStocks Africa (sandbox)',
   attribution: 'Market data provided by MyStocks Africa',
@@ -127,6 +129,20 @@ async function companyProfile(call, symbol) {
     { label: 'P/E', value: row.peRatio, format: 'multiple' }
   ].filter(metric => Number.isFinite(metric.value) && (metric.format !== 'number' || metric.value >= 0))
     .map(metric => ({ ...metric, unit: null, asOf: null }));
+  const [dividends, quotes] = await Promise.all([
+    call(`${partnerRoot}/dividends/${encodeURIComponent(symbol)}/history?limit=50`).catch(() => null),
+    call(`${partnerRoot}/market/quotes?${new URLSearchParams({ symbols: symbol })}`).catch(() => null)
+  ]);
+  const quote = Array.isArray(quotes?.data) ? quotes.data.find(item =>
+    readSymbol(item?.symbol) === symbol && text(item.exchange, 24)?.toUpperCase() === identity.exchange.toUpperCase()) : null;
+  const history = dividends?.history;
+  const yieldData = Array.isArray(history) && history.length < 50 && dividends.count === history.length
+    ? paidCashYield(quote, history) : null;
+  if (yieldData) metrics.push({
+    label: 'Trailing paid cash yield', value: yieldData.percent, format: 'number', unit: '%',
+    asOf: yieldData.asOf,
+    note: 'Paid cash distributions over 365 days divided by the dated quote. Includes any special payments in the provider records.'
+  });
   return { ...source, company, metrics, financials: [] };
 }
 

@@ -100,6 +100,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.11 Return on equity — 50%.** The SEC workspace divides annual income attributable to the parent by average opening and closing parent shareholders’ equity. Tests preserve negative returns and withhold the ratio for missing or non-positive equity. [CFA Institute ratio list](https://www.cfainstitute.org/sites/default/files/-/media/documents/support/programs/cfa/cfa_program_level_ii_financial_ratio_list.pdf)
 
+**1.D.12 Dividend yield — 50%.** The preview research view can divide verified paid cash distributions over 365 days by a same-currency quote. Special cash payments are included where the provider reports them. Tests reject missing dates, mixed currencies and unverified payment history. Live customer data coverage is still required. [MyStocks dividend history](https://partners.mystocks.africa/partners/docs/endpoints/getDividendHistory)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue
