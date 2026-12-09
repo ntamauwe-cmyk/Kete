@@ -40,6 +40,23 @@ function readWebsite(value) {
   }
 }
 
+function companyNews(payload, symbol) {
+  if (readSymbol(payload?.symbol) !== symbol || !Array.isArray(payload.items)) return null;
+  const seen = new Set();
+  const news = [];
+  for (const row of payload.items) {
+    const id = text(row?.id, 200);
+    const title = text(row?.title, 240);
+    const createdAt = Date.parse(row?.createdAt);
+    if (!id || !title || !Number.isFinite(createdAt) || row.source !== 'MARKET_NEWS' || row.type !== 'NEWS') continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    news.push({ title, url: readWebsite(row.url), createdAt: new Date(createdAt).toISOString() });
+    if (news.length === 8) break;
+  }
+  return news;
+}
+
 function providerClient(key) {
   const signal = AbortSignal.timeout(8500);
   return async (url, { profile = false } = {}) => {
@@ -129,9 +146,10 @@ async function companyProfile(call, symbol) {
     { label: 'P/E', value: row.peRatio, format: 'multiple' }
   ].filter(metric => Number.isFinite(metric.value) && (metric.format !== 'number' || metric.value >= 0))
     .map(metric => ({ ...metric, unit: null, asOf: null }));
-  const [dividends, quotes] = await Promise.all([
+  const [dividends, quotes, news] = await Promise.all([
     call(`${partnerRoot}/dividends/${encodeURIComponent(symbol)}/history?limit=50`).catch(() => null),
-    call(`${partnerRoot}/market/quotes?${new URLSearchParams({ symbols: symbol })}`).catch(() => null)
+    call(`${partnerRoot}/market/quotes?${new URLSearchParams({ symbols: symbol })}`).catch(() => null),
+    call(`${providerRoot}/${encodeURIComponent(symbol)}/news?type=NEWS&limit=12`).catch(() => null)
   ]);
   const quote = Array.isArray(quotes?.data) ? quotes.data.find(item =>
     readSymbol(item?.symbol) === symbol && text(item.exchange, 24)?.toUpperCase() === identity.exchange.toUpperCase()) : null;
@@ -143,7 +161,7 @@ async function companyProfile(call, symbol) {
     asOf: yieldData.asOf,
     note: 'Paid cash distributions over 365 days divided by the dated quote. Includes any special payments in the provider records.'
   });
-  return { ...source, company, metrics, financials: [] };
+  return { ...source, company, metrics, financials: [], news: companyNews(news, symbol) };
 }
 
 export default async function handler(req, res) {

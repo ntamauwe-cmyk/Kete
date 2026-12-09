@@ -29,7 +29,7 @@ function formatValue(value, unit, format) {
   return number + (format === 'multiple' ? '×' : unit === '%' || unit === '×' ? escape(unit) : unit ? ' ' + escape(unit) : '');
 }
 
-function renderDetail({ source, attribution, company, metrics = [], financials = [] }) {
+function renderDetail({ source, attribution, company, metrics = [], financials = [], news }) {
   const identity = [company.symbol, company.exchange, company.country, company.sector].filter(Boolean);
   const management = Array.isArray(company.management) ? company.management : [];
   const summaries = metrics.length ? `<dl class="research-metrics">${metrics.map(metric => `
@@ -55,6 +55,12 @@ function renderDetail({ source, attribution, company, metrics = [], financials =
       : '<p>The provider did not supply management records for this listing.</p>'}</section>
     <section><h3>Financial measures</h3>${summaries}</section>
     <section><h3>Financial statements</h3>${statements}</section>
+    <section><h3>Company news</h3>
+      ${news?.length ? `<ul>${news.map(item => `<li>
+        ${item.url ? `<a href="${escape(item.url)}" rel="noopener noreferrer" target="_blank">${escape(item.title)}</a>` : escape(item.title)}
+        <small> · MyStocks Africa · <time datetime="${escape(item.createdAt)}">${escape(new Date(item.createdAt).toLocaleDateString())}</time></small>
+      </li>`).join('')}</ul>` : `<p>${Array.isArray(news) ? 'MyStocks has no news for this listing.' : 'Company news is unavailable.'}</p>`}
+    </section>
     <p>${escape(attribution)} · <a href="https://partners.mystocks.africa/partners/docs/company-intelligence" rel="noopener noreferrer" target="_blank">Provider data coverage</a></p>
   </section>`;
 }

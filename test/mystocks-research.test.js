@@ -157,3 +157,28 @@ test('rejects ambiguous inputs, mismatched payloads and exposes no upstream erro
   response = Response.json({ error: 'sensitive upstream text' }, { status: 429 });
   assert.equal((await request({ q: 'Safaricom' })).status, 429);
 });
+
+test('news requires the exact listing and provides a deduplicated list of dated news items', async t => {
+  const item = { id: '1', source: 'MARKET_NEWS', type: 'NEWS', title: 'Company update',
+    url: 'https://example.com/news', createdAt: '2026-12-08T08:00:00Z' };
+  let newsSymbol = 'SCOM.KE';
+  withSandbox(t, url => {
+    if (url.pathname === providerPath + '/SCOM.KE') {
+      return Response.json({ symbol: 'SCOM.KE', name: 'Safaricom', exchange: 'NSE' });
+    }
+    if (url.pathname === providerPath + '/SCOM.KE/news') {
+      assert.equal(url.searchParams.get('type'), 'NEWS');
+      return Response.json({ symbol: newsSymbol, items: [
+        item, { ...item }, { ...item, id: '2', source: 'CORPORATE_ACTION' },
+        { ...item, id: '3', url: 'javascript:alert(1)' }, { ...item, id: '4', createdAt: null }
+      ] });
+    }
+    return Response.json({});
+  });
+  assert.deepEqual((await request({ symbol: 'SCOM.KE' })).body.news, [
+    { title: 'Company update', url: 'https://example.com/news', createdAt: '2026-12-08T08:00:00.000Z' },
+    { title: 'Company update', url: null, createdAt: '2026-12-08T08:00:00.000Z' }
+  ]);
+  newsSymbol = 'SCOM.UG';
+  assert.equal((await request({ symbol: 'SCOM.KE' })).body.news, null);
+});

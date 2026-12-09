@@ -75,7 +75,7 @@ export const checklistMilestones = {
     [50, 'The private watchlist calendar reads MyStocks declarations and shows ex-dates and payment dates for matched listings. Verify date changes, investor entitlements and scheduled delivery.', 'Confirm that Kete may show and send customer-facing dividend notices.'],
     [0, 'Integrate issuer-confirmed future release dates, then verify time zones and rescheduled releases. Filings cover releases once published.', 'Confirm an earnings calendar provider with licensed coverage for the launch markets.'],
     [50, 'The private watchlist calendar matches saved bonds to their MyStocks contractual maturity dates. Verify amended maturities, settlement and scheduled reminders.', 'Confirm customer use rights for the fixed-income calendar.'],
-    [0, 'License a news feed and test symbol matching, source attribution, duplicates, and alert preferences.']
+    [50, 'Private research shows attributed MyStocks news for the exact listing. Verify saved-investment subscriptions, alert preferences, one delivery per story and recovery after delivery failures.', 'Confirm permitted customer display and notification use of MyStocks or another licensed news feed.']
   ],
   '1I': [
     [0, 'Add authenticator enrollment, recovery, and step-up checks for sensitive operations.'],
