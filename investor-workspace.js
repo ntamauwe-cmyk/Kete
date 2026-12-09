@@ -14,6 +14,7 @@ import { mountPasskeyWorkspace } from './passkey-workspace.js';
 import { indexMarketQuotes, quoteForListing, quoteValues } from './market-quotes.js';
 import { mountFxWorkspace } from './fx-workspace.js';
 import { mountSecResearch } from './sec-research-workspace.js';
+import { mountChartWorkspace } from './chart-workspace.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -183,7 +184,7 @@ async function alpacaOrderRequest(input = {}) {
 
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', research: 'Company research', 'us-filings': 'U.S. issuer filings', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
+  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', research: 'Company research', 'stock-chart': 'Price history', 'us-filings': 'U.S. issuer filings', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
@@ -520,7 +521,8 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
   const version = ++navigationVersion;
   model.view = view;
   const route = view === 'account' ? authMode : view;
-  const query = view === 'research' && selectedCompany ? '?' + new URLSearchParams({ symbol: selectedCompany }) : '';
+  const query = ['research', 'stock-chart'].includes(view) && selectedCompany
+    ? '?' + new URLSearchParams({ symbol: selectedCompany }) : '';
   history.replaceState(null, '', '#' + route + query);
   setActiveNavigation(view);
   if (view === 'account') {
@@ -573,6 +575,18 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
     window.scrollTo(0, 0);
   } else if (view === 'exchange-rates') {
     mountFxWorkspace(host);
+    window.scrollTo(0, 0);
+  } else if (view === 'stock-chart') {
+    if (!isAdmin || !selectedCompany) {
+      await show('explore');
+      return;
+    }
+    host.innerHTML = `<section class="investor-page">
+      <header class="investor-heading"><div><span class="investor-kicker">MARKET RESEARCH</span><h1>Stock price history</h1></div>
+        <button class="investor-quiet" type="button" data-view="research" data-company-listing="${esc(selectedCompany)}">Back to company research</button>
+      </header><div data-african-chart></div></section>`;
+    const chart = mountChartWorkspace(host.querySelector('[data-african-chart]'), { requestHeaders: adminHeaders, source: 'mystocks' });
+    chart.selectInstrument({ symbol: selectedCompany });
     window.scrollTo(0, 0);
   } else if (view === 'research' || view === 'us-filings') {
     if (!isAdmin) {
@@ -814,7 +828,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -827,7 +841,7 @@ async function handleClick(event) {
   if (nav) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (nav.dataset.view === 'research') selectedCompany = companyResearchSymbol(nav.dataset.companyListing);
+    if (['research', 'stock-chart'].includes(nav.dataset.view)) selectedCompany = companyResearchSymbol(nav.dataset.companyListing);
     await show(nav.dataset.view || 'overview');
     return;
   }
@@ -1015,7 +1029,7 @@ if (supabaseUrl && supabaseKey && host) {
   window.addEventListener('storage', event => {
     if (event.key !== sessionKey || !isAdmin || session()?.user?.id === model.user?.id) return;
     clearPrivateMarket();
-    if (['overview', 'explore', 'compare', 'portfolio', 'providers', 'research', 'us-filings', 'checklist', 'operations'].includes(model.view)) {
+    if (['overview', 'explore', 'compare', 'portfolio', 'providers', 'research', 'stock-chart', 'us-filings', 'checklist', 'operations'].includes(model.view)) {
       host.replaceChildren();
       show(model.view);
     }
@@ -1043,7 +1057,7 @@ if (supabaseUrl && supabaseKey && host) {
     show('account', location.hash.slice(1));
   } else {
     const [initial, query] = location.hash.slice(1).split('?');
-    if (initial === 'research') selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
-    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'plan', 'learn', 'providers', 'research', 'us-filings', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
+    if (['research', 'stock-chart'].includes(initial)) selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
+    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
   }
 }

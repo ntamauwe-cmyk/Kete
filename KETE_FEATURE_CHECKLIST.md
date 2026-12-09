@@ -120,6 +120,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### E. Charts
 
+**1.E.1 One day — 75%.** The administrator price history view can load MyStocks intraday observations for the selected African stock. The chart uses the latest available observation day, displays the listing currency and flags the source’s sampling cadence. Tests confirm that close-derived open, high and low values and missing volume are withheld. [MyStocks candles](https://partners.mystocks.africa/partners/docs/endpoints/getStockCandles)
+
 - [ ] One day
 - [ ] One week
 - [ ] One month

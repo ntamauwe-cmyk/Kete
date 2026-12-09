@@ -16,7 +16,7 @@ function marketDate(value) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-function offsetDate(date, months, days) {
+export function offsetDate(date, months, days) {
   const [year, month, day] = date.split('-').map(Number);
   const shiftedMonth = month - 1 - months;
   const lastDay = new Date(Date.UTC(year, shiftedMonth + 1, 0)).getUTCDate();

@@ -2,7 +2,7 @@ import { calculateIndicators, chartPeriods } from './chart-data.js';
 
 const chartWidth = 1000;
 const plotPad = 8;
-const priceText = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+const currencyFormat = currency => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 2 });
 const valueText = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const volumeText = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const axisText = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, notation: 'compact' });
@@ -12,6 +12,12 @@ const dayFormat = new Intl.DateTimeFormat('en-US', {
 const intradayFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric',
   hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+});
+const utcChartTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+});
+const utcChartDay = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'
 });
 const indicators = [
   ['sma', 'Moving average (20)'],
@@ -24,12 +30,12 @@ const seriesLabels = {
   rsi: 'RSI', macd: 'MACD', signal: 'Signal', histogram: 'Histogram'
 };
 
-function chartMarkup() {
+function chartMarkup(african) {
   return `<section class="chart-workspace" aria-label="Price history">
     <header class="chart-heading">
       <div>
         <h3>Price history</h3>
-        <p data-chart-instrument>Choose an Alpaca stock or ETF to view its chart.</p>
+        <p data-chart-instrument>${african ? 'Choose an African stock to view its chart.' : 'Choose an Alpaca stock or ETF to view its chart.'}</p>
       </div>
       <div class="chart-price" data-chart-price hidden>
         <small>Latest chart close</small>
@@ -86,7 +92,7 @@ function histogramBars(values, x, y) {
 
 function graph(title, series, x, { height, bounds, reference = [], histogram = false }) {
   const all = Object.values(series).flat().filter(Number.isFinite);
-  if (!all.length) return `<div class="chart-note"><h4>${title}</h4><p>More IEX bars are needed to calculate this indicator.</p></div>`;
+  if (!all.length) return `<div class="chart-note"><h4>${title}</h4><p>More price observations are needed to calculate this indicator.</p></div>`;
   if (histogram) all.push(0);
   let [low, high] = bounds ?? [Math.min(...all), Math.max(...all)];
   if (!bounds) {
@@ -116,18 +122,23 @@ function graph(title, series, x, { height, bounds, reference = [], histogram = f
   </section>`;
 }
 
-export function mountChartWorkspace(host, { requestHeaders }) {
-  host.innerHTML = chartMarkup();
+export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' }) {
+  const african = source === 'mystocks';
+  const marketSource = african ? 'MyStocks Africa' : 'Alpaca IEX';
+  host.innerHTML = chartMarkup(african);
   const get = name => host.querySelector(`[data-chart-${name}]`);
   const periodButtons = [...host.querySelectorAll('[data-chart-period]')];
   const enabled = new Set();
-  let period = '1M';
+  let period = african ? '1D' : '1M';
   let instrument;
   let controller;
   let bars = [];
   let series = {};
   let activeBar = 0;
   let timeFormat = dayFormat;
+  let currency = 'USD';
+  let priceText = currencyFormat(currency);
+  const displayedPrice = value => Number.isFinite(value) ? priceText.format(value) : '—';
 
   const x = index => bars.length > 1
     ? plotPad + index * (chartWidth - 2 * plotPad) / (bars.length - 1) : chartWidth / 2;
@@ -147,9 +158,9 @@ export function mountChartWorkspace(host, { requestHeaders }) {
     get('bar-time').textContent = timeFormat.format(new Date(bar.time));
     get('step').setAttribute('aria-valuetext', get('bar-time').textContent + ', close ' + priceText.format(bar.close));
     const values = [
-      ['Open', priceText.format(bar.open)], ['High', priceText.format(bar.high)],
-      ['Low', priceText.format(bar.low)], ['Close', priceText.format(bar.close)],
-      ['IEX volume', volumeText.format(bar.volume)]
+      ['Open', displayedPrice(bar.open)], ['High', displayedPrice(bar.high)],
+      ['Low', displayedPrice(bar.low)], ['Close', displayedPrice(bar.close)],
+      [african ? 'Reported volume' : 'IEX volume', Number.isFinite(bar.volume) ? volumeText.format(bar.volume) : '—']
     ];
     for (const [key, label] of Object.entries(seriesLabels)) {
       if (key === 'close') continue;
@@ -175,7 +186,7 @@ export function mountChartWorkspace(host, { requestHeaders }) {
       prices.upper = series.upper;
       prices.lower = series.lower;
     }
-    const panes = [graph('Price (USD)', prices, x, { height: 220 })];
+    const panes = [graph(`Price (${currency})`, prices, x, { height: 220 })];
     if (enabled.has('rsi')) panes.push(graph('Relative strength index', { rsi: series.rsi }, x, {
       height: 112, bounds: [0, 100], reference: [70, 30]
     }));
@@ -183,7 +194,7 @@ export function mountChartWorkspace(host, { requestHeaders }) {
       macd: series.macd, signal: series.signal, histogram: series.histogram
     }, x, { height: 112, reference: [0], histogram: true }));
     const unavailable = Object.entries(prices).filter(([, values]) => values.every(value => value === null)).map(([key]) => seriesLabels[key]);
-    if (unavailable.length) panes.push(`<p class="chart-note">More IEX bars are needed for ${unavailable.join(', ').toLowerCase()}.</p>`);
+    if (unavailable.length) panes.push(`<p class="chart-note">More price observations are needed for ${unavailable.join(', ').toLowerCase()}.</p>`);
     get('plots').innerHTML = panes.join('');
     displayBar(activeBar);
   }
@@ -191,16 +202,22 @@ export function mountChartWorkspace(host, { requestHeaders }) {
   function showHistory(data) {
     bars = data.bars.slice(data.visibleIndex);
     if (!bars.length) {
-      setStatus('Alpaca IEX has no price bars for this instrument in the selected period.');
+      setStatus(`${marketSource} has no price bars for this instrument in the selected period.`);
       return;
     }
     const closes = data.bars.map(bar => bar.close);
     const fullSeries = { close: closes, ...calculateIndicators(closes) };
     series = Object.fromEntries(Object.entries(fullSeries).map(([key, values]) => [key, values.slice(data.visibleIndex)]));
-    timeFormat = period === '1D' || period === '1W' ? intradayFormat : dayFormat;
+    const intraday = period === '1D' || period === '1W';
+    timeFormat = african ? (intraday ? utcChartTime : utcChartDay) : (intraday ? intradayFormat : dayFormat);
+    currency = african && /^[A-Z]{3}$/.test(data.currency) ? data.currency : 'USD';
+    priceText = currencyFormat(currency);
     get('close').textContent = priceText.format(bars.at(-1).close);
     get('price').hidden = false;
-    get('meta').textContent = `${chartPeriods[period].interval} bars · Alpaca IEX · Split-adjusted · Historical data through 15 minutes before the request`;
+    get('meta').textContent = african
+      ? `${bars.length} observations · ${data.interval} buckets · MyStocks Africa · Delayed, unadjusted · UTC${intraday && data.samplingCadenceSeconds
+        ? ` · Median source gap ${Math.round(data.samplingCadenceSeconds / 60)} min` : ''}`
+      : `${chartPeriods[period].interval} bars · Alpaca IEX · Split-adjusted · Historical data through 15 minutes before the request`;
     for (const [name, bar] of [['first', bars[0]], ['last', bars.at(-1)]]) {
       get(name).dateTime = bar.time;
       get(name).textContent = timeFormat.format(new Date(bar.time));
@@ -219,11 +236,12 @@ export function mountChartWorkspace(host, { requestHeaders }) {
     const chartSymbol = instrument.symbol;
     const chartPeriod = period;
     const params = new URLSearchParams({ symbol: chartSymbol, period: chartPeriod });
+    if (african) params.set('source', 'mystocks');
     bars = [];
     get('price').hidden = true;
     get('results').hidden = true;
     for (const button of periodButtons) button.setAttribute('aria-pressed', String(button.dataset.chartPeriod === chartPeriod));
-    setStatus('Loading Alpaca IEX price history…');
+    setStatus(`Loading ${marketSource} price history…`);
     try {
       const headers = await requestHeaders();
       if (request.signal.aborted) return;

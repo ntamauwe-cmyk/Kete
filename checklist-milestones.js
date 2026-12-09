@@ -45,7 +45,7 @@ export const checklistMilestones = {
     [50, 'The SEC workspace calculates same-filing debt-to-equity from reported current debt, non-current debt and positive equity. Compare the results against live filings.', 'Authorize the SEC contact and confirm the African financial statements source.']
   ],
   '1E': [
-    [75, 'Alpaca IEX passed in Preview. Verify intraday coverage and market hours on each approved customer feed.', 'Confirm chart display and historical-data rights for customer use.'],
+    [75, 'Kete supports Alpaca IEX and exchange-qualified MyStocks trading-day charts in Preview. Verify intraday coverage and market hours on each approved customer feed.', 'Confirm chart display and historical-data rights for customer use.'],
     [75, 'Alpaca IEX passed in Preview. Verify a trading week across holidays and closed sessions on each approved customer feed.'],
     [75, 'Alpaca IEX passed in Preview. Compare a month of customer chart observations with source prices.'],
     [75, 'Alpaca IEX passed in Preview. Verify the three-month period and date boundaries across supported markets.'],

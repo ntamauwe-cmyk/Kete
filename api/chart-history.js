@@ -1,8 +1,23 @@
 import { chartPeriods, chartWindow, visibleBarIndex } from '../chart-data.js';
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
+import { myStocksChartHistory, myStocksChartRange } from '../mystocks-chart-data.js';
 
 const dataRoot = 'https://data.alpaca.markets/v2/stocks/';
 const instrumentSymbol = /^[A-Z0-9][A-Z0-9.-]{0,19}$/;
+const qualifiedSymbol = /^[A-Z0-9][A-Z0-9._-]{0,29}\.[A-Z0-9]{2,8}$/;
+
+async function africanBars(symbol, period, key) {
+  const range = myStocksChartRange(period);
+  const url = new URL(`https://mystocks.africa/api/sandbox/v1/partner/stocks/${encodeURIComponent(symbol)}/candles`);
+  url.search = new URLSearchParams({ interval: range.interval, from: range.from, to: range.to, adjustment: 'raw' });
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+    redirect: 'error', signal: AbortSignal.timeout(8500)
+  });
+  if (response.status === 429) throw new RequestError(429, 'MyStocks is rate limiting requests. Try again shortly.');
+  if (!response.ok) throw new RequestError(502, 'MyStocks could not load this chart. Try again shortly.');
+  return myStocksChartHistory(await response.json(), symbol, period, range);
+}
 
 async function getBars(symbol, range, headers) {
   const url = new URL(encodeURIComponent(symbol) + '/bars', dataRoot);
@@ -49,21 +64,28 @@ export default async function handler(req, res) {
   const key = process.env.ALPACA_PAPER_KEY_ID;
   const secret = process.env.ALPACA_PAPER_SECRET_KEY;
   const owner = process.env.ALPACA_PAPER_OWNER_USER_ID;
-  if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'kete-brand-assets' || !key || !secret || !owner) {
-    return res.status(503).json({ error: 'Alpaca paper history is awaiting configuration on this Preview branch.' });
+  const african = req.query?.source === 'mystocks';
+  const myStocksKey = process.env.MYSTOCKS_SANDBOX_API_KEY;
+  const configured = african ? myStocksKey?.startsWith('sk_sandbox_') : key && secret && owner;
+  if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'kete-brand-assets' || !configured) {
+    return res.status(503).json({ error: 'The selected price history is awaiting configuration on this Preview branch.' });
   }
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Use GET to request Alpaca paper history.' });
+    return res.status(405).json({ error: 'Use GET to request price history.' });
   }
   try {
-    if (await requireAdmin(req) !== owner) return res.status(403).json({ error: 'This paper account belongs to another Kete user.' });
+    const user = await requireAdmin(req);
+    if (!african && user !== owner) return res.status(403).json({ error: 'This paper account belongs to another Kete user.' });
     const symbol = typeof req.query?.symbol === 'string' ? req.query.symbol.trim().toUpperCase() : '';
     const period = req.query?.period;
-    if (!instrumentSymbol.test(symbol)) return res.status(400).json({ error: 'Choose a valid US stock or ETF ticker.' });
+    if (!(african ? qualifiedSymbol : instrumentSymbol).test(symbol)) {
+      return res.status(400).json({ error: african ? 'Choose an exchange-qualified African stock.' : 'Choose a valid US stock or ETF ticker.' });
+    }
     if (typeof period !== 'string' || !Object.hasOwn(chartPeriods, period)) {
       return res.status(400).json({ error: 'Choose a supported chart period.' });
     }
+    if (african) return res.status(200).json(await africanBars(symbol, period, myStocksKey));
     const range = chartWindow(period);
     const headers = { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret, Accept: 'application/json' };
     const bars = await getBars(symbol, range, headers);
@@ -73,7 +95,7 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     return res.status(error instanceof RequestError ? error.status : 502).json({
-      error: error instanceof RequestError ? error.message : 'Alpaca paper history is temporarily unavailable.'
+      error: error instanceof RequestError ? error.message : 'Price history is temporarily unavailable.'
     });
   }
 }

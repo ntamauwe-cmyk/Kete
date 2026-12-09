@@ -49,6 +49,7 @@ function renderDetail({ source, attribution, company, metrics = [], financials =
     <div class="research-identity"><div><h2>${escape(company.name || company.symbol)}</h2>
       <p>${escape(identity.join(' · '))}</p></div><span>${escape(source)}</span></div>
     <section><h3>Business summary</h3><p>${escape(company.description || 'The provider did not supply a business summary for this listing.')}</p></section>
+    <button class="investor-quiet" type="button" data-view="stock-chart" data-company-listing="${escape(company.symbol)}">View price history</button>
     <section><h3>Management</h3>${management.length ? `<ul class="research-management">${management.map(person => `
       <li><strong>${escape(person.name)}</strong><span>${escape(person.role)}</span></li>`).join('')}</ul>`
       : '<p>The provider did not supply management records for this listing.</p>'}</section>
