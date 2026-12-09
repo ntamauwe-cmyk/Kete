@@ -182,6 +182,9 @@ function snapshotView(data) {
 }
 
 function quoteView(q) {
+  const unavailable = q.side === 'BUY' ? 'MyStocks reports insufficient virtual buying power.' :
+    q.heldUnits === null ? 'MyStocks did not confirm units available to sell.' :
+      `MyStocks reported ${q.heldUnits} units held and did not approve this sell quote.`;
   return `<section class="provider-quote"><h3>${q.side === 'BUY' ? 'Buy' : 'Sell'} ${esc(q.units)} · ${esc(q.symbol)}</h3>
     <dl class="provider-balances">
       <div><dt>Per unit</dt><dd>${money(q.unitPrice, q.currency)}</dd></div>
@@ -190,7 +193,7 @@ function quoteView(q) {
     </dl>
     <p class="provider-note">Delayed quote · ${esc(time(q.asOf))} · expires ${esc(time(q.expiresAt))}.${q.stale ? ' MyStocks marked this price stale.' : ''}</p>
     ${q.confirmation ? '<button type="button" class="investor-primary" data-provider-action="submit">Confirm simulated order</button>' :
-      `<p class="negative">${q.side === 'BUY' ? 'Insufficient virtual buying power.' : 'Insufficient units to sell.'}</p>`}
+      `<p class="negative">${esc(unavailable)}</p>`}
   </section>`;
 }
 
@@ -231,6 +234,10 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
       <p>Test orders and portfolio activity use virtual funds.</p></div>
       ${isAdmin ? '<a class="investor-quiet" href="https://partners.mystocks.africa/partners/sandbox">Partner console ↗</a>' : ''}</div>
       ${isAdmin ? `<p data-provider-status class="provider-status" role="status" aria-live="polite"></p>
+        <section class="investor-panel provider-section" data-provider-recovery hidden>
+          <h3>Check a pending response</h3><p data-pending-order></p>
+          <button type="button" class="investor-quiet" data-provider-action="lookup">Check order status</button>
+        </section>
         <div data-provider-content><p>Loading MyStocks test account…</p></div>` :
         '<p>The test workspace is available to Kete administrators.</p>'}
     </section>
@@ -240,6 +247,7 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
   const view = host.querySelector('.provider-workspace');
   const content = view.querySelector('[data-provider-content]');
   const status = view.querySelector('[data-provider-status]');
+  const recovery = view.querySelector('[data-provider-recovery]');
   const alpacaForm = view.querySelector('[data-provider-form="alpaca"]');
   const alpacaResults = view.querySelector('[data-alpaca-results]');
   const chartHost = view.querySelector('[data-alpaca-chart]');
@@ -250,11 +258,19 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
   let quote = null;
   let busy = false;
   let quoteFormVersion = 0;
+  let pendingOrder = null;
 
   const message = (text, error = false) => {
     status.textContent = text;
     status.classList.toggle('negative', error);
   };
+
+  function showPending(order) {
+    pendingOrder = order;
+    recovery.hidden = !order;
+    recovery.querySelector('[data-pending-order]').textContent = order
+      ? `${order.symbol} · ${order.reference}` : '';
+  }
 
   async function run(action, fields = {}, button) {
     if (busy) return;
@@ -274,15 +290,35 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
         }
         quote = nextQuote;
         target.innerHTML = quoteView(quote);
+        if (nextQuote.confirmation) window.setTimeout(() => {
+          if (quote !== nextQuote || !target.isConnected) return;
+          quote = null;
+          target.querySelector('[data-provider-action="submit"]')?.remove();
+          message('The quote expired. Get a new quote to review the latest price.');
+        }, Math.max(0, nextQuote.expiresAt - Date.now()));
         message('Quote received.');
         return;
       }
       if (action === 'submit') {
         if (!quote?.confirmation) throw new Error('Get a fresh quote to continue.');
-        const { confirmation } = quote;
+        const { confirmation, symbol, reference } = quote;
         quote = null;
         content.querySelector('[data-provider-quote]').replaceChildren();
-        order = (await sandbox({ action, confirmation })).order;
+        try {
+          order = (await sandbox({ action, confirmation })).order;
+        } catch (error) {
+          if (!error.status || error.status >= 500 || error.code === 'ORDER_UNCONFIRMED') showPending({ symbol, reference });
+          throw error;
+        }
+      }
+      if (action === 'lookup') {
+        if (!pendingOrder) return;
+        order = (await sandbox({ action, ...pendingOrder })).order;
+        if (!order) {
+          message('MyStocks has not reported this reference in recent orders. Check again shortly.');
+          return;
+        }
+        showPending(null);
       }
       if (action === 'credit') await sandbox({ action });
       quote = null;

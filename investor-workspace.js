@@ -95,7 +95,12 @@ async function sandboxRequest(body) {
     body: JSON.stringify(body)
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || 'The MyStocks test service is unavailable.');
+  if (!response.ok) {
+    const error = new Error(result.error || 'The MyStocks test service is unavailable.');
+    error.code = result.code;
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
@@ -167,9 +172,9 @@ async function companyResearchRequest(parameters) {
 
 async function alpacaOrderRequest(input = {}) {
   const headers = await adminHeaders();
-  const submitting = input.action === 'submit';
-  const path = '/api/alpaca-orders' + (input.reference && !submitting ? '?' + new URLSearchParams({ reference: input.reference }) : '');
-  const response = await fetch(path, submitting
+  const writing = input.action === 'submit' || input.action === 'cancel';
+  const path = '/api/alpaca-orders' + (input.reference && !writing ? '?' + new URLSearchParams({ reference: input.reference }) : '');
+  const response = await fetch(path, writing
     ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(input) }
     : { headers });
   const result = await response.json().catch(() => ({}));

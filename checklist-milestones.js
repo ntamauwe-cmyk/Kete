@@ -57,11 +57,11 @@ export const checklistMilestones = {
     [75, 'Safaricom displayed Bollinger Bands in Preview and formula tests passed. Verify approved feed values.']
   ],
   '1F': [
-    [50, 'Verify paper buy, fill, and reconciliation. Complete provider certification and a controlled live buy after approval.', 'Provide the broker’s live approval and allow-listed account access once available.'],
-    [50, 'Verify paper sell, insufficient holdings, fees, and settlement. Complete the approved live sell check.'],
+    [75, 'MyStocks filled a one-unit ABG.ZA simulated buy in Preview. The portfolio matched broker cash and holdings. Verify the licensed live flow after approval.', 'Provide the broker’s live approval and allow-listed account access once available.'],
+    [50, 'MyStocks showed the ABG.ZA holding but rejected the virtual sell quote for insufficient units. Confirm provider sell eligibility, then verify execution and settlement.', 'Ask MyStocks to confirm why a filled sandbox holding was unavailable for sale.'],
     [0, 'Verify customer consent, cancellation, funding, and retries with a provider supporting recurring orders.', 'Confirm the licensed broker’s recurring investment and direct funding capabilities.'],
-    [50, 'Verify the paper market order lifecycle, including quote expiry and closed markets. Run the authorized provider acceptance check.'],
-    [50, 'Verify paper limit orders, pending status and fills. Run the live provider acceptance check.'],
+    [75, 'Verified a MyStocks simulated market buy and its trade receipt. Automated checks cover reference-based recovery after a lost response. Verify closed markets and the approved live flow.'],
+    [50, 'Paper limit tickets and scoped cancellation pass automated checks. Verify broker acceptance, cancellation and fills, then test the approved live flow.'],
     [50, 'Verify paper stop triggers and execution. Verify the live provider handles gaps and cancellation correctly.'],
     [50, 'Verify paper take-profit orders and paired exit cancellation. Run the live provider acceptance check.']
   ],

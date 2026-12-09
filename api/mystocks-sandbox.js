@@ -9,6 +9,8 @@ const maxOrders = 50;
 const starterAmount = 1000;
 const creditReference = 'Kete sandbox starter credit v1';
 const identifier = /^[A-Za-z0-9_-]{1,80}$/;
+const tradeSymbol = /^[A-Z0-9][A-Z0-9._:-]{0,31}$/;
+const keteReference = /^kete-[a-f0-9]{48}$/;
 
 const messages = {
   INSUFFICIENT_FUNDS: 'The test account needs more virtual buying power.',
@@ -122,6 +124,7 @@ function orderView(order) {
   const execution = status === 'COMPLETED' ? 'FILLED' : status === 'PROCESSING' ? 'PENDING' : status;
   return {
     id: order.orderId, symbol: order.symbol, exchange: order.exchange, side: order.type,
+    reference: keteReference.test(order.clientOrderId ?? '') ? order.clientOrderId : null,
     execution, settlement: order.settlementStatus, rejectionCode: order.rejectionCode,
     units: finite(order.quantity), filled: finite(order.filledQuantity ?? (execution === 'FILLED' ? order.quantity : 0)),
     fee: finite(order.fee), total: finite(order.totalAmount ?? order.totalCost ?? order.estimatedProceeds),
@@ -210,6 +213,20 @@ function signIntent(intent, key, userId, accountId) {
   return body + '.' + signature;
 }
 
+function referenceFor(accountId, quoteId) {
+  return 'kete-' + createHash('sha256').update(accountId + ':' + quoteId).digest('hex').slice(0, 48);
+}
+
+async function findRecentOrder(call, base, symbol, reference) {
+  const params = new URLSearchParams({ symbol, limit: String(maxOrders) });
+  const history = await call(base + '/orders?' + params);
+  if (!Array.isArray(history.orders)) throw new RequestError(502, 'MyStocks returned unreadable order history.');
+  const matches = history.orders.filter(row => row?.clientOrderId === reference &&
+    row.symbol === symbol && identifier.test(row.orderId ?? ''));
+  if (matches.length > 1) throw new RequestError(502, 'MyStocks returned multiple orders for this reference.');
+  return matches[0] ?? null;
+}
+
 function readIntent(token, key, userId, accountId) {
   if (typeof token !== 'string' || token.length > 1600 || !/^[\w-]+\.[\w-]{43}$/.test(token)) {
     throw new RequestError(400, 'Get a MyStocks quote before confirming the order.');
@@ -220,7 +237,7 @@ function readIntent(token, key, userId, accountId) {
   if (expected.length !== token.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(token))) {
     throw new RequestError(400, 'The quote could not be verified.');
   }
-  if (intent.expiresAt <= Date.now()) throw new RequestError(409, messages.QUOTE_EXPIRED);
+  if (intent.expiresAt <= Date.now()) throw new RequestError(409, messages.QUOTE_EXPIRED, 'QUOTE_EXPIRED');
   return intent;
 }
 
@@ -228,7 +245,7 @@ async function quoteOrder(call, key, body, userId, accountId) {
   const symbol = typeof body.symbol === 'string' ? body.symbol.trim().toUpperCase() : '';
   const side = body.side;
   const units = body.units;
-  if (!/^[A-Z0-9][A-Z0-9._:-]{0,31}$/.test(symbol) ||
+  if (!tradeSymbol.test(symbol) ||
       !['BUY', 'SELL'].includes(side) || !Number.isSafeInteger(units) || units < 1 || units > 1000000) {
     throw new RequestError(400, 'Enter a valid symbol, side and whole number of units.');
   }
@@ -237,7 +254,7 @@ async function quoteOrder(call, key, body, userId, accountId) {
   const expiresAt = Date.parse(quote.quoteExpiresAt);
   const amount = finite(side === 'BUY' ? quote.totalCost : quote.estimatedProceeds);
   if (!identifier.test(quote.quoteId ?? '') || !Number.isFinite(expiresAt) || expiresAt <= Date.now() ||
-      !/^[A-Z0-9][A-Z0-9._:-]{0,31}$/.test(quote.symbol ?? '') || amount === null) {
+      !tradeSymbol.test(quote.symbol ?? '') || amount === null) {
     throw new RequestError(502, 'MyStocks did not return a usable quote.');
   }
   const enough = side === 'BUY' ? quote.sufficientFunds === true : quote.sufficientHoldings === true;
@@ -247,6 +264,8 @@ async function quoteOrder(call, key, body, userId, accountId) {
     feeUsd: finite(quote.fee), amountUsd: amount, fxRate: finite(quote.fxRate),
     asOf: date(quote.asOf ?? quote.sourceUpdatedAt), stale: Boolean(quote.stale),
     expiresAt, enough,
+    heldUnits: side === 'SELL' ? finite(quote.units) : null,
+    reference: enough ? referenceFor(accountId, quote.quoteId) : null,
     confirmation: enough ? signIntent({ quoteId: quote.quoteId, symbol: quote.symbol, side, units, expiresAt }, key, userId, accountId) : null
   };
 }
@@ -286,7 +305,7 @@ export default async function handler(req, res) {
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RequestError(400, 'Provide a JSON request.');
     const { action } = body;
-    if (!['catalog', 'snapshot', 'create', 'credit', 'quote', 'submit'].includes(action)) {
+    if (!['catalog', 'snapshot', 'create', 'credit', 'quote', 'submit', 'lookup'].includes(action)) {
       throw new RequestError(400, 'Unknown test workspace action.');
     }
     const call = providerClient(key);
@@ -306,6 +325,14 @@ export default async function handler(req, res) {
     const base = accountPath(account, externalId);
     const accountId = base.slice('/users/'.length);
     if (action === 'snapshot' || action === 'create') return reply(res, 200, await snapshot(call, base, account));
+    if (action === 'lookup') {
+      if (typeof body.symbol !== 'string' || !tradeSymbol.test(body.symbol) ||
+          typeof body.reference !== 'string' || !keteReference.test(body.reference)) {
+        throw new RequestError(400, 'Choose an order reference from this workspace.');
+      }
+      const order = await findRecentOrder(call, base, body.symbol, body.reference);
+      return reply(res, 200, { order: order ? orderView(order) : null });
+    }
     if (String(account.status).toLowerCase() !== 'active') throw new RequestError(409, 'The MyStocks test account must be active.');
     if (action === 'credit') {
       const today = new Date().toISOString().slice(0, 10);
@@ -322,12 +349,24 @@ export default async function handler(req, res) {
       if (error instanceof RequestError) throw error;
       throw new RequestError(400, 'The quote could not be verified.');
     }
-    const reference = 'kete-' + createHash('sha256').update(accountId + ':' + intent.quoteId).digest('hex').slice(0, 48);
-    const order = await call(base + '/trade', {
-      method: 'POST', idempotencyKey: reference,
-      body: { symbol: intent.symbol, type: intent.side, quantity: intent.units, quoteId: intent.quoteId, orderType: 'MARKET', clientOrderId: reference }
-    });
-    if (!order.orderId) throw new RequestError(502, 'MyStocks did not return an order reference. Check the order history.');
+    const reference = referenceFor(accountId, intent.quoteId);
+    let order;
+    try {
+      order = await call(base + '/trade', {
+        method: 'POST', idempotencyKey: reference,
+        body: { symbol: intent.symbol, type: intent.side, quantity: intent.units, quoteId: intent.quoteId, orderType: 'MARKET', clientOrderId: reference }
+      });
+    } catch (error) {
+      if (error.code === 'QUOTE_EXPIRED' || (error.status < 500 && error.status !== 409)) throw error;
+    }
+    if (!identifier.test(order?.orderId ?? '')) {
+      order = await findRecentOrder(call, base, intent.symbol, reference).catch(() => null);
+    }
+    if (!order) throw new RequestError(409, 'MyStocks has not confirmed the order. Check its status before submitting again.', 'ORDER_UNCONFIRMED');
+    if (order.clientOrderId && order.clientOrderId !== reference) {
+      throw new RequestError(502, 'MyStocks returned a different order reference.', 'ORDER_UNCONFIRMED');
+    }
+    order = { ...order, clientOrderId: reference };
     return reply(res, 200, { order: orderView(order) });
   } catch (error) {
     return reply(res, error instanceof RequestError ? error.status : 502, {

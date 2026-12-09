@@ -1,4 +1,4 @@
-import { buildPaperOrder, paperOrderReference } from './alpaca-order-details.js';
+import { buildPaperOrder, paperCanCancel, paperOrderReference } from './alpaca-order-details.js';
 import './alpaca-orders.css';
 
 const pendingKey = 'kete.alpaca.pending-reference';
@@ -17,11 +17,11 @@ function money(value, currency = 'USD', price = false) {
     maximumFractionDigits: price && Math.abs(Number(value)) < 1 ? 4 : 2 }).format(Number(value));
 }
 
-function table(headers, rows, empty, name) {
+function table(headers, rows, empty, name, actions) {
   if (!rows.length) return `<p>${empty}</p>`;
   return `<div class="investor-table-wrap" role="region" aria-label="${name}" tabindex="0">
-    <table class="investor-table alpaca-table"><thead><tr>${headers.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <table class="investor-table alpaca-table"><thead><tr>${headers.map(label => `<th scope="col">${label}</th>`).join('')}${actions ? '<th scope="col">Actions</th>' : ''}</tr></thead>
+    <tbody>${rows.map((row, index) => `<tr>${row.map(value => `<td>${esc(value)}</td>`).join('')}${actions ? `<td>${actions(index)}</td>` : ''}</tr>`).join('')}</tbody></table>
   </div>`;
 }
 
@@ -42,9 +42,14 @@ function ordersMarkup(orders) {
     row.stopPrice ? money(row.stopPrice, 'USD', true) + ' stop' : money(row.limitPrice, 'USD', true),
     money(row.fillPrice, 'USD', true), time(row.submittedAt), row.id
   ];
-  const rows = orders.flatMap(order => [orderRows(order), ...order.legs.map(leg => orderRows(leg, true))]);
+  const entries = orders.flatMap(order => [{ row: orderRows(order), order }, ...order.legs.map(leg => ({ row: orderRows(leg, true) }))]);
   return table(['Ticker', 'Order', 'Side', 'Shares', 'Filled', 'Status', 'Order price', 'Avg fill', 'Submitted', 'Alpaca ID'],
-    rows, 'Paper orders appear here after submission.', 'Alpaca paper orders');
+    entries.map(entry => entry.row), 'Paper orders appear here after submission.', 'Alpaca paper orders', index => {
+      const order = entries[index].order;
+      return order && paperOrderReference.test(order.reference) && paperCanCancel(order.status)
+        ? `<button class="investor-quiet" type="button" data-alpaca-cancel="${esc(order.reference)}">Cancel paper order</button>`
+        : '—';
+    });
 }
 
 function positionsMarkup(positions) {
@@ -297,6 +302,28 @@ export function mountAlpacaOrders(host, { request }) {
     }
   }
 
+  async function cancelOrder(button) {
+    if (button.disabled || writing) return;
+    button.disabled = true;
+    writing = true;
+    updateEnabled();
+    message(tradeStatus, 'Checking cancellation with Alpaca…');
+    try {
+      const { order, cancellationRequested } = await request({ action: 'cancel', reference: button.dataset.alpacaCancel });
+      showReceipt(order);
+      message(tradeStatus, order.status === 'canceled' ? 'Alpaca confirmed the paper order was canceled.'
+        : cancellationRequested ? 'Cancellation requested. Check the broker status for confirmation.'
+        : 'Alpaca reported the latest paper order status.');
+      void refresh();
+    } catch (error) {
+      message(tradeStatus, error.message, true);
+    } finally {
+      writing = false;
+      button.disabled = false;
+      updateEnabled();
+    }
+  }
+
   form.addEventListener('input', event => {
     clearReview();
     if (event.target === fields.side) showFields(true);
@@ -326,6 +353,7 @@ export function mountAlpacaOrders(host, { request }) {
     if (button.matches('[data-alpaca-refresh]')) void refresh();
     if (button.matches('[data-alpaca-confirm]')) void submitOrder();
     if (button.matches('[data-alpaca-lookup]')) void checkOrder(button.dataset.alpacaLookup, button);
+    if (button.matches('[data-alpaca-cancel]')) void cancelOrder(button);
     if (button.matches('[data-alpaca-edit]')) {
       clearReview();
       fields.symbol.focus();

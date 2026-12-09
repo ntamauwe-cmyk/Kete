@@ -1,4 +1,4 @@
-import { buildPaperOrder, PaperOrderInputError, paperOrderReference } from '../alpaca-order-details.js';
+import { buildPaperOrder, PaperOrderInputError, paperCanCancel, paperOrderReference } from '../alpaca-order-details.js';
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
 
 const paper = 'https://paper-api.alpaca.markets/v2';
@@ -6,9 +6,9 @@ const brokerId = /^[\w-]{1,80}$/;
 const advancedOrders = ['bracket', 'oto', 'oco'];
 const temporary = () => new RequestError(502, 'Alpaca paper information is temporarily unavailable. Try refreshing.', 'PAPER_READ_FAILED');
 
-async function send(headers, path, body) {
+async function send(headers, path, body, method = body ? 'POST' : 'GET') {
   return fetch(paper + path, {
-    method: body ? 'POST' : 'GET',
+    method,
     headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers,
     body: body ? JSON.stringify(body) : undefined,
     redirect: 'error',
@@ -153,6 +153,21 @@ async function snapshot(headers) {
   };
 }
 
+async function cancelPaperOrder(headers, reference) {
+  if (typeof reference !== 'string' || !paperOrderReference.test(reference)) {
+    throw new PaperOrderInputError('Choose an open order submitted from Kete.');
+  }
+  const order = await findOrder(headers, reference);
+  if (!order) throw new RequestError(404, 'Alpaca has yet to show an order for this reference.', 'ORDER_NOT_FOUND');
+  if (!paperCanCancel(order.status)) return { order: formatOrder(order), cancellationRequested: false };
+  const response = await send(headers, '/orders/' + encodeURIComponent(order.id), undefined, 'DELETE').catch(() => null);
+  const latest = await findOrder(headers, reference).catch(() => null);
+  if (response?.status !== 204 && (!latest || paperCanCancel(latest.status))) {
+    throw new RequestError(409, 'Alpaca has yet to confirm the cancellation. Refresh the order status.', 'CANCEL_UNCONFIRMED');
+  }
+  return { order: formatOrder(latest || order), cancellationRequested: response?.status === 204 };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -169,6 +184,7 @@ export default async function handler(req, res) {
     const headers = { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret, Accept: 'application/json' };
     if (req.method === 'POST') {
       const input = readInput(req.body);
+      if (input?.action === 'cancel') return res.status(200).json(await cancelPaperOrder(headers, input.reference));
       if (input?.action !== 'submit') throw new PaperOrderInputError('Choose a paper order to submit.');
       const result = await place(headers, buildPaperOrder(input));
       return res.status(result.status).json(result.data);

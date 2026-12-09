@@ -29,6 +29,7 @@ function server(t, overrides = {}) {
   });
   const requests = [];
   const posts = [];
+  const deletes = [];
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
     const target = new URL(url);
     requests.push(target.href);
@@ -38,6 +39,10 @@ function server(t, overrides = {}) {
     assert.equal(options.headers['APCA-API-KEY-ID'], 'test-key');
     assert.equal(options.headers['APCA-API-SECRET-KEY'], 'test-secret');
     assert.equal(options.redirect, 'error');
+    if (options.method === 'DELETE') {
+      deletes.push(target.pathname);
+      return new Response(null, { status: 204 });
+    }
     if (options.method === 'POST') {
       assert.equal(target.pathname, '/v2/orders');
       const body = JSON.parse(options.body);
@@ -69,8 +74,19 @@ function server(t, overrides = {}) {
     await handler({ method, query, body, headers: { authorization: token } }, response);
     return { status: response.statusCode, body: response.body, headers };
   }
-  return { call, requests, posts };
+  return { call, requests, posts, deletes };
 }
+
+test('cancel resolves a Kete reference and reports the order status returned by Alpaca', async t => {
+  let reads = 0;
+  const { call, deletes } = server(t, { find: () => ({ ...order, status: ++reads === 1 ? 'accepted' : 'canceled' }) });
+  const result = await call({ method: 'POST', body: { action: 'cancel', reference } });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.order.status, 'canceled');
+  assert.deepEqual(deletes, ['/v2/orders/order-1']);
+  await call({ method: 'POST', body: { action: 'cancel', reference } });
+  assert.equal(deletes.length, 1);
+});
 
 test('builds whole-share market, limit, stop, OTO, bracket and OCO orders', () => {
   assert.deepEqual(buildPaperOrder(buy), {

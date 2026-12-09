@@ -1,4 +1,6 @@
 export const paperOrderReference = /^kete-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const openPaperStatuses = new Set(['accepted', 'accepted_for_bidding', 'pending_new', 'new', 'partially_filled', 'held']);
+export const paperCanCancel = status => openPaperStatuses.has(status);
 export const paperSymbol = /^[A-Z][A-Z0-9.-]{0,14}$/;
 
 export class PaperOrderInputError extends Error {}
