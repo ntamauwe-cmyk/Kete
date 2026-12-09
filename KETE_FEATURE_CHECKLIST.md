@@ -96,6 +96,10 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.8 Cash flow statement — 50%.** The SEC workspace shows reported annual operating, investing and financing cash flows, exchange effects and the reported net change when available. Tests preserve inflow and outflow signs and exclude quarterly or unrelated-currency records. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
+**1.D.9–1.D.10 P/E and P/B.** The existing provider P/E needs a verified earnings basis and price date. P/B needs licensed market capitalization and book equity in a consistent currency. Both await a suitable priced source.
+
+**1.D.11 Return on equity — 50%.** The SEC workspace divides annual income attributable to the parent by average opening and closing parent shareholders’ equity. Tests preserve negative returns and withhold the ratio for missing or non-positive equity. [CFA Institute ratio list](https://www.cfainstitute.org/sites/default/files/-/media/documents/support/programs/cfa/cfa_program_level_ii_financial_ratio_list.pdf)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue

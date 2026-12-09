@@ -38,9 +38,9 @@ export const checklistMilestones = {
     [50, 'The annual SEC income statement selects comparable tagged line items from one filing and links the full original. Complete live acceptance and African financial reporting coverage.', 'Authorize the SEC contact and confirm the African financial statements source.'],
     [50, 'The SEC workspace shows annual balance sheet facts from the same date and filing and checks reported assets against liabilities and equity.', 'Authorize the SEC contact and confirm the African financial statements source.'],
     [50, 'The SEC workspace shows reported operating, investing and financing cash flow from the same filing. Test against live original statements and add African source coverage.', 'Authorize the SEC contact and confirm the African financial statements source.'],
-    [50, 'MyStocks P/E is connected when supplied. Verify a reported value and the earnings basis against an approved source.'],
-    [0, 'Calculate or source P/B with the book value date, and handle negative or missing equity.'],
-    [0, 'Verify return on equity against reported income and the stated equity basis.'],
+    [50, 'MyStocks displays reported P/E. Verify earnings basis and the quoted-date price against the licensed feed.', 'Confirm the licensed price and earnings coverage for P/E.'],
+    [0, 'Calculate P/B from a verified market capitalization and reported book equity. Preserve their separate dates and withhold results for non-positive equity.', 'Confirm a licensed market capitalization source.'],
+    [50, 'Kete calculates return on equity from filed net income and average opening and closing parent shareholders’ equity. Compare live issuer figures after SEC activation.', 'Authorize the contact for SEC requests and confirm African issuer coverage.'],
     [0, 'Verify trailing dividends against the current price and handle special distributions explicitly.'],
     [0, 'Verify the debt and equity definitions, reporting period, and treatment of negative equity.']
   ],

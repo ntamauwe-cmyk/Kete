@@ -159,3 +159,24 @@ const cashFlowLines = [
 export function annualCashFlow(company) {
   return annualStatement(company, annualFigure(company, operatingCashTags), cashFlowLines);
 }
+
+const parentIncomeTags = [['us-gaap', 'NetIncomeLoss'], ['ifrs-full', 'ProfitLossAttributableToOwnersOfParent']];
+const parentEquityTags = [['us-gaap', 'StockholdersEquity'], ['ifrs-full', 'EquityAttributableToOwnersOfParent']];
+
+export function annualReturnOnEquity(company) {
+  const profit = annualFigure(company, parentIncomeTags);
+  if (!profit) return null;
+  const opening = new Date(Date.parse(profit.start) - day).toISOString().slice(0, 10);
+  const reference = { currency: profit.currency, accession: profit.accession, end: profit.end };
+  const equityTags = parentEquityTags.filter(([taxonomy]) => taxonomy === profit.taxonomy);
+  const startEquity = annualFigure(company, equityTags, { ...reference, end: opening }, true)?.value;
+  const endEquity = annualFigure(company, equityTags, reference, true)?.value;
+  if (!(startEquity > 0 && endEquity > 0)) return null;
+  const averageEquity = startEquity / 2 + endEquity / 2;
+  const percent = profit.value / averageEquity * 100;
+  if (!Number.isFinite(percent)) return null;
+  return {
+    percent, averageEquity, netIncome: profit.value, currency: profit.currency,
+    start: profit.start, end: profit.end, sourceUrl: profit.sourceUrl
+  };
+}

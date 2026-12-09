@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { annualRevenue, annualProfit, annualIncomeStatement, annualBalanceSheet, annualCashFlow, findSecIssuers } from '../sec-financials.js';
+import { annualRevenue, annualProfit, annualIncomeStatement, annualBalanceSheet, annualCashFlow, annualReturnOnEquity, findSecIssuers } from '../sec-financials.js';
 import handler from '../api/sec-research.js';
 
 const facts = {
@@ -79,6 +79,19 @@ test('cash flow preserves signed activity and excludes quarterly and unmatched f
     ['Operating cash flow', 150], ['Investing cash flow', -80], ['Financing cash flow', -25]
   ]);
   assert.equal(annualCashFlow(company).end, '2026-06-30');
+});
+
+test('return on equity uses same-filing attributable income and average parent equity', () => {
+  const period = facts.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD[0];
+  const { start, ...point } = period;
+  const company = { ...facts, facts: { 'us-gaap': {
+    NetIncomeLoss: { units: { USD: [{ ...period, val: -12 }] } },
+    StockholdersEquity: { units: { USD: [{ ...point, end: '2025-06-30', val: 100 }, { ...point, val: 140 }] } }
+  } } };
+  assert.equal(annualReturnOnEquity(company).percent, -10);
+  assert.equal(annualReturnOnEquity(company).averageEquity, 120);
+  company.facts['us-gaap'].StockholdersEquity.units.USD[0].val = -50;
+  assert.equal(annualReturnOnEquity(company), null);
 });
 
 test('searches the SEC issuer catalogue by name without requiring an exchange or CIK', () => {

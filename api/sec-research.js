@@ -1,6 +1,7 @@
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
 import {
-  annualBalanceSheet, annualCashFlow, annualIncomeStatement, annualProfit, annualRevenue, findSecIssuers, normalizeCik
+  annualBalanceSheet, annualCashFlow, annualIncomeStatement, annualProfit, annualReturnOnEquity,
+  annualRevenue, findSecIssuers, normalizeCik
 } from '../sec-financials.js';
 
 const cache = new Map();
@@ -47,7 +48,8 @@ export default async function handler(req, res) {
     if (normalizeCik(company?.cik) !== id) throw new RequestError(502, 'SEC EDGAR returned a different issuer.');
     return res.status(200).json({
       cik: id, name: company.entityName, revenue: annualRevenue(company), profit: annualProfit(company),
-      incomeStatement: annualIncomeStatement(company), balanceSheet: annualBalanceSheet(company), cashFlow: annualCashFlow(company)
+      incomeStatement: annualIncomeStatement(company), balanceSheet: annualBalanceSheet(company), cashFlow: annualCashFlow(company),
+      returnOnEquity: annualReturnOnEquity(company)
     });
   } catch (error) {
     return res.status(error instanceof RequestError ? error.status : 502).json({
