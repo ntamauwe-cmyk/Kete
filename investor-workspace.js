@@ -6,6 +6,7 @@ import { summarizeRecordedTrades } from './portfolio-ledger.js';
 import { companyResearchSymbol, mountCompanyResearch, researchListingSymbol } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
 import { mountWatchlistWorkspace } from './watchlist-workspace.js';
+import { mountPriceAlertWorkspace } from './price-alert-workspace.js';
 import { mountChecklistWorkspace } from './checklist-workspace.js';
 import { confirmedSignupEmail, readSignupCallback } from './registration-confirmation.js';
 import { mountVerificationWorkspace } from './verification-workspace.js';
@@ -189,7 +190,7 @@ async function alpacaOrderRequest(input = {}) {
 
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', research: 'Company research', 'stock-chart': 'Price history', 'us-filings': 'U.S. issuer filings', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
+  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', alerts: 'Price targets', checklist: 'Product checklist', research: 'Company research', 'stock-chart': 'Price history', 'us-filings': 'U.S. issuer filings', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
@@ -635,6 +636,40 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       removeItem: id => changeAccountRow(`watchlist_items?instrument_id=eq.${encodeURIComponent(id)}&select=instrument_id`, 'DELETE')
     });
     window.scrollTo(0, 0);
+  } else if (view === 'alerts') {
+    if (!model.user) {
+      signInDestination = 'alerts';
+      await show('account', 'signin', 'Sign in to manage your private price targets.');
+      return;
+    }
+    const fields = 'id,symbol,exchange,currency,direction,target_price,active';
+    mountPriceAlertWorkspace(host, {
+      load: async () => {
+        const [targets, saved] = await Promise.all([
+          db(`investor_price_targets?select=${fields}&order=created_at.desc,id.asc`),
+          db('watchlist_items?select=instrument_id,instrument_name,instrument_symbol,instrument_exchange,instrument_currency&instrument_currency=not.is.null&order=instrument_name.asc')
+        ]);
+        const listings = saved.filter(item => /^[A-Z0-9][A-Z0-9._:-]{0,31}$/.test(item.instrument_symbol || '') && item.instrument_exchange);
+        return { targets, listings };
+      },
+      create: values => changeAccountRow(`investor_price_targets?select=${fields}`, 'POST', values),
+      toggle: (id, active) => changeAccountRow(`investor_price_targets?id=eq.${encodeURIComponent(id)}&select=id`, 'PATCH', { active }),
+      remove: id => changeAccountRow(`investor_price_targets?id=eq.${encodeURIComponent(id)}&select=id`, 'DELETE'),
+      readQuotes: async symbols => {
+        const requests = [];
+        for (let offset = 0; offset < symbols.length; offset += 50) {
+          requests.push((async () => {
+            const params = new URLSearchParams({ mode: 'quotes', symbols: symbols.slice(offset, offset + 50).join(',') });
+            const response = await marketRequest(params);
+            const payload = await response.json();
+            if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.error || 'Quotes could not be checked.');
+            return payload.data;
+          })());
+        }
+        return (await Promise.all(requests)).flat();
+      }
+    });
+    window.scrollTo(0, 0);
   } else if (view === 'providers') {
     mountProviderWorkspace(host, {
       isAdmin,
@@ -833,7 +868,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -866,6 +901,7 @@ async function handleClick(event) {
           body.instrument_name = String(instrument.name || '').slice(0, 160) || null;
           body.instrument_symbol = String(instrument.symbol || '').slice(0, 40) || null;
           body.instrument_exchange = String(instrument.exchange || instrument.exchangeMic || '').slice(0, 40) || null;
+          if (/^[A-Z]{3}$/.test(instrument.currency || '')) body.instrument_currency = instrument.currency;
         }
         await db('watchlist_items', { method: 'POST', body, prefer: 'resolution=ignore-duplicates' });
         model.watchlist.add(id);
@@ -1063,6 +1099,6 @@ if (supabaseUrl && supabaseKey && host) {
   } else {
     const [initial, query] = location.hash.slice(1).split('?');
     if (['research', 'stock-chart'].includes(initial)) selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
-    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
   }
 }

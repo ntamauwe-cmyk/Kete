@@ -6,7 +6,8 @@ export function mountWatchlistWorkspace(host, { load, createCollection, renameCo
   host.innerHTML = `<section class="investor-page watchlist-workspace">
     <header class="investor-heading"><div><h1>Watchlists</h1>
       <p>Group saved investments and keep a note or review date for each one.</p></div>
-      <button class="investor-quiet" data-view="portfolio">Back to portfolio</button></header>
+      <div class="investor-heading-actions"><button class="investor-quiet" data-view="alerts">Price targets</button>
+      <button class="investor-quiet" data-view="portfolio">Back to portfolio</button></div></header>
     <p data-watch-status role="status" aria-live="polite">Loading your watchlists…</p>
     <div data-watch-content></div>
   </section>`;

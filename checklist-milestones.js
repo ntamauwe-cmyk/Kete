@@ -71,7 +71,7 @@ export const checklistMilestones = {
     [100, 'Verified in Preview. Saved a research note and review date on a listed bond and confirmed both survived reload.']
   ],
   '1H': [
-    [0, 'Add opted-in price targets, approved quote evaluation, duplicate suppression, and delivery verification.'],
+    [50, 'Private price targets persist across sessions. Tests cover pause, deletion, account isolation and comparison against recent matching quotes. Complete scheduled evaluation, duplicate suppression and delivery retries.', 'Provide market-data permission that covers customer-facing threshold alerts.'],
     [0, 'Connect a dividend calendar and verify ex-date, payment date, and changes for eligible holdings.'],
     [0, 'Connect an approved earnings calendar and test time zones, rescheduled releases, and opt-outs.'],
     [0, 'Schedule alerts from verified maturity dates and exercise changes, holidays, and final redemption.'],
