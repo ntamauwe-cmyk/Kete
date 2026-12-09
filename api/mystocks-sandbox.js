@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { reconcileMyStocksValue } from '../mystocks-portfolio-value.js';
 
 const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
 const authRoot = 'https://hfopxognxnydxkbhiiuz.supabase.co';
@@ -110,7 +111,8 @@ function accountPath(account, externalId) {
   return '/users/' + id;
 }
 
-const finite = value => value !== null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
+const finite = value => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
+  Number.isFinite(Number(value)) ? Number(value) : null;
 const date = value => Number.isFinite(Date.parse(value)) ? value : null;
 const symbolKey = row => String(row.symbol ?? '').toUpperCase();
 
@@ -165,14 +167,16 @@ async function snapshot(call, base, account) {
     symbol: row.symbol, name: row.stockName, exchange: row.exchange, currency: row.currency,
     units: finite(row.units), localPrice: finite(row.localPrice), valueUsd: finite(row.currentValue),
     gainUsd: finite(row.unrealisedPnl), investedUsd: finite(row.investedCapital),
-    asOf: date(row.asOf ?? row.lastPriceUpdate), stale: Boolean(row.stale),
+    asOf: date(row.asOf ?? row.lastPriceUpdate), stale: row.stale === true,
     valued: row.valuationAvailable !== false
   }));
   const complete = history.hasMore !== true && !history.nextCursor &&
     (Number.isFinite(history.total) ? history.total <= orders.length : orders.length < maxOrders);
+  const cash = finite(balance.cashBalanceUsd);
   return {
     account: { status: account.status, kyc: account.kycStatus },
-    balances: { cash: finite(balance.cashBalanceUsd), buyingPower: finite(balance.buyingPowerUsd), unsettled: finite(balance.unsettledUsd) },
+    balances: { cash, buyingPower: finite(balance.buyingPowerUsd), unsettled: finite(balance.unsettledUsd) },
+    valuation: reconcileMyStocksValue(holdings, cash, portfolio.summary),
     orders, holdings, historyComplete: complete, reconciliation: reconcile(holdings, orders, complete),
     checkedAt: new Date().toISOString()
   };

@@ -37,6 +37,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### B. Portfolio dashboard
 
+**1.B.1 Total portfolio value — 75%.** MyStocks test accounts compare the provider-reported total with the sum of USD holding values and wallet cash. Missing values and discrepancies block a reconciled total. Stored or stale prices remain flagged. Customer account totals require live broker access and data rights. [MyStocks trading accounts](https://partners.mystocks.africa/partners/docs/trading-account)
+
 - [ ] Total portfolio value
 - [ ] Daily gain or loss
 - [ ] Overall gain or loss

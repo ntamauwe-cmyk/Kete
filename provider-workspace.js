@@ -41,14 +41,24 @@ function snapshotView(data) {
   });
   const proof = data.reconciliation;
   const differences = proof.lines.map(row => [row.symbol, row.reportedUnits, row.netFilledUnits, row.difference]);
+  const valuation = data.valuation;
+  const valuationMessage = valuation.state === 'matched'
+    ? 'Cash and holdings match the MyStocks account total.'
+    : valuation.state === 'difference'
+      ? 'The calculated account value differs from the MyStocks records. Refresh to compare again.'
+      : 'Some cash or holding values are missing. The account total is awaiting reconciliation.';
   return `<div class="provider-broker-grid">
     <section class="investor-panel provider-section">
       <h2>Test account</h2>
       <dl class="provider-balances">
+        <div><dt>Reconciled account value</dt><dd>${money(valuation.state === 'matched' ? valuation.calculatedTotal : null)}</dd></div>
         <div><dt>Virtual cash</dt><dd>${money(data.balances.cash)}</dd></div>
+        <div><dt>Holdings value</dt><dd>${money(valuation.holdingsValue)}</dd></div>
         <div><dt>Buying power</dt><dd>${money(data.balances.buyingPower)}</dd></div>
         <div><dt>Unsettled</dt><dd>${money(data.balances.unsettled)}</dd></div>
       </dl>
+      <p>${valuationMessage} ${valuation.pricedHoldings} of ${data.holdings.length} holdings valued.${valuation.staleHoldings ? ' Some valuations use stale prices.' : ''}</p>
+      ${valuation.state === 'difference' ? `<p>Calculated ${money(valuation.calculatedTotal)} · MyStocks reported ${money(valuation.reportedTotal)}</p>` : ''}
       <p>Account status · ${esc(data.account.status || 'Unknown')}</p>
       <div class="provider-actions">
         <button type="button" class="investor-primary" data-provider-action="credit">Credit $1,000 in virtual funds</button>
