@@ -1,4 +1,5 @@
 import { indexMarketQuotes, quoteForListing, quoteValues } from './market-quotes.js';
+import { watchlistCalendar } from './market-calendar.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -23,7 +24,7 @@ export function evaluatePriceTargets(targets, providerQuotes, now = Date.now()) 
   return results;
 }
 
-export function mountPriceAlertWorkspace(host, { load, create, toggle, remove, readQuotes }) {
+export function mountPriceAlertWorkspace(host, { load, create, toggle, remove, readQuotes, readCalendar }) {
   host.innerHTML = `<section class="investor-page">
     <header class="investor-heading"><div><h1>Price targets</h1>
       <p>Set a price for an investment in your watchlist. Check your targets against available MyStocks Africa quotes.</p></div>
@@ -37,12 +38,20 @@ export function mountPriceAlertWorkspace(host, { load, create, toggle, remove, r
         <div data-price-targets></div>
       </section>
     </div>
+    ${readCalendar ? `<section class="investor-panel">
+      <div class="investor-panel-head"><div><h2>Watchlist calendar</h2>
+        <p>MyStocks Africa announcements and contractual maturity dates for your saved investments.</p></div>
+        <button class="investor-quiet" type="button" data-calendar-check>Refresh calendar</button></div>
+      <div data-calendar-results aria-live="polite"></div>
+    </section>` : ''}
   </section>`;
   const page = host.firstElementChild;
   const status = page.querySelector('[data-price-alert-status]');
   const formHost = page.querySelector('[data-price-form]');
   const list = page.querySelector('[data-price-targets]');
   const checkButton = page.querySelector('[data-price-check]');
+  const calendarButton = page.querySelector('[data-calendar-check]');
+  const calendar = page.querySelector('[data-calendar-results]');
   let targets = [];
   let listings = [];
   let results = new Map();
@@ -78,6 +87,27 @@ export function mountPriceAlertWorkspace(host, { load, create, toggle, remove, r
       <button class="investor-primary" type="submit">Save price target</button>
     </form>` : '<p>Save a listing with a trading currency from Explore to set a target.</p><button class="investor-quiet" data-view="explore">Explore investments</button>';
     renderTargets();
+  }
+
+  async function refreshCalendar() {
+    if (calendarButton.disabled) return;
+    calendarButton.disabled = true;
+    calendar.textContent = 'Loading the calendar…';
+    try {
+      const [dividends, bonds] = await readCalendar(listings.length > 0);
+      const events = watchlistCalendar(dividends || [], bonds || [], listings);
+      calendar.innerHTML = `<h3>Declared dividends</h3>
+        ${events.upcomingDividends.length ? `<ul>${events.upcomingDividends.map(event => `<li>
+          <strong>${esc(event.symbol)}</strong>${event.amount === null ? '' : ' · ' + esc(shortMoney(event.amount, event.currency)) + ' per unit'}
+          ${event.exDate ? ' · Ex-date ' + esc(event.exDate) : ''}${event.paymentDate ? ' · Payment ' + esc(event.paymentDate) : ''}
+        </li>`).join('')}</ul>` : `<p>${dividends ? 'No upcoming declarations for these saved investments.' : 'Dividend declarations are unavailable.'}</p>`}
+        <h3>Bond maturities</h3>
+        ${events.upcomingMaturities.length ? `<ul>${events.upcomingMaturities.map(event => `<li>
+          <strong>${esc(event.name || event.symbol || event.id)}</strong> · Matures ${esc(event.maturity)}
+        </li>`).join('')}</ul>` : `<p>${bonds ? 'No upcoming maturities for these saved investments.' : 'Bond maturities are unavailable.'}</p>`}`;
+    } finally {
+      calendarButton.disabled = false;
+    }
   }
 
   async function run(button, action, success) {
@@ -117,6 +147,10 @@ export function mountPriceAlertWorkspace(host, { load, create, toggle, remove, r
   page.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
+    if (button === calendarButton) {
+      void refreshCalendar();
+      return;
+    }
     if (button === checkButton) {
       void run(button, async () => {
         results = new Map();
@@ -140,5 +174,8 @@ export function mountPriceAlertWorkspace(host, { load, create, toggle, remove, r
     }, removing ? 'Price target removed.' : target.active ? 'Price target paused.' : 'Price target resumed.');
   });
 
-  void run(null, refresh, '');
+  void run(null, async () => {
+    await refresh();
+    if (calendarButton) void refreshCalendar();
+  }, '');
 }

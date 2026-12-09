@@ -72,9 +72,9 @@ export const checklistMilestones = {
   ],
   '1H': [
     [50, 'Private price targets persist across sessions. Tests cover pause, deletion, account isolation and comparison against recent matching quotes. Complete scheduled evaluation, duplicate suppression and delivery retries.', 'Provide market-data permission that covers customer-facing threshold alerts.'],
-    [0, 'Connect a dividend calendar and verify ex-date, payment date, and changes for eligible holdings.'],
-    [0, 'Connect an approved earnings calendar and test time zones, rescheduled releases, and opt-outs.'],
-    [0, 'Schedule alerts from verified maturity dates and exercise changes, holidays, and final redemption.'],
+    [50, 'The private watchlist calendar reads MyStocks declarations and shows ex-dates and payment dates for matched listings. Verify date changes, investor entitlements and scheduled delivery.', 'Confirm that Kete may show and send customer-facing dividend notices.'],
+    [0, 'Integrate issuer-confirmed future release dates, then verify time zones and rescheduled releases. Filings cover releases once published.', 'Confirm an earnings calendar provider with licensed coverage for the launch markets.'],
+    [50, 'The private watchlist calendar matches saved bonds to their MyStocks contractual maturity dates. Verify amended maturities, settlement and scheduled reminders.', 'Confirm customer use rights for the fixed-income calendar.'],
     [0, 'License a news feed and test symbol matching, source attribution, duplicates, and alert preferences.']
   ],
   '1I': [

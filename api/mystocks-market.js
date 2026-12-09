@@ -1,5 +1,6 @@
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
 import { bondListings } from '../bond-prices.js';
+import { declaredDividends } from '../market-calendar.js';
 
 const API_ROOT = 'https://mystocks.africa/api/sandbox/v1/partner';
 const ASSET_CLASSES = new Set(['STOCK', 'ETF', 'BOND', 'FUND']);
@@ -45,6 +46,9 @@ export default async function handler(req, res) {
   const key = process.env.MYSTOCKS_SANDBOX_API_KEY;
   const privatePreview = req.query?.scope === 'admin-preview';
   const mode = String(req.query?.mode || 'assets');
+  if (mode === 'dividends' && !privatePreview) {
+    return send(res, 403, { error: 'The dividend calendar is available in Kete Preview.' });
+  }
   if (privatePreview && (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'kete-brand-assets')) {
     return send(res, 403, { error: 'The administrator market workspace is available in Kete Preview.' });
   }
@@ -72,6 +76,10 @@ export default async function handler(req, res) {
     if (cursor) params.set('cursor', cursor);
   } else if (mode === 'bonds') {
     resource = 'bonds';
+  } else if (mode === 'dividends') {
+    resource = 'dividends/calendar';
+    params.set('status', 'DECLARED');
+    params.set('all', 'true');
   } else if (mode === 'quotes') {
     const symbols = [...new Set(String(req.query?.symbols || '').split(',').map(value => value.trim()).filter(Boolean))];
     if (!symbols.length || symbols.length > 50 || symbols.some(symbol => !/^[A-Z0-9._:-]{1,32}$/i.test(symbol))) {
@@ -105,11 +113,14 @@ export default async function handler(req, res) {
       if (mode === 'bonds') {
         if (!Array.isArray(data.bonds)) throw new Error('MyStocks bonds were unreadable');
         data = { data: bondListings(data.bonds, String(req.query?.search || '').slice(0, 80)), hasMore: false };
+      } else if (mode === 'dividends') {
+        if (!Array.isArray(data.declarations)) throw new Error('MyStocks dividend calendar was unreadable');
+        data = { data: declaredDividends(data.declarations) };
       }
     }
     res.setHeader('X-Kete-Data-Provider', 'MyStocks Africa');
     return send(res, 200, { ...data, marketData: {
-      provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: mode === 'bonds' ? null : 15,
+      provider: 'MyStocks Africa', environment: 'sandbox', delayMinutes: ['bonds', 'dividends'].includes(mode) ? null : 15,
       attribution: 'Market data provided by MyStocks Africa', partial: data.partial === true
     } }, privatePreview || data.partial ? 'private, no-store' : 'public, s-maxage=60, stale-while-revalidate=60');
   } catch (error) {

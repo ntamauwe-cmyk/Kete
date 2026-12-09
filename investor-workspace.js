@@ -655,6 +655,16 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       create: values => changeAccountRow(`investor_price_targets?select=${fields}`, 'POST', values),
       toggle: (id, active) => changeAccountRow(`investor_price_targets?id=eq.${encodeURIComponent(id)}&select=id`, 'PATCH', { active }),
       remove: id => changeAccountRow(`investor_price_targets?id=eq.${encodeURIComponent(id)}&select=id`, 'DELETE'),
+      readCalendar: usePrivateMarket() ? async hasListings => {
+        if (!hasListings) return [[], []];
+        const sources = await Promise.allSettled(['dividends', 'bonds'].map(async mode => {
+          const response = await marketRequest(new URLSearchParams({ mode }));
+          const payload = await response.json();
+          if (!response.ok || !Array.isArray(payload.data)) throw new Error('Market calendar unavailable.');
+          return payload.data;
+        }));
+        return sources.map(result => result.status === 'fulfilled' ? result.value : null);
+      } : null,
       readQuotes: async symbols => {
         const requests = [];
         for (let offset = 0; offset < symbols.length; offset += 50) {
