@@ -1,7 +1,7 @@
 // Keep each group in the order of its checkboxes in KETE_FEATURE_CHECKLIST.md.
 export const checklistMilestones = {
   '1A': [
-    [75, 'Retry customer signup and verify receipt, the confirmation link and sign-in.', 'Update the mailbox credentials in Supabase Auth. Spacemail rejected SMTP authentication (535 5.7.8).'],
+    [75, 'Supabase accepted a signup using the configured mailbox, recorded the confirmation send, and is awaiting confirmation. Verify sign-in after the link is used.', 'Open the Kete confirmation email in Spacemail and confirm the test account.'],
     [25, 'Connect the approved provider and test review, rejection and retry before opening brokerage onboarding.', 'Approve Kete’s identity verification provider and authorize its test workspace.'],
     [0, 'Integrate consent, document and liveness checks. Verify matching, mismatch and manual review.', 'Enable identity document and liveness checks with the selected provider.'],
     [0, 'Verify BVN name and date-of-birth matches and mismatches using provider test identities.', 'Enable Nigeria BVN verification with the selected provider.'],
