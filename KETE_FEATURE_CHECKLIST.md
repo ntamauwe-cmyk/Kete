@@ -80,7 +80,11 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### D. Research centre
 
-**1.D.1 Business summary — 75%.** An administrator can open a MyStocks business summary directly from a stock in the market directory. The route uses the exchange-qualified symbol to open the chosen issuer. Customer access remains subject to the provider’s display rights and coverage. [MyStocks company intelligence](https://partners.mystocks.africa/partners/docs/company-intelligence)
+**1.D.1 Business summary — 75%.** An administrator can open a MyStocks business summary directly from a stock in the market directory. On 9 December 2026, Preview opened the exact Absa Group JSE and Access Holdings NGX listings from their stock rows. Customer access remains subject to the provider’s display rights and coverage. [MyStocks company intelligence](https://partners.mystocks.africa/partners/docs/company-intelligence)
+
+**1.D.2 Management — awaiting source coverage.** MyStocks returned no structured management records for the verified profiles. Officer and director records need issuer disclosures or an approved reference feed with effective dates and a named owner for updates.
+
+**1.D.3 Revenue — 50%.** The U.S. issuer research workspace matches names or tickers to SEC filers and selects reported annual revenue. Tests preserve the fiscal period, reporting currency, form, filing date and original EDGAR link. The live acceptance test requires an authorized public contact for SEC requests. African issuer coverage remains open. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
 
 - [ ] Business summary
 - [ ] Management

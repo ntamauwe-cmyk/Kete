@@ -13,6 +13,7 @@ import { canUsePasskeys, createPasskeyAuth, passkeySignInSession, withPasskeyAcc
 import { mountPasskeyWorkspace } from './passkey-workspace.js';
 import { indexMarketQuotes, quoteForListing, quoteValues } from './market-quotes.js';
 import { mountFxWorkspace } from './fx-workspace.js';
+import { mountSecResearch } from './sec-research-workspace.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -182,7 +183,7 @@ async function alpacaOrderRequest(input = {}) {
 
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', research: 'Company research', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
+  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', checklist: 'Product checklist', research: 'Company research', 'us-filings': 'U.S. issuer filings', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
@@ -573,13 +574,24 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
   } else if (view === 'exchange-rates') {
     mountFxWorkspace(host);
     window.scrollTo(0, 0);
-  } else if (view === 'research') {
+  } else if (view === 'research' || view === 'us-filings') {
     if (!isAdmin) {
       await show('providers');
       toast('Company research is available in the administrator workspace.');
       return;
     }
-    mountCompanyResearch(host, { request: companyResearchRequest, selectedSymbol: selectedCompany });
+    if (view === 'us-filings') {
+      mountSecResearch(host, { request: async parameters => {
+        const response = await fetch('/api/sec-research?' + new URLSearchParams(parameters), {
+          headers: await adminHeaders()
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || 'SEC issuer research could not be loaded.');
+        return payload;
+      } });
+    } else {
+      mountCompanyResearch(host, { request: companyResearchRequest, selectedSymbol: selectedCompany });
+    }
     window.scrollTo(0, 0);
   } else if (view === 'learn') {
     mountLearnWorkspace(host);
@@ -802,7 +814,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="checklist"], [data-view="research"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -1003,7 +1015,7 @@ if (supabaseUrl && supabaseKey && host) {
   window.addEventListener('storage', event => {
     if (event.key !== sessionKey || !isAdmin || session()?.user?.id === model.user?.id) return;
     clearPrivateMarket();
-    if (['overview', 'explore', 'compare', 'portfolio', 'providers', 'research', 'checklist', 'operations'].includes(model.view)) {
+    if (['overview', 'explore', 'compare', 'portfolio', 'providers', 'research', 'us-filings', 'checklist', 'operations'].includes(model.view)) {
       host.replaceChildren();
       show(model.view);
     }
@@ -1032,6 +1044,6 @@ if (supabaseUrl && supabaseKey && host) {
   } else {
     const [initial, query] = location.hash.slice(1).split('?');
     if (initial === 'research') selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
-    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'plan', 'learn', 'providers', 'research', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'plan', 'learn', 'providers', 'research', 'us-filings', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
   }
 }

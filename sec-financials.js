@@ -1,0 +1,63 @@
+const day = 86400000;
+const annualForms = new Set(['10-K', '10-K/A', '20-F', '20-F/A', '40-F', '40-F/A']);
+const revenueTags = [
+  ['us-gaap', 'RevenueFromContractWithCustomerExcludingAssessedTax'],
+  ['us-gaap', 'Revenues'],
+  ['us-gaap', 'SalesRevenueNet'],
+  ['ifrs-full', 'Revenue']
+];
+
+export function normalizeCik(value) {
+  const cik = String(value ?? '');
+  return /^\d{1,10}$/.test(cik) && Number(cik) > 0 ? cik.padStart(10, '0') : null;
+}
+
+export function findSecIssuers(directory, query) {
+  const term = query.trim().toUpperCase();
+  if (!term || !Array.isArray(directory?.fields) || !Array.isArray(directory?.data)) return [];
+  const [cikIndex, nameIndex, tickerIndex, exchangeIndex] = ['cik', 'name', 'ticker', 'exchange']
+    .map(field => directory.fields.indexOf(field));
+  if ([cikIndex, nameIndex, tickerIndex, exchangeIndex].includes(-1)) return [];
+  return directory.data.flatMap(row => {
+    const cik = normalizeCik(row[cikIndex]);
+    const name = row[nameIndex];
+    const ticker = row[tickerIndex];
+    const exchange = row[exchangeIndex];
+    if (!cik || typeof name !== 'string' || typeof ticker !== 'string' || typeof exchange !== 'string' || !exchange) return [];
+    const tickerCode = ticker.toUpperCase();
+    const issuerName = name.toUpperCase();
+    const rank = tickerCode === term ? 0 : tickerCode.startsWith(term) ? 1 : issuerName.startsWith(term) ? 2 : issuerName.includes(term) ? 3 : -1;
+    return rank >= 0 ? [{ rank, cik, name, ticker, exchange }] : [];
+  }).sort((first, second) => first.rank - second.rank || first.name.localeCompare(second.name))
+    .slice(0, 12).map(({ rank, ...row }) => row);
+}
+
+const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+
+export function annualRevenue(company) {
+  const cik = normalizeCik(company?.cik);
+  if (!cik || !company.facts) return null;
+  const reported = [];
+
+  for (const [priority, [taxonomy, tag]] of revenueTags.entries()) {
+    const units = company.facts[taxonomy]?.[tag]?.units ?? {};
+    for (const [currency, facts] of Object.entries(units)) {
+      if (!/^[A-Z]{3}$/.test(currency) || !Array.isArray(facts)) continue;
+      for (const fact of facts) {
+        if (!annualForms.has(fact?.form) || !Number.isFinite(fact.val) || !isoDate(fact.start) ||
+            !isoDate(fact.end) || !isoDate(fact.filed) || fact.filed < fact.end ||
+            !/^\d{10}-\d{2}-\d{6}$/.test(fact.accn ?? '')) continue;
+        const duration = (Date.parse(fact.end) - Date.parse(fact.start)) / day;
+        if (duration < 330 || duration > 400) continue;
+        reported.push({ ...fact, currency, taxonomy, tag, priority });
+      }
+    }
+  }
+  reported.sort((a, b) => b.end.localeCompare(a.end) || a.priority - b.priority || b.filed.localeCompare(a.filed));
+  const [latest] = reported;
+  if (!latest) return null;
+  const { val, currency, start, end, filed, form, accn, taxonomy, tag } = latest;
+  const sourceUrl = `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accn.replaceAll('-', '')}/${accn}-index.html`;
+  return { value: val, currency, start, end, filed, form, taxonomy, tag, sourceUrl };
+}

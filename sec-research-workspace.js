@@ -1,0 +1,79 @@
+export function mountSecResearch(host, { request }) {
+  host.innerHTML = `<section class="investor-page company-research">
+    <header class="investor-heading">
+      <div><h1>U.S. issuer filings</h1><p>Explore annual figures reported in SEC EDGAR filings.</p></div>
+      <button class="investor-quiet" type="button" data-view="research">Back to company research</button>
+    </header>
+    <form class="research-search planning-form">
+      <label>Company name or ticker<input name="query" type="search" maxlength="80" required placeholder="Search U.S. issuer filings"></label>
+      <button class="investor-primary" type="submit">Find issuers</button>
+    </form>
+    <p role="status" aria-live="polite"></p>
+    <div class="research-layout">
+      <section class="research-directory investor-panel" aria-label="SEC issuers"><h2>Issuers</h2><ul></ul></section>
+      <section class="research-profile investor-panel" aria-label="Annual revenue" hidden>
+        <h2></h2><h3>Annual reported revenue</h3>
+        <p data-revenue></p><p data-report-period></p>
+        <a target="_blank" rel="noopener noreferrer">View original SEC filing</a>
+      </section>
+    </div>
+  </section>`;
+  const page = host.querySelector('.company-research');
+  const form = page.querySelector('form');
+  const results = page.querySelector('.research-directory ul');
+  const status = page.querySelector('[role="status"]');
+  const detail = page.querySelector('.research-profile');
+  const link = detail.querySelector('a');
+  let version = 0;
+
+  async function loadIssuer(issuer) {
+    const id = ++version;
+    detail.hidden = true;
+    status.textContent = 'Loading annual filings…';
+    try {
+      const { name, revenue } = await request({ cik: issuer.cik });
+      if (id !== version || !page.isConnected) return;
+      detail.querySelector('h2').textContent = name || issuer.name;
+      detail.querySelector('[data-revenue]').textContent = revenue
+        ? new Intl.NumberFormat('en', { style: 'currency', currency: revenue.currency, currencyDisplay: 'code' }).format(revenue.value)
+        : 'No comparable annual revenue figure was available for this issuer.';
+      detail.querySelector('[data-report-period]').textContent = revenue
+        ? `Reporting period ${revenue.start} to ${revenue.end}. Filed ${revenue.filed} · ${revenue.form}.`
+        : '';
+      link.hidden = !revenue;
+      if (revenue) link.href = revenue.sourceUrl;
+      detail.hidden = false;
+      status.textContent = '';
+    } catch (error) {
+      if (id === version) status.textContent = error.message || 'The annual filing could not be loaded.';
+    }
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const id = ++version;
+    const submit = form.querySelector('button');
+    submit.disabled = true;
+    results.replaceChildren();
+    detail.hidden = true;
+    status.textContent = 'Searching SEC listings…';
+    try {
+      const { issuers } = await request({ q: form.elements.query.value.trim() });
+      if (id !== version || !page.isConnected) return;
+      for (const issuer of issuers) {
+        const row = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `${issuer.name} · ${issuer.ticker} · ${issuer.exchange}`;
+        button.addEventListener('click', () => loadIssuer(issuer));
+        row.append(button);
+        results.append(row);
+      }
+      status.textContent = issuers.length ? '' : 'No SEC issuers match this search.';
+    } catch (error) {
+      if (id === version) status.textContent = error.message || 'SEC issuer search could not be loaded.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}

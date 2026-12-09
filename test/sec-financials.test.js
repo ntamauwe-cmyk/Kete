@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { annualRevenue, findSecIssuers } from '../sec-financials.js';
+import handler from '../api/sec-research.js';
+
+const facts = {
+  cik: 789019, entityName: 'Microsoft Corp',
+  facts: { 'us-gaap': {
+    RevenueFromContractWithCustomerExcludingAssessedTax: { units: { USD: [
+      { start: '2025-07-01', end: '2026-06-30', filed: '2026-07-30', form: '10-K', val: 300, accn: '0000789019-26-000010' },
+      { start: '2026-07-01', end: '2026-09-30', filed: '2026-10-23', form: '10-Q', val: 90, accn: '0000789019-26-000023' },
+      { start: '2025-07-01', end: '2026-06-30', filed: '2026-08-20', form: '10-K/A', val: 310, accn: '0000789019-26-000013' }
+    ] } }
+  } }
+};
+
+test('selects annual filed revenue and keeps the accession, currency and period', () => {
+  const row = annualRevenue(facts);
+  assert.equal(row.value, 310);
+  assert.equal(row.currency, 'USD');
+  assert.equal(row.end, '2026-06-30');
+  assert.equal(row.form, '10-K/A');
+  assert.match(row.sourceUrl, /\/789019\/000078901926000013\/0000789019-26-000013-index\.html$/);
+});
+
+test('searches the SEC issuer catalogue by name without requiring an exchange or CIK', () => {
+  const directory = {
+    fields: ['cik', 'name', 'ticker', 'exchange'],
+    data: [[789019, 'MICROSOFT CORP', 'MSFT', 'Nasdaq'], [11, 'A SECOND ISSUER', 'SECOND', null]]
+  };
+  assert.deepEqual(findSecIssuers(directory, 'MSFT'), [
+    { cik: '0000789019', name: 'MICROSOFT CORP', ticker: 'MSFT', exchange: 'Nasdaq' }
+  ]);
+  assert.equal(findSecIssuers(directory, 'microsoft')[0].ticker, 'MSFT');
+  assert.deepEqual(findSecIssuers(directory, 'SECOND'), []);
+});
+
+test('the SEC connection waits for an approved contact and is private to Preview admins', async t => {
+  const env = { VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'kete-brand-assets' };
+  const previous = Object.fromEntries([...Object.keys(env), 'SEC_EDGAR_USER_AGENT'].map(key => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  delete process.env.SEC_EDGAR_USER_AGENT;
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  let callsToSec = 0;
+  const id = '12345678-1234-1234-1234-123456789012';
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const url = new URL(input);
+    if (url.pathname === '/auth/v1/user') return Response.json({ id, email_confirmed_at: '2026-12-01' });
+    if (url.pathname === '/rest/v1/kete_admins') return Response.json([{ user_id: id }]);
+    assert.equal(url.href, 'https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json');
+    assert.equal(options.headers['User-Agent'], 'Example Research contact@example.invalid');
+    callsToSec++;
+    return Response.json(facts);
+  });
+  async function request(authorization = 'Bearer test-session') {
+    const response = {
+      headers: {},
+      setHeader(key, value) { this.headers[key] = value; },
+      status(code) { this.statusCode = code; return this; },
+      json(body) { this.body = body; }
+    };
+    await handler({ method: 'GET', headers: { authorization }, query: { cik: '789019' } }, response);
+    return response;
+  }
+  assert.equal((await request('')).statusCode, 401);
+  assert.equal((await request()).statusCode, 503);
+  assert.equal(callsToSec, 0);
+  process.env.SEC_EDGAR_USER_AGENT = 'Example Research contact@example.invalid';
+  const result = await request();
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.headers['Cache-Control'], 'private, no-store');
+  assert.equal(result.body.revenue.value, 310);
+  assert.equal(callsToSec, 1);
+});
