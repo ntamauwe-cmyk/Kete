@@ -80,6 +80,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### D. Research centre
 
+**1.D.1 Business summary — 75%.** An administrator can open a MyStocks business summary directly from a stock in the market directory. The route uses the exchange-qualified symbol to open the chosen issuer. Customer access remains subject to the provider’s display rights and coverage. [MyStocks company intelligence](https://partners.mystocks.africa/partners/docs/company-intelligence)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue

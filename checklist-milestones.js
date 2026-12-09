@@ -30,7 +30,7 @@ export const checklistMilestones = {
     [0, 'Verify FTSE 100 values, session movement and close handling against the licensed FTSE Russell feed.', 'Confirm FTSE 100 customer display rights.']
   ],
   '1D': [
-    [75, 'MyStocks company search and the Safaricom business summary passed in Preview. Confirm customer display and verify coverage across launch exchanges.'],
+    [75, 'Preview stock listings open the exact MyStocks issuer profile and its source-labelled business summary. Confirm customer display rights and issuer coverage across launch exchanges.'],
     [0, 'Verify management names, roles and effective dates against filings or licensed issuer data.', 'Approve source coverage for management records and company financials.'],
     [0, 'Reconcile reported revenue, fiscal period, scale, and currency against a filing or approved source.'],
     [0, 'Reconcile net income and fiscal period against a filing. Test losses and restated results.'],

@@ -3,7 +3,7 @@ import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
 import { summarizeRecordedTrades } from './portfolio-ledger.js';
-import { mountCompanyResearch } from './company-research.js';
+import { companyResearchSymbol, mountCompanyResearch, researchListingSymbol } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
 import { mountWatchlistWorkspace } from './watchlist-workspace.js';
 import { mountChecklistWorkspace } from './checklist-workspace.js';
@@ -31,6 +31,7 @@ let navigationVersion = 0;
 let marketVersion = 0;
 let isAdmin = false;
 let signInDestination = 'portfolio';
+let selectedCompany = null;
 let sessionRefresh;
 const model = { view: 'overview', user: null, profile: null, transactions: [], watchlist: new Set(), compare: new Set(), assets: [], quotes: new Map(), portfolioQuotes: [], portfolioQuoteError: '', marketQuery: '', marketClass: '', marketCursor: '', marketHasMore: false, marketError: '', marketLoading: false, searchTimer: null };
 const session = () => { try { return JSON.parse(localStorage.getItem(sessionKey) || 'null'); } catch { return null; } };
@@ -224,7 +225,8 @@ function marketScreen() {
     const detail = bond
       ? [bond.couponRate === null ? '' : `${bond.couponRate.toFixed(2)}% coupon`, bond.maturity].filter(Boolean).join(' · ')
       : signedPercent(pct);
-    return `<tr><td><strong>${esc(symbol)}</strong><small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${priceText}</td><td>${detail || '—'}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
+    const research = usePrivateMarket() ? researchListingSymbol(asset) : null;
+    return `<tr><td>${research ? `<button class="investor-text-button market-research-link" type="button" data-view="research" data-company-listing="${esc(research)}" aria-label="Research ${esc(asset.name || symbol)}">${esc(symbol)}</button>` : `<strong>${esc(symbol)}</strong>`}<small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${priceText}</td><td>${detail || '—'}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
   }).join('');
   const status = model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading approved market data…</strong></div>' : model.marketError ? `<div class="market-state market-unavailable"><span>◎</span><strong>MyStocks Africa market data</strong><p>${esc(model.marketError)}</p><button class="investor-quiet" data-workspace="refresh-market">Refresh data</button></div>` : !model.assets.length ? '<div class="market-state"><strong>No investments match this search.</strong><p>Adjust your search or select another asset class.</p></div>' : '';
   return `<section class="investor-page market-page"><header class="market-intro"><div><span class="investor-kicker">AFRICAN MARKETS · GLOBAL ACCESS</span><h1>Markets, in one place.</h1><p>Explore listed stocks, ETFs and fixed-income products. Compare verified market data, then continue through an investment provider.</p></div><div class="market-header-actions"><button class="investor-quiet" type="button" data-view="exchange-rates">Exchange rates</button>${isAdmin ? '<button class="investor-quiet" data-view="providers">US prices · Alpaca</button>' : ''}<button class="investor-primary investor-small" data-action="account">${model.user ? 'My account' : 'Join Kete'} <span>↗</span></button></div></header><div class="market-facts"><div><span>ASSET COVERAGE</span><strong>Stocks · ETFs · Bonds · Funds</strong></div><div><span>MARKET DATA</span><strong>MyStocks Africa · ${bondView ? 'Catalogue prices' : usePrivateMarket() ? 'Private test feed · 15 min' : 'Delayed feed · 15 min'}</strong></div><div><span>TRADE EXECUTION</span><strong>Completed with licensed provider</strong></div></div><div class="market-tools"><div class="market-class-list"><button class="market-class ${!model.marketClass ? 'active' : ''}" data-workspace="market-class" data-class="">All investments</button><button class="market-class ${model.marketClass === 'STOCK' ? 'active' : ''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass === 'ETF' ? 'active' : ''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass === 'BOND' ? 'active' : ''}" data-workspace="market-class" data-class="BOND">Bonds</button><button class="market-class ${model.marketClass === 'FUND' ? 'active' : ''}" data-workspace="market-class" data-class="FUND">Funds</button></div><label class="market-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Search name, symbol or exchange"></label></div><section class="investor-panel market-table-panel"><div class="investor-panel-head"><div><span class="investor-kicker">${esc(assetLabel.toUpperCase())} · MARKET DIRECTORY</span><h2>Investment catalogue</h2></div><button class="investor-text-button" data-workspace="refresh-market">Refresh ↻</button></div>${status}${model.assets.length ? `<div class="investor-table-wrap"><table class="investor-table market-table"><thead><tr><th>Instrument</th><th>Class</th><th>Exchange</th><th>Currency</th><th>${bondView ? 'Price per unit' : 'Price'}</th><th>${bondView ? 'Coupon · Maturity' : 'Session %'}</th><th>Availability</th><th>Watchlist</th></tr></thead><tbody>${rows}</tbody></table></div><div class="market-table-footer"><span>${model.assets.length} verified listings · prices sourced from MyStocks Africa</span>${model.marketHasMore ? '<button class="investor-quiet" data-workspace="market-more">Load more</button>' : ''}</div>` : ''}</section><p class="investor-disclaimer">${bondView ? 'Bond prices are provider catalogue values. Your provider confirms accrued interest and the order price.' : 'Quote timestamps show when delayed prices were observed.'} Kete provides discovery and portfolio tools; your provider verifies eligibility, collects investment funds, holds assets and executes orders.</p></section>`;
@@ -516,7 +518,9 @@ function clearPrivateMarket() {
 async function show(view = 'overview', authMode = 'signin', message = '') {
   const version = ++navigationVersion;
   model.view = view;
-  history.replaceState(null, '', '#' + (view === 'account' ? authMode : view));
+  const route = view === 'account' ? authMode : view;
+  const query = view === 'research' && selectedCompany ? '?' + new URLSearchParams({ symbol: selectedCompany }) : '';
+  history.replaceState(null, '', '#' + route + query);
   setActiveNavigation(view);
   if (view === 'account') {
     host.innerHTML = accountScreen(message);
@@ -575,7 +579,7 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       toast('Company research is available in the administrator workspace.');
       return;
     }
-    mountCompanyResearch(host, { request: companyResearchRequest });
+    mountCompanyResearch(host, { request: companyResearchRequest, selectedSymbol: selectedCompany });
     window.scrollTo(0, 0);
   } else if (view === 'learn') {
     mountLearnWorkspace(host);
@@ -808,7 +812,13 @@ async function handleClick(event) {
     await show(model.user ? (isAdmin ? 'providers' : 'portfolio') : 'account', signupButton ? 'signup' : 'signin');
     return;
   }
-  if (nav) { event.preventDefault(); event.stopImmediatePropagation(); await show(nav.dataset.view || 'overview'); return; }
+  if (nav) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (nav.dataset.view === 'research') selectedCompany = companyResearchSymbol(nav.dataset.companyListing);
+    await show(nav.dataset.view || 'overview');
+    return;
+  }
   if (saved && (model.user || saved.classList.contains('market-save'))) {
     event.preventDefault(); event.stopImmediatePropagation();
     if (!model.user) {
@@ -1020,7 +1030,8 @@ if (supabaseUrl && supabaseKey && host) {
   } else if (location.hash === '#signup' || location.hash === '#signin') {
     show('account', location.hash.slice(1));
   } else {
-    const initial = location.hash.slice(1);
+    const [initial, query] = location.hash.slice(1).split('?');
+    if (initial === 'research') selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
     show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'plan', 'learn', 'providers', 'research', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
   }
 }

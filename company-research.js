@@ -2,6 +2,15 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
+export function companyResearchSymbol(value) {
+  const symbol = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return /^[A-Z0-9][A-Z0-9._-]{0,29}\.[A-Z0-9]{2,8}$/.test(symbol) ? symbol : null;
+}
+
+export function researchListingSymbol(asset) {
+  return asset.assetClass === 'STOCK' ? companyResearchSymbol(asset.symbol) : null;
+}
+
 const statementTitles = {
   income: 'Income statement',
   balance: 'Balance sheet',
@@ -49,11 +58,11 @@ function renderDetail({ source, attribution, company, metrics = [], financials =
   </section>`;
 }
 
-export function mountCompanyResearch(host, { request }) {
+export function mountCompanyResearch(host, { request, selectedSymbol }) {
   host.innerHTML = `<section class="investor-page company-research">
     <header class="investor-heading"><div><h1>Company research</h1>
       <p>Review issuer profiles and reported financial information in the MyStocks Africa research workspace.</p></div>
-      <button type="button" class="investor-quiet" data-view="providers">Back to providers</button></header>
+      <button type="button" class="investor-quiet" data-view="${selectedSymbol ? 'explore' : 'providers'}">Back to ${selectedSymbol ? 'market directory' : 'providers'}</button></header>
     <form class="research-search planning-form" data-research-search>
       <label>Company or ticker<input name="query" type="search" maxlength="80" placeholder="Search companies or ticker symbols"></label>
       <button class="investor-primary" type="submit">Find companies</button>
@@ -71,6 +80,12 @@ export function mountCompanyResearch(host, { request }) {
   let searchVersion = 0;
   let detailVersion = 0;
   let companies = [];
+
+  function renderCompanies() {
+    results.innerHTML = `<ul>${companies.map((item, index) => `<li><button type="button" data-research-index="${index}" aria-pressed="false">
+      <strong>${escape(item.name)}</strong><span>${escape([item.symbol, item.exchange].filter(Boolean).join(' · '))}</span>
+    </button></li>`).join('')}</ul>`;
+  }
 
   async function select(index) {
     const item = companies[index];
@@ -106,9 +121,7 @@ export function mountCompanyResearch(host, { request }) {
       } else if (hasMore) {
         status.textContent = searchComplete ? 'Refine your search to see fewer matches.' : 'Showing matches from the provider pages searched.';
       } else status.textContent = '';
-      results.innerHTML = `<ul>${companies.map((item, index) => `<li><button type="button" data-research-index="${index}" aria-pressed="false">
-        <strong>${escape(item.name)}</strong><span>${escape([item.symbol, item.exchange].filter(Boolean).join(' · '))}</span>
-      </button></li>`).join('')}</ul>`;
+      renderCompanies();
       if (companies.length) select(0);
     } catch (error) {
       if (page.isConnected && version === searchVersion) status.textContent = error.message || 'The company directory could not be loaded.';
@@ -120,5 +133,12 @@ export function mountCompanyResearch(host, { request }) {
     const button = event.target.closest('[data-research-index]');
     if (button) select(Number(button.dataset.researchIndex));
   });
-  search();
+  if (selectedSymbol) {
+    form.elements.query.value = selectedSymbol;
+    companies = [{ name: selectedSymbol, symbol: selectedSymbol }];
+    renderCompanies();
+    select(0);
+  } else {
+    search();
+  }
 }
