@@ -176,9 +176,20 @@ async function snapshot(call, base, account) {
   const complete = history.hasMore !== true && !history.nextCursor &&
     (Number.isFinite(history.total) ? history.total <= orders.length : orders.length < maxOrders);
   const cash = finite(balance.cashBalanceUsd);
+  const settlements = Array.isArray(balance.settlements) ? balance.settlements.flatMap(entry => {
+    const amount = finite(entry?.amountUsd);
+    const settlesOn = date(entry?.settlesOn);
+    return amount === null || !settlesOn ? [] : [{
+      amount, settlesOn, symbol: entry.symbol, exchange: entry.exchange
+    }];
+  }) : null;
   return {
     account: { status: account.status, kyc: account.kycStatus },
-    balances: { cash, buyingPower: finite(balance.buyingPowerUsd), unsettled: finite(balance.unsettledUsd) },
+    balances: {
+      cash, buyingPower: finite(balance.buyingPowerUsd), unsettled: finite(balance.unsettledUsd),
+      withdrawable: finite(balance.withdrawableUsd), pendingBuyEscrow: finite(balance.pendingBuyEscrowUsd),
+      settlements
+    },
     valuation: reconcileMyStocksValue(holdings, cash, portfolio.summary),
     performance: {
       available: Boolean(performance),

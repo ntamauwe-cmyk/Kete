@@ -44,6 +44,9 @@ function snapshotView(data) {
   const valuation = data.valuation;
   const performance = data.performance?.daily;
   const overall = data.performance?.overall;
+  const settlements = data.balances.settlements?.map(row => [
+    row.symbol || '—', row.exchange || '—', money(row.amount), row.settlesOn.slice(0, 10)
+  ]);
   const valuationMessage = valuation.state === 'matched'
     ? 'Cash and holdings match the MyStocks account total.'
     : valuation.state === 'difference'
@@ -57,7 +60,9 @@ function snapshotView(data) {
         <div><dt>Virtual cash</dt><dd>${money(data.balances.cash)}</dd></div>
         <div><dt>Holdings value</dt><dd>${money(valuation.holdingsValue)}</dd></div>
         <div><dt>Buying power</dt><dd>${money(data.balances.buyingPower)}</dd></div>
-        <div><dt>Unsettled</dt><dd>${money(data.balances.unsettled)}</dd></div>
+        <div><dt>Unsettled proceeds</dt><dd>${money(data.balances.unsettled)}</dd></div>
+        <div><dt>Available to withdraw</dt><dd>${money(data.balances.withdrawable)}</dd></div>
+        <div><dt>Locked in open buy orders</dt><dd>${money(data.balances.pendingBuyEscrow)}</dd></div>
       </dl>
       <p>${valuationMessage} ${valuation.pricedHoldings} of ${data.holdings.length} holdings valued.${valuation.staleHoldings ? ' Some valuations use stale prices.' : ''}</p>
       ${valuation.state === 'difference' ? `<p>Calculated ${money(valuation.calculatedTotal)} · MyStocks reported ${money(valuation.reportedTotal)}</p>` : ''}
@@ -81,6 +86,12 @@ function snapshotView(data) {
       <div data-provider-quote></div>
     </section>
   </div>
+  <section class="investor-panel provider-section">
+    <h2>Cash settlements</h2>
+    ${settlements
+      ? table(['Symbol', 'Exchange', 'Proceeds', 'Settlement date'], settlements, 'No scheduled settlements reported.')
+      : '<p>Settlement dates are unavailable from MyStocks.</p>'}
+  </section>
   <section class="investor-panel provider-section">
     <h2>Daily gain or loss</h2>
     ${performance ? `

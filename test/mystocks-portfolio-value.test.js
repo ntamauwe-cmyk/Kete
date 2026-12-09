@@ -81,7 +81,11 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
         return Response.json({ accounts: [{ externalId, subAccountId: 'usr_test' }] });
       case broker + '/users/usr_test/buying-power':
         assert.equal(request.method, 'GET');
-        return Response.json({ cashBalanceUsd: 100, buyingPowerUsd: 80, unsettledUsd: 20 });
+        return Response.json({
+          cashBalanceUsd: 100, buyingPowerUsd: 80, unsettledUsd: 20,
+          withdrawableUsd: 80, pendingBuyEscrowUsd: 20,
+          settlements: [{ symbol: 'TEST', exchange: 'NSE', amountUsd: 20, settlesOn: '2026-12-10', orderId: 'test-order' }]
+        });
       case broker + '/users/usr_test/portfolio':
         return Response.json({ summary, holdings: [{ symbol: 'TEST', currentValue: 50, units: 2 }] });
       case broker + '/users/usr_test/orders':
@@ -113,6 +117,9 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
   assert.equal(response.body.valuation.calculatedTotal, 150);
   assert.equal(response.body.valuation.state, 'matched');
   assert.equal(response.body.balances.buyingPower, 80);
+  assert.equal(response.body.balances.withdrawable, 80);
+  assert.equal(response.body.balances.pendingBuyEscrow, 20);
+  assert.deepEqual(response.body.balances.settlements, [{ symbol: 'TEST', exchange: 'NSE', amount: 20, settlesOn: '2026-12-10' }]);
   assert.equal(response.body.performance.daily.pnl, 20);
   assert.equal(response.body.performance.daily.cashFlow, 50);
   assert.equal(response.body.performance.overall.returnPercent, 20);

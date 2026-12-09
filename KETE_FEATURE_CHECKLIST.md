@@ -45,6 +45,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.B.4 Asset allocation — 75%.** The MyStocks test account groups reconciled USD holdings by asset type and shows cash in the same denominator. Unclassified holdings are identified separately. Compare holdings and classifications against licensed broker records before launch.
 
+**1.B.5 Cash balance — 75%.** MyStocks Preview displays virtual wallet cash, buying power, cash available to withdraw, unsettled sell proceeds, funds locked in open buy orders and settlement dates. The broker supplies each field. Verify settled cash and pending withdrawals against live customer account statements after production approval. [MyStocks buying power](https://partners.mystocks.africa/partners/docs/trading-account)
+
 - [ ] Total portfolio value
 - [ ] Daily gain or loss
 - [ ] Overall gain or loss
