@@ -25,6 +25,10 @@ export function mountSecResearch(host, { request }) {
           <p data-report-amount></p><p data-report-period></p>
           <a target="_blank" rel="noopener noreferrer">View inputs in SEC filing</a>
         </section>
+        <section data-debt-to-equity><h3>Debt-to-equity ratio</h3>
+          <p data-report-amount></p><p data-report-period></p>
+          <a target="_blank" rel="noopener noreferrer">View debt and equity in SEC filing</a>
+        </section>
         <section data-annual-income-statement><h3>Annual income statement</h3>
           <p data-statement-period></p>
           <div class="investor-table-wrap" data-statement-lines hidden>
@@ -97,7 +101,9 @@ export function mountSecResearch(host, { request }) {
     detail.hidden = true;
     status.textContent = 'Loading annual filings…';
     try {
-      const { name, revenue, profit, incomeStatement, balanceSheet, cashFlow, returnOnEquity } = await request({ cik: issuer.cik });
+      const {
+        name, revenue, profit, incomeStatement, balanceSheet, cashFlow, returnOnEquity, debtToEquity
+      } = await request({ cik: issuer.cik });
       if (id !== version || !page.isConnected) return;
       detail.querySelector('h2').textContent = name || issuer.name;
       showFigure('[data-annual-revenue]', revenue, 'Annual revenue is unavailable for this issuer.');
@@ -111,6 +117,15 @@ export function mountSecResearch(host, { request }) {
       const roeLink = roe.querySelector('a');
       roeLink.hidden = !returnOnEquity;
       if (returnOnEquity) roeLink.href = returnOnEquity.sourceUrl;
+      const leverage = detail.querySelector('[data-debt-to-equity]');
+      leverage.querySelector('[data-report-amount]').textContent = debtToEquity
+        ? debtToEquity.multiple.toFixed(2) + '×' : 'Comparable debt and positive equity are unavailable.';
+      leverage.querySelector('[data-report-period]').textContent = debtToEquity
+        ? `Reported current and non-current debt of ${money(debtToEquity.debt, debtToEquity.currency)} divided by equity of ${money(debtToEquity.equity, debtToEquity.currency)} as of ${debtToEquity.end}.`
+        : '';
+      const leverageLink = leverage.querySelector('a');
+      leverageLink.hidden = !debtToEquity;
+      if (debtToEquity) leverageLink.href = debtToEquity.sourceUrl;
       showStatement('[data-annual-income-statement]', incomeStatement, 'Comparable SEC income statement lines are unavailable.');
       showStatement('[data-annual-balance-sheet]', balanceSheet, 'Comparable SEC balance sheet lines are unavailable.');
       showStatement('[data-annual-cash-flow]', cashFlow, 'Comparable SEC cash flow lines are unavailable.');

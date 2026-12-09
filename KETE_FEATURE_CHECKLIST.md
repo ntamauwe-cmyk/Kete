@@ -102,6 +102,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.D.12 Dividend yield — 50%.** The preview research view can divide verified paid cash distributions over 365 days by a same-currency quote. Special cash payments are included where the provider reports them. Tests reject missing dates, mixed currencies and unverified payment history. Live customer data coverage is still required. [MyStocks dividend history](https://partners.mystocks.africa/partners/docs/endpoints/getDividendHistory)
 
+**1.D.13 Debt-to-equity — 50%.** The SEC workspace divides reported current plus non-current debt by positive equity for the same annual filing and date. Tests withhold results for missing debt or zero equity and prevent substituting total liabilities for debt. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+
 - [ ] Business summary
 - [ ] Management
 - [ ] Revenue

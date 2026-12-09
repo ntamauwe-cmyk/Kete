@@ -1,6 +1,6 @@
 import { requireAdmin, RequestError } from './mystocks-sandbox.js';
 import {
-  annualBalanceSheet, annualCashFlow, annualIncomeStatement, annualProfit, annualReturnOnEquity,
+  annualBalanceSheet, annualCashFlow, annualDebtToEquity, annualIncomeStatement, annualProfit, annualReturnOnEquity,
   annualRevenue, findSecIssuers, normalizeCik
 } from '../sec-financials.js';
 
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       cik: id, name: company.entityName, revenue: annualRevenue(company), profit: annualProfit(company),
       incomeStatement: annualIncomeStatement(company), balanceSheet: annualBalanceSheet(company), cashFlow: annualCashFlow(company),
-      returnOnEquity: annualReturnOnEquity(company)
+      returnOnEquity: annualReturnOnEquity(company), debtToEquity: annualDebtToEquity(company)
     });
   } catch (error) {
     return res.status(error instanceof RequestError ? error.status : 502).json({

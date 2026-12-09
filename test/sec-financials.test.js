@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { annualRevenue, annualProfit, annualIncomeStatement, annualBalanceSheet, annualCashFlow, annualReturnOnEquity, findSecIssuers } from '../sec-financials.js';
+import {
+  annualRevenue, annualProfit, annualIncomeStatement, annualBalanceSheet, annualCashFlow,
+  annualReturnOnEquity, annualDebtToEquity, findSecIssuers
+} from '../sec-financials.js';
 import handler from '../api/sec-research.js';
 
 const facts = {
@@ -92,6 +95,25 @@ test('return on equity uses same-filing attributable income and average parent e
   assert.equal(annualReturnOnEquity(company).averageEquity, 120);
   company.facts['us-gaap'].StockholdersEquity.units.USD[0].val = -50;
   assert.equal(annualReturnOnEquity(company), null);
+});
+
+test('debt-to-equity uses current and non-current debt in place of total liabilities', () => {
+  const point = { end: '2026-06-30', filed: '2026-07-30', form: '10-K', accn: '0000789019-26-000010' };
+  const us = {
+    Assets: { units: { USD: [{ ...point, val: 1000 }] } },
+    DebtCurrent: { units: { USD: [{ ...point, val: 30 }] } },
+    LongTermDebtNoncurrent: { units: { USD: [{ ...point, val: 70 }] } },
+    Liabilities: { units: { USD: [{ ...point, val: 400 }] } },
+    StockholdersEquity: { units: { USD: [{ ...point, val: 600 }] } }
+  };
+  const company = { ...facts, facts: { 'us-gaap': us } };
+  assert.equal(annualDebtToEquity(company).debt, 100);
+  assert.equal(annualDebtToEquity(company).multiple, 100 / 600);
+  us.StockholdersEquity.units.USD[0].val = 0;
+  assert.equal(annualDebtToEquity(company), null);
+  us.StockholdersEquity.units.USD[0].val = 600;
+  delete us.DebtCurrent;
+  assert.equal(annualDebtToEquity(company), null);
 });
 
 test('searches the SEC issuer catalogue by name without requiring an exchange or CIK', () => {

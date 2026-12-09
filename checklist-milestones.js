@@ -42,7 +42,7 @@ export const checklistMilestones = {
     [0, 'Calculate P/B from a verified market capitalization and reported book equity. Preserve their separate dates and withhold results for non-positive equity.', 'Confirm a licensed market capitalization source.'],
     [50, 'Kete calculates return on equity from filed net income and average opening and closing parent shareholders’ equity. Compare live issuer figures after SEC activation.', 'Authorize the contact for SEC requests and confirm African issuer coverage.'],
     [50, 'The test feed calculates trailing paid cash yield from verified same-currency amounts and a dated quote. It identifies the inclusion of any special cash payments and withholds incomplete cases.', 'Confirm the licensed dividend history and quote feed for customer display.'],
-    [0, 'Verify the debt and equity definitions, reporting period, and treatment of negative equity.']
+    [50, 'The SEC workspace calculates same-filing debt-to-equity from reported current debt, non-current debt and positive equity. Compare the results against live filings.', 'Authorize the SEC contact and confirm the African financial statements source.']
   ],
   '1E': [
     [75, 'Alpaca IEX passed in Preview. Verify intraday coverage and market hours on each approved customer feed.', 'Confirm chart display and historical-data rights for customer use.'],

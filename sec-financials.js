@@ -180,3 +180,21 @@ export function annualReturnOnEquity(company) {
     start: profit.start, end: profit.end, sourceUrl: profit.sourceUrl
   };
 }
+
+const debtTags = {
+  'us-gaap': ['DebtCurrent', 'LongTermDebtNoncurrent'],
+  'ifrs-full': ['CurrentBorrowings', 'NoncurrentBorrowings']
+};
+
+export function annualDebtToEquity(company) {
+  const assets = annualFigure(company, assetsTags, undefined, true);
+  if (!assets) return null;
+  const { taxonomy, currency, end, sourceUrl } = assets;
+  const equity = annualFigure(company, equityTags.filter(([name]) => name === taxonomy), assets, true)?.value;
+  const [current, noncurrent] = debtTags[taxonomy].map(tag => annualFigure(company, [[taxonomy, tag]], assets, true)?.value);
+  if (!(equity > 0 && current >= 0 && noncurrent >= 0)) return null;
+  const debt = current + noncurrent;
+  const multiple = debt / equity;
+  if (!Number.isFinite(multiple)) return null;
+  return { multiple, debt, equity, currency, end, sourceUrl };
+}
