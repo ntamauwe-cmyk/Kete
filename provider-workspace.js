@@ -42,7 +42,8 @@ function snapshotView(data) {
   const proof = data.reconciliation;
   const differences = proof.lines.map(row => [row.symbol, row.reportedUnits, row.netFilledUnits, row.difference]);
   const valuation = data.valuation;
-  const performance = data.dailyPerformance?.latest;
+  const performance = data.performance?.daily;
+  const overall = data.performance?.overall;
   const valuationMessage = valuation.state === 'matched'
     ? 'Cash and holdings match the MyStocks account total.'
     : valuation.state === 'difference'
@@ -89,9 +90,20 @@ function snapshotView(data) {
         <div><dt>Net deposits and withdrawals</dt><dd>${money(performance.cashFlow)}</dd></div>
       </dl>
       <p>MyStocks valuation window ${esc(time(performance.start))} → ${esc(time(performance.end))}. Deposits and withdrawals are excluded from investment results.</p>
-    ` : `<p>${data.dailyPerformance?.available
+    ` : `<p>${data.performance?.available
       ? 'The latest gain or loss needs two consistent daily valuations from MyStocks.'
       : 'MyStocks daily performance is unavailable. Refresh to check again.'}</p>`}
+  </section>
+  <section class="investor-panel provider-section">
+    <h2>Overall gain or loss</h2>
+    ${overall ? `
+      <dl class="provider-balances">
+        <div><dt>Investment gain or loss</dt><dd>${money(overall.pnl)}</dd></div>
+        <div><dt>Time-weighted return</dt><dd>${overall.returnPercent === null ? '—' : overall.returnPercent.toFixed(2) + '%'}</dd></div>
+        <div><dt>Net deposits and withdrawals</dt><dd>${money(overall.cashFlow)}</dd></div>
+      </dl>
+      <p>Available MyStocks history ${esc(time(overall.start))} → ${esc(time(overall.end))}.</p>
+    ` : '<p>Overall gain or loss appears once MyStocks has comparable opening and closing values.</p>'}
   </section>
   <section class="investor-panel provider-section"><h2>Test orders</h2>
     ${table(['Symbol', 'Order', 'Side', 'Units', 'Filled', 'Execution', 'Settlement', 'Fee', 'Total', 'Submitted'], orders, 'Test orders appear here.')}

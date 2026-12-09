@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { reconcileMyStocksValue } from '../mystocks-portfolio-value.js';
-import { latestMyStocksDailyResult } from '../mystocks-daily-performance.js';
+import { latestMyStocksDailyResult, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
 
 const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
 const authRoot = 'https://hfopxognxnydxkbhiiuz.supabase.co';
@@ -159,7 +159,7 @@ async function snapshot(call, base, account) {
     call(base + '/buying-power'),
     call(base + '/portfolio'),
     call(base + '/orders?limit=' + maxOrders),
-    call(base + '/portfolio/performance?period=1M', { timeoutMs: 3000 }).catch(() => null)
+    call(base + '/portfolio/performance?period=ALL', { timeoutMs: 3000 }).catch(() => null)
   ]);
   if (!Array.isArray(portfolio.holdings) || !Array.isArray(history.orders)) {
     throw new RequestError(502, 'MyStocks returned incomplete portfolio records.');
@@ -179,7 +179,11 @@ async function snapshot(call, base, account) {
     account: { status: account.status, kyc: account.kycStatus },
     balances: { cash, buyingPower: finite(balance.buyingPowerUsd), unsettled: finite(balance.unsettledUsd) },
     valuation: reconcileMyStocksValue(holdings, cash, portfolio.summary),
-    dailyPerformance: { available: Boolean(performance), latest: latestMyStocksDailyResult(performance) },
+    performance: {
+      available: Boolean(performance),
+      daily: latestMyStocksDailyResult(performance),
+      overall: overallMyStocksResult(performance)
+    },
     orders, holdings, historyComplete: complete, reconciliation: reconcile(holdings, orders, complete),
     checkedAt: new Date().toISOString()
   };

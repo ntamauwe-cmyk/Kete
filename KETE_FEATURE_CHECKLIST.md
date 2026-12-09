@@ -41,6 +41,8 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 **1.B.2 Daily gain or loss — 75%.** MyStocks daily snapshots verify changes in equity after net deposits and withdrawals. The test workspace shows the valuation dates and withholds a result when snapshots are missing or disagree. The remaining acceptance test is to reconcile a full trading day with approved customer account data, fills and corporate actions. [MyStocks portfolio performance](https://partners.mystocks.africa/partners/docs/portfolio-performance)
 
+**1.B.3 Overall gain or loss — 75%.** MyStocks test accounts use all available history and validate the reported overall result against opening equity, closing equity and net cash flows. The coverage dates appear with the result. Compare the customer account result with broker statements covering dividends, unrealized gains and currency conversion before production. [MyStocks portfolio performance](https://partners.mystocks.africa/partners/docs/portfolio-performance)
+
 - [ ] Total portfolio value
 - [ ] Daily gain or loss
 - [ ] Overall gain or loss

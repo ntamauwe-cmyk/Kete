@@ -73,9 +73,10 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
       case broker + '/users/usr_test/orders':
         return Response.json({ orders: [] });
       case broker + '/users/usr_test/portfolio/performance':
-        assert.equal(url.searchParams.get('period'), '1M');
+        assert.equal(url.searchParams.get('period'), 'ALL');
         return Response.json({
-          baseCurrency: 'USD', timeframe: '1D', cashFlowAdjusted: true, calculation: 'DAILY_MODIFIED_DIETZ_LINKED_TWR',
+          baseCurrency: 'USD', timeframe: '1D', period: 'ALL', cashFlowAdjusted: true, calculation: 'DAILY_MODIFIED_DIETZ_LINKED_TWR',
+          summary: { startEquity: 80, endEquity: 150, netCashFlow: 50, totalPnl: 20, totalReturn: 0.2 },
           points: [
             { timestamp: '2026-12-07T22:00:00Z', equity: 80 },
             { timestamp: '2026-12-08T22:00:00Z', equity: 150, netCashFlow: 50, dailyPnl: 20, dailyReturn: null }
@@ -98,6 +99,7 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
   assert.equal(response.body.valuation.calculatedTotal, 150);
   assert.equal(response.body.valuation.state, 'matched');
   assert.equal(response.body.balances.buyingPower, 80);
-  assert.equal(response.body.dailyPerformance.latest.pnl, 20);
-  assert.equal(response.body.dailyPerformance.latest.cashFlow, 50);
+  assert.equal(response.body.performance.daily.pnl, 20);
+  assert.equal(response.body.performance.daily.cashFlow, 50);
+  assert.equal(response.body.performance.overall.returnPercent, 20);
 });

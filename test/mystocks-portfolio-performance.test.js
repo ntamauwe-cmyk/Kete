@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { latestMyStocksDailyResult } from '../mystocks-daily-performance.js';
+import { latestMyStocksDailyResult, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
 
 const source = {
   baseCurrency: 'USD',
@@ -33,4 +33,17 @@ test('withholds unadjusted results, conflicting inputs and a single baseline', (
   assert.equal(latestMyStocksDailyResult({ ...source, points: [source.points[0]] }), null);
   assert.equal(latestMyStocksDailyResult({ ...source, points: [source.points[0], { ...source.points[1], dailyPnl: 150 }] }), null);
   assert.equal(latestMyStocksDailyResult({ ...source, points: [source.points[0], { ...source.points[1], equity: null }] }), null);
+});
+
+test('reports the complete broker history and excludes cumulative net deposits', () => {
+  const data = { ...source, period: 'ALL', summary: {
+    startEquity: 1000, endEquity: 1150, netCashFlow: 100, totalPnl: 50, totalReturn: 0.05
+  } };
+  assert.deepEqual(overallMyStocksResult(data), {
+    start: source.points[0].timestamp, end: source.points[1].timestamp,
+    pnl: 50, returnPercent: 5, cashFlow: 100
+  });
+  assert.equal(overallMyStocksResult({ ...data, period: '1M' }), null);
+  assert.equal(overallMyStocksResult({ ...data, summary: { ...data.summary, totalPnl: 150 } }), null);
+  assert.equal(overallMyStocksResult({ ...data, summary: { ...data.summary, endEquity: 1100 } }), null);
 });
