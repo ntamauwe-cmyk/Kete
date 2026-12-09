@@ -167,6 +167,7 @@ async function snapshot(call, base, account) {
   const orders = history.orders.map(orderView);
   const holdings = portfolio.holdings.map(row => ({
     symbol: row.symbol, name: row.stockName, exchange: row.exchange, currency: row.currency,
+    assetType: row.assetType,
     units: finite(row.units), localPrice: finite(row.localPrice), valueUsd: finite(row.currentValue),
     gainUsd: finite(row.unrealisedPnl), investedUsd: finite(row.investedCapital),
     asOf: date(row.asOf ?? row.lastPriceUpdate), stale: row.stale === true,

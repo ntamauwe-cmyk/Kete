@@ -18,6 +18,20 @@ test('reconciles a wallet with no holdings and accepts a real zero balance', () 
   const result = reconcileMyStocksValue([], 0, { walletBalance: 0, portfolioValue: 0, totalValue: 0 });
   assert.equal(result.state, 'matched');
   assert.equal(result.calculatedTotal, 0);
+  assert.deepEqual(result.allocation, []);
+});
+
+test('allocates the reconciled account value across cash and known or unclassified holdings', () => {
+  const result = reconcileMyStocksValue([
+    holding(20, { assetType: 'STOCK' }), holding(10, { assetType: 'ETF' }),
+    holding(5, { assetType: 'BOND' }), holding(5, { assetType: 'DEBENTURE' }), holding(10)
+  ], 100, summary);
+  assert.equal(result.allocation[0].asset, 'Cash');
+  assert.deepEqual(result.allocation.map(row => [row.asset, row.valueUsd]), [
+    ['Cash', 100], ['Stocks', 20], ['ETFs', 10], ['Unclassified holdings', 10], ['Bonds', 5], ['Debentures', 5]
+  ]);
+  assert.ok(Math.abs(result.allocation.reduce((sum, row) => sum + row.percent, 0) - 100) < 0.00001);
+  assert.deepEqual(reconcileMyStocksValue([holding(51)], 100, summary).allocation, []);
 });
 
 test('holds back a complete total when the source lacks valuations or cash', () => {

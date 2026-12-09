@@ -111,6 +111,16 @@ function snapshotView(data) {
   <section class="investor-panel provider-section"><h2>Test holdings</h2>
     ${table(['Symbol', 'Units', 'Local price', 'Value (USD)', 'Unrealized gain/loss', 'Price timestamp'], holdings, 'Test positions appear here.')}
   </section>
+  <section class="investor-panel provider-section">
+    <h2>Asset allocation</h2>
+    ${valuation.allocation.length ? `<p>Share of the reconciled USD account value, including virtual cash.</p>
+      ${valuation.allocation.map(({ asset, valueUsd, percent }) => `
+        <div class="portfolio-allocation-row">
+          <strong>${esc(asset)} · ${money(valueUsd)}</strong>
+          <progress value="${percent}" max="100" aria-label="${esc(asset)}"></progress>
+          <span>${percent.toFixed(1)}%</span>
+        </div>`).join('')}` : '<p>Allocation appears when cash and holdings form a positive, reconciled account value.</p>'}
+  </section>
   <section class="investor-panel provider-section"><h2>Portfolio reconciliation</h2>
     <p><strong>${esc(proof.state)}</strong> · MyStocks holdings compared with net executed units.</p>
     ${table(['Symbol', 'Reported units', 'Net filled units', 'Difference'], differences, 'Run a simulated buy or sell to generate order records.')}
