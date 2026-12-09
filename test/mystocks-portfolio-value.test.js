@@ -72,6 +72,15 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
         return Response.json({ summary, holdings: [{ symbol: 'TEST', currentValue: 50, units: 2 }] });
       case broker + '/users/usr_test/orders':
         return Response.json({ orders: [] });
+      case broker + '/users/usr_test/portfolio/performance':
+        assert.equal(url.searchParams.get('period'), '1M');
+        return Response.json({
+          baseCurrency: 'USD', timeframe: '1D', cashFlowAdjusted: true, calculation: 'DAILY_MODIFIED_DIETZ_LINKED_TWR',
+          points: [
+            { timestamp: '2026-12-07T22:00:00Z', equity: 80 },
+            { timestamp: '2026-12-08T22:00:00Z', equity: 150, netCashFlow: 50, dailyPnl: 20, dailyReturn: null }
+          ]
+        });
       default: throw new Error('Unexpected URL');
     }
   });
@@ -89,4 +98,6 @@ test('the protected snapshot returns the reconciled value for its own test sub-a
   assert.equal(response.body.valuation.calculatedTotal, 150);
   assert.equal(response.body.valuation.state, 'matched');
   assert.equal(response.body.balances.buyingPower, 80);
+  assert.equal(response.body.dailyPerformance.latest.pnl, 20);
+  assert.equal(response.body.dailyPerformance.latest.cashFlow, 50);
 });

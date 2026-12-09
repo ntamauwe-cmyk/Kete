@@ -42,6 +42,7 @@ function snapshotView(data) {
   const proof = data.reconciliation;
   const differences = proof.lines.map(row => [row.symbol, row.reportedUnits, row.netFilledUnits, row.difference]);
   const valuation = data.valuation;
+  const performance = data.dailyPerformance?.latest;
   const valuationMessage = valuation.state === 'matched'
     ? 'Cash and holdings match the MyStocks account total.'
     : valuation.state === 'difference'
@@ -79,6 +80,19 @@ function snapshotView(data) {
       <div data-provider-quote></div>
     </section>
   </div>
+  <section class="investor-panel provider-section">
+    <h2>Daily gain or loss</h2>
+    ${performance ? `
+      <dl class="provider-balances">
+        <div><dt>Investment gain or loss</dt><dd>${money(performance.pnl)}</dd></div>
+        <div><dt>Cash-flow-adjusted return</dt><dd>${performance.returnPercent === null ? '—' : performance.returnPercent.toFixed(2) + '%'}</dd></div>
+        <div><dt>Net deposits and withdrawals</dt><dd>${money(performance.cashFlow)}</dd></div>
+      </dl>
+      <p>MyStocks valuation window ${esc(time(performance.start))} → ${esc(time(performance.end))}. Deposits and withdrawals are excluded from investment results.</p>
+    ` : `<p>${data.dailyPerformance?.available
+      ? 'The latest gain or loss needs two consistent daily valuations from MyStocks.'
+      : 'MyStocks daily performance is unavailable. Refresh to check again.'}</p>`}
+  </section>
   <section class="investor-panel provider-section"><h2>Test orders</h2>
     ${table(['Symbol', 'Order', 'Side', 'Units', 'Filled', 'Execution', 'Settlement', 'Fee', 'Total', 'Submitted'], orders, 'Test orders appear here.')}
   </section>

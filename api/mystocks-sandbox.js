@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { reconcileMyStocksValue } from '../mystocks-portfolio-value.js';
+import { latestMyStocksDailyResult } from '../mystocks-daily-performance.js';
 
 const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
 const authRoot = 'https://hfopxognxnydxkbhiiuz.supabase.co';
@@ -62,7 +63,7 @@ export async function requireAdmin(req) {
 }
 
 function providerClient(key) {
-  return async (path, { method = 'GET', body, idempotencyKey } = {}) => {
+  return async (path, { method = 'GET', body, idempotencyKey, timeoutMs = 8500 } = {}) => {
     let response;
     try {
       response = await fetch(providerRoot + path, {
@@ -75,7 +76,7 @@ function providerClient(key) {
         },
         body: body ? JSON.stringify(body) : undefined,
         redirect: 'error',
-        signal: AbortSignal.timeout(8500)
+        signal: AbortSignal.timeout(timeoutMs)
       });
     } catch {
       const message = method === 'GET' ? 'MyStocks did not respond. Try refreshing.' :
@@ -154,10 +155,11 @@ function reconcile(holdings, orders, historyComplete) {
 }
 
 async function snapshot(call, base, account) {
-  const [balance, portfolio, history] = await Promise.all([
+  const [balance, portfolio, history, performance] = await Promise.all([
     call(base + '/buying-power'),
     call(base + '/portfolio'),
-    call(base + '/orders?limit=' + maxOrders)
+    call(base + '/orders?limit=' + maxOrders),
+    call(base + '/portfolio/performance?period=1M', { timeoutMs: 3000 }).catch(() => null)
   ]);
   if (!Array.isArray(portfolio.holdings) || !Array.isArray(history.orders)) {
     throw new RequestError(502, 'MyStocks returned incomplete portfolio records.');
@@ -177,6 +179,7 @@ async function snapshot(call, base, account) {
     account: { status: account.status, kyc: account.kycStatus },
     balances: { cash, buyingPower: finite(balance.buyingPowerUsd), unsettled: finite(balance.unsettledUsd) },
     valuation: reconcileMyStocksValue(holdings, cash, portfolio.summary),
+    dailyPerformance: { available: Boolean(performance), latest: latestMyStocksDailyResult(performance) },
     orders, holdings, historyComplete: complete, reconciliation: reconcile(holdings, orders, complete),
     checkedAt: new Date().toISOString()
   };

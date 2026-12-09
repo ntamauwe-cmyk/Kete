@@ -12,7 +12,7 @@ export const checklistMilestones = {
   ],
   '1B': [
     [75, 'MyStocks sandbox compares the holdings value and wallet with the broker’s reported total. Verify live customer values against broker records and the approved quote feed.', 'Confirm customer access for the licensed brokerage and market data feeds.'],
-    [50, 'Compare session movements with prior closes and reconcile cash flows, fills, time zones, and corporate actions.', 'Confirm the approved customer feed includes prior closes and corporate actions.'],
+    [75, 'MyStocks test accounts reconcile dated investment gain or loss after external cash flows. Verify a completed trading day with licensed customer data, fills and corporate actions.', 'Confirm the approved customer feed includes prior closes and corporate actions.'],
     [75, 'Fee-adjusted realized gains passed in Preview. Reconcile unrealized gains, dividends, and currency conversion with the licensed provider.'],
     [75, 'Recorded-cost allocation passed in Preview. Compare market-value allocation with the approved brokerage holdings and quotes.'],
     [50, 'Reconcile provider buying power, settled cash, and pending withdrawals for each customer account.', 'Authorize customer account and cash-balance access with the licensed brokerage.'],

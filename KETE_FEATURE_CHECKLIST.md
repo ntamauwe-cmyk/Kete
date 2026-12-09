@@ -37,7 +37,9 @@ Source: the user's investment-app checklist supplied on 8 December 2026. Work th
 
 ### B. Portfolio dashboard
 
-**1.B.1 Total portfolio value — 75%.** MyStocks test accounts compare the provider-reported total with the sum of USD holding values and wallet cash. Missing values and discrepancies block a reconciled total. Stored or stale prices remain flagged. Customer account totals require live broker access and data rights. [MyStocks trading accounts](https://partners.mystocks.africa/partners/docs/trading-account)
+**1.B.1 Total portfolio value — 75%.** MyStocks test accounts compare the provider-reported total with the sum of USD holding values and wallet cash. Missing values and discrepancies block a reconciled total. On 9 December 2026, Preview matched the funded USD 1,000 virtual test account. Customer account totals require live broker access and data rights. [MyStocks trading accounts](https://partners.mystocks.africa/partners/docs/trading-account)
+
+**1.B.2 Daily gain or loss — 75%.** MyStocks daily snapshots verify changes in equity after net deposits and withdrawals. The test workspace shows the valuation dates and withholds a result when snapshots are missing or disagree. The remaining acceptance test is to reconcile a full trading day with approved customer account data, fills and corporate actions. [MyStocks portfolio performance](https://partners.mystocks.africa/partners/docs/portfolio-performance)
 
 - [ ] Total portfolio value
 - [ ] Daily gain or loss
