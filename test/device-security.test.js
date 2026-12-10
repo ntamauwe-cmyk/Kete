@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createDeviceSecret, deviceChallengeKey, deviceLabel, deviceSecret, deviceSecretKey, readDeviceCallback,
-  replaceDeviceSecret, requireTrustedDevice, saveDeviceChallenge, takeDeviceChallenge, tokenClaims
+  replaceDeviceSecret, reportBlockedOrder, requireTrustedDevice, saveDeviceChallenge, takeDeviceChallenge, tokenClaims
 } from '../device-security.js';
 import handler from '../api/mystocks-sandbox.js';
 
@@ -82,11 +82,16 @@ test('MyStocks virtual funding, account creation and order submission require a 
   t.after(() => { for (const [key, value] of Object.entries(old)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
   const owner = '12345678-1234-1234-1234-123456789012';
   const providerCalls = [];
-  t.mock.method(globalThis, 'fetch', async input => {
+  const reports = [];
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
     const url = new URL(input);
     if (url.pathname === '/auth/v1/user') return Response.json({ id: owner, email_confirmed_at: '2026-12-01' });
     if (url.pathname === '/rest/v1/kete_admins') return Response.json([{ user_id: owner }]);
     if (url.pathname === '/rest/v1/rpc/kete_session_device_status') return Response.json({ status: 'unverified' });
+    if (url.pathname === '/rest/v1/rpc/kete_record_security_event') {
+      reports.push(JSON.parse(options.body));
+      return new Response(null, { status: 204 });
+    }
     providerCalls.push(url.pathname);
     if (url.pathname.endsWith('/users')) return Response.json({ accounts: [{ subAccountId: 'acct', externalId: 'kete-sandbox-' + owner, status: 'ACTIVE' }] });
     return Response.json({ quoteId: 'q', symbol: 'ABG.ZA', quoteExpiresAt: new Date(Date.now() + 60000).toISOString(), sufficientFunds: true, units: 1, totalCost: 20 });
@@ -101,6 +106,26 @@ test('MyStocks virtual funding, account creation and order submission require a 
     assert.deepEqual([result.code, result.body.code], [403, 'DEVICE_VERIFICATION_REQUIRED']);
   }
   assert.deepEqual(providerCalls, []);
+  assert.deepEqual(reports.map(r => [r.event_type, r.detail.route]), [
+    ['order_blocked_unverified_device', 'mystocks_create'], ['order_blocked_unverified_device', 'mystocks_credit'], ['order_blocked_unverified_device', 'mystocks_submit']
+  ]);
   const quote = await call({ action: 'quote', symbol: 'ABG.ZA', side: 'BUY', units: 1 });
   assert.equal(quote.code, 200);
+});
+
+test('a held account is refused with a review message, and blocked-order reports never change the refusal', async () => {
+  const options = (status, reportFails = false) => {
+    const calls = [];
+    return { calls, authRoot: 'https://example.test', publishableKey: 'pk', fetchImpl: async (url, init) => {
+      calls.push(url.split('/rpc/')[1]);
+      if (url.endsWith('kete_record_security_event')) { if (reportFails) throw new Error('offline'); return new Response(null, { status: 204 }); }
+      return Response.json(status);
+    } };
+  };
+  const held = options({ status: 'held', device_status: 'verified' });
+  await assert.rejects(requireTrustedDevice('Bearer t', held), error => error.code === 'ACCOUNT_REVIEW_HOLD' && error.status === 403 && /paused/.test(error.message));
+  await reportBlockedOrder('Bearer t', 'alpaca_paper', options({}, true));
+  const sent = options({});
+  await reportBlockedOrder('Bearer t', 'alpaca_paper', sent);
+  assert.deepEqual(sent.calls, ['kete_record_security_event']);
 });

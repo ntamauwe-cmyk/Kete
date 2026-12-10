@@ -67,7 +67,7 @@ export function mountDeviceSecurity(page, api) {
     </section>
     <section class="investor-panel" aria-labelledby="securityActivityTitle">
       <div class="investor-panel-head"><div><span class="investor-kicker">ACTIVITY LOG</span><h2 id="securityActivityTitle">Recent account activity</h2></div><span class="investor-record-count" data-activity-count></span></div>
-      <p class="investor-panel-copy">Security events are append-only and chained so that later changes can be detected. Entries marked “reported by your browser” were recorded by the Kete app rather than confirmed by Kete’s servers.</p>
+      <p class="investor-panel-copy">Security events are append-only and chained so that later changes can be detected. Entries marked “Reported by the Kete app” were sent by the app with your sign-in rather than recorded directly by Kete’s database.</p>
       <div class="investor-table-wrap"><table class="investor-table security-table"><thead><tr><th>When</th><th>Activity</th><th>Device</th><th>Recorded by</th></tr></thead><tbody data-activity><tr><td colspan="4">Loading activity…</td></tr></tbody></table></div>
     </section>`;
   heading.after(section);
@@ -86,13 +86,17 @@ export function mountDeviceSecurity(page, api) {
   let devices = [];
   let currentDeviceId = null;
 
-  function showDevice(status) {
-    const verified = status === 'verified';
-    pill.textContent = verified ? 'Verified' : 'Not verified';
-    pill.classList.toggle('verified', verified);
-    copy.textContent = verified
-      ? 'This browser is a verified device. Orders and funding actions are allowed from it.'
-      : 'This browser has not been verified. You can view your account, but order and funding actions require a one-time link sent to your email and opened in this browser.';
+  function showDevice(result) {
+    const held = result.status === 'held';
+    const verified = (held ? result.device_status : result.status) === 'verified';
+    pill.textContent = held ? 'Orders paused' : verified ? 'Verified' : 'Not verified';
+    pill.classList.toggle('verified', verified && !held);
+    pill.classList.toggle('held', held);
+    copy.textContent = held
+      ? 'Kete paused orders and funding on your account while it reviews unusual security activity. You can still view your account and records. Contact Kete support to complete the review.'
+      : verified
+        ? 'This browser is a verified device. Orders and funding actions are allowed from it.'
+        : 'This browser has not been verified. You can view your account, but order and funding actions require a one-time link sent to your email and opened in this browser.';
     verify.hidden = verified;
   }
 
@@ -100,7 +104,7 @@ export function mountDeviceSecurity(page, api) {
     const [status, sessions, deviceRows, events] = await Promise.all([
       api.deviceStatus(), api.listSessions(), api.listDevices(), api.listEvents()
     ]);
-    showDevice(status.status);
+    showDevice(status);
     currentDeviceId = status.device_id || null;
     devices = deviceRows;
     const names = new Map(deviceRows.map(device => [device.id, device.label]));
@@ -119,7 +123,7 @@ export function mountDeviceSecurity(page, api) {
     activityCount.textContent = `${events.length} RECENT`;
     activityBody.innerHTML = events.length ? events.map(event => `<tr>
       <td>${esc(when(event.occurred_at))}</td><td><strong>${esc(describeSecurityEvent(event))}</strong></td>
-      <td>${esc(names.get(event.device_id) || '—')}</td><td>${event.source === 'client' ? 'Reported by your browser' : 'Kete servers'}</td>
+      <td>${esc(names.get(event.device_id) || '—')}</td><td>${event.source === 'client' ? 'Reported by the Kete app' : 'Kete database'}</td>
     </tr>`).join('') : '<tr><td colspan="4">No account activity has been recorded yet.</td></tr>';
   }
 
@@ -205,7 +209,7 @@ export function mountSecurityAudit(page, { verifyChain, recentEvents, escape: es
       status.classList.toggle('negative', broken.length > 0);
       body.innerHTML = events.length ? events.map(event => `<tr><td>${esc(new Date(event.occurred_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</td>
         <td><small>${esc(String(event.user_id).slice(0, 8))}…</small></td><td><strong>${esc(describeSecurityEvent(event))}</strong></td>
-        <td>${event.source === 'client' ? 'Browser report' : 'Kete servers'}</td></tr>`).join('') : '<tr><td colspan="4">No security activity has been recorded.</td></tr>';
+        <td>${event.source === 'client' ? 'Kete app report' : 'Kete database'}</td></tr>`).join('') : '<tr><td colspan="4">No security activity has been recorded.</td></tr>';
     } catch (error) {
       status.textContent = error.message || 'The activity log could not be verified.';
     } finally {
@@ -213,5 +217,77 @@ export function mountSecurityAudit(page, { verifyChain, recentEvents, escape: es
     }
   }
   button.addEventListener('click', load);
+  void load();
+}
+
+const fraudRules = {
+  verification_abuse: ['Repeated refused device verifications', 'Three or more refused verifications within an hour.'],
+  new_device_burst: ['Burst of new devices', 'Three or more new devices within 24 hours.'],
+  network_spread: ['Sign-ins from several networks', 'Sign-ins from three or more network prefixes within an hour.'],
+  blocked_order_attempts: ['Repeated orders from an unverified device', 'Three or more orders refused on unverified devices within an hour.'],
+  sensitive_change_unverified: ['Sensitive change from an unverified device', 'Password, passkey or authenticator removal, or signing out other sessions, without a verified device or fresh email proof.']
+};
+export const fraudRuleLabel = rule => fraudRules[rule]?.[0] || rule;
+
+// Administrator queue: review, escalate, dismiss or resolve fraud cases. High-severity and escalated cases hold orders.
+export function mountFraudQueue(page, { listCases, review, currentUserId, escape: esc }) {
+  const panel = document.createElement('section');
+  panel.className = 'investor-panel provider-section security-audit';
+  panel.setAttribute('aria-labelledby', 'fraudQueueTitle');
+  panel.innerHTML = `<div class="investor-panel-head"><div><span class="investor-kicker">FRAUD MONITORING</span><h2 id="fraudQueueTitle">Case review</h2></div>
+    <button class="investor-quiet" type="button" data-fraud-refresh>Refresh</button></div>
+    <p class="investor-panel-copy">Rules run on every security event. High-severity and escalated cases pause the investor’s orders and funding until another administrator dismisses or resolves them with a note. You cannot review a case on your own account.</p>
+    <p class="verification-status" role="status" aria-live="polite" data-fraud-status></p>
+    <div data-fraud-cases>Loading cases…</div>`;
+  page.append(panel);
+  const status = panel.querySelector('[data-fraud-status]');
+  const list = panel.querySelector('[data-fraud-cases]');
+  const refreshButton = panel.querySelector('[data-fraud-refresh]');
+  const when = value => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+
+  async function load(message = '') {
+    refreshButton.disabled = true;
+    try {
+      const cases = await listCases();
+      const active = cases.filter(item => ['open', 'reviewing', 'escalated'].includes(item.status));
+      status.textContent = message || `${active.length} active case${active.length === 1 ? '' : 's'} · ${cases.length - active.length} closed shown.`;
+      list.innerHTML = cases.length ? `<div class="investor-table-wrap"><table class="investor-table security-table"><thead><tr><th>Case</th><th>Investor</th><th>Severity</th><th>Status</th><th>Signals</th><th>Opened</th><th>Last signal</th><th>Decision</th></tr></thead><tbody>${cases.map(item => {
+        const closed = ['dismissed', 'resolved'].includes(item.status);
+        const own = item.user_id === currentUserId;
+        const holding = !closed && (item.severity === 'high' || item.status === 'escalated');
+        return `<tr><td><strong>${esc(fraudRuleLabel(item.rule))}</strong><small>${esc(fraudRules[item.rule]?.[1] || '')}</small>${item.review_note ? `<small>Note: ${esc(item.review_note)}</small>` : ''}</td>
+          <td><small>${esc(String(item.user_id).slice(0, 8))}…</small></td>
+          <td><span class="security-pill ${item.severity === 'high' ? '' : 'medium'}">${esc(item.severity)}</span></td>
+          <td>${esc(item.status)}${holding ? '<small>Orders paused</small>' : ''}</td><td>${esc(item.signals)}</td>
+          <td>${esc(when(item.opened_at))}</td><td>${esc(when(item.last_signal_at))}</td>
+          <td>${closed ? `<small>Closed ${item.reviewed_at ? esc(when(item.reviewed_at)) : ''}</small>` : own ? '<small>Another administrator must review this case.</small>' : `<form class="fraud-decision" data-case="${esc(item.id)}">
+            <label class="sr-only" for="decision-${esc(item.id)}">Decision</label><select id="decision-${esc(item.id)}" name="decision">
+              ${item.status === 'open' ? '<option value="reviewing">Start review</option>' : ''}<option value="escalated">Escalate and pause orders</option><option value="dismissed">Dismiss</option><option value="resolved">Resolve</option></select>
+            <label class="sr-only" for="note-${esc(item.id)}">Note</label><input id="note-${esc(item.id)}" name="note" maxlength="500" placeholder="Note (required to close or escalate)">
+            <button class="investor-quiet" type="submit">Record</button></form>`}</td></tr>`;
+      }).join('')}</tbody></table></div>` : '<p class="investor-panel-copy">No fraud cases have been opened.</p>';
+    } catch (error) {
+      status.textContent = error.message || 'Fraud cases could not be loaded.';
+    } finally {
+      refreshButton.disabled = false;
+    }
+  }
+
+  list.addEventListener('submit', async event => {
+    const form = event.target.closest('.fraud-decision');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'Recording the decision…';
+    try {
+      const result = await review(Number(form.dataset.case), form.elements.decision.value, form.elements.note.value.trim());
+      await load(`Decision recorded. Orders for this investor are ${result?.hold ? 'still paused' : 'not paused by open cases'}.`);
+    } catch (error) {
+      status.textContent = error.message || 'The decision could not be recorded.';
+      button.disabled = false;
+    }
+  });
+  refreshButton.addEventListener('click', () => load());
   void load();
 }

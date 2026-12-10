@@ -30,6 +30,7 @@ function server(t, overrides = {}) {
   const requests = [];
   const posts = [];
   const deletes = [];
+  const reports = [];
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
     const target = new URL(url);
     requests.push(target.href);
@@ -40,6 +41,10 @@ function server(t, overrides = {}) {
       assert.match(options.headers.Authorization, /^Bearer /);
       if (overrides.device === 'down') return Response.json({}, { status: 404 });
       return Response.json({ status: overrides.device ?? 'verified', device_id: 'device-one' });
+    }
+    if (target.pathname === '/rest/v1/rpc/kete_record_security_event') {
+      reports.push(JSON.parse(options.body));
+      return new Response(null, { status: 204 });
     }
     assert.equal(target.origin, 'https://paper-api.alpaca.markets');
     assert.equal(options.headers['APCA-API-KEY-ID'], 'test-key');
@@ -80,7 +85,7 @@ function server(t, overrides = {}) {
     await handler({ method, query, body, headers: { authorization: token } }, response);
     return { status: response.statusCode, body: response.body, headers };
   }
-  return { call, requests, posts, deletes };
+  return { call, requests, posts, deletes, reports };
 }
 
 test('cancel resolves a Kete reference and reports the order status returned by Alpaca', async t => {
@@ -226,14 +231,16 @@ test('reports rejected paper orders without exposing provider response details',
 });
 
 test('an unverified or unconfirmed device cannot submit or cancel a paper order and nothing reaches Alpaca', async t => {
-  for (const device of ['unverified', 'revoked', 'unregistered', 'session_ended', 'down']) {
-    const { call, posts, deletes, requests } = server(t, { device });
+  for (const device of ['unverified', 'revoked', 'unregistered', 'session_ended', 'held', 'down']) {
+    const { call, posts, deletes, requests, reports } = server(t, { device });
     const submit = await call({ method: 'POST', body: { action: 'submit', ...buy } });
     const cancel = await call({ method: 'POST', body: { action: 'cancel', reference } });
-    const expected = device === 'down' ? [503, 'DEVICE_CHECK_UNAVAILABLE'] : [403, 'DEVICE_VERIFICATION_REQUIRED'];
+    const expected = device === 'down' ? [503, 'DEVICE_CHECK_UNAVAILABLE']
+      : device === 'held' ? [403, 'ACCOUNT_REVIEW_HOLD'] : [403, 'DEVICE_VERIFICATION_REQUIRED'];
     assert.deepEqual([submit.status, submit.body.code], expected);
     assert.deepEqual([cancel.status, cancel.body.code], expected);
     assert.equal(posts.length + deletes.length, 0);
+    assert.equal(reports.length, ['unverified', 'unregistered'].includes(device) ? 2 : 0);
     assert.ok(requests.every(url => !url.startsWith('https://paper-api.alpaca.markets')));
     t.mock.restoreAll();
   }

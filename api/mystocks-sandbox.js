@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { reconcileMyStocksValue } from '../mystocks-portfolio-value.js';
 import { latestMyStocksDailyResult, myStocksPerformanceHistory, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
 import { requiresSecondFactor } from '../mfa-session.js';
-import { DeviceVerificationError, requireTrustedDevice } from '../device-security.js';
+import { DeviceVerificationError, reportBlockedOrder, requireTrustedDevice } from '../device-security.js';
 
 const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
 const authRoot = 'https://hfopxognxnydxkbhiiuz.supabase.co';
@@ -299,12 +299,14 @@ async function catalog(call, body) {
 }
 
 // Order submission and funding require a session from a device verified by email link.
-export async function requireVerifiedDevice(req, fetchImpl = fetch) {
+export async function requireVerifiedDevice(req, route, fetchImpl = fetch) {
+  const options = { authRoot, publishableKey, fetchImpl };
   try {
-    return await requireTrustedDevice(req.headers.authorization, { authRoot, publishableKey, fetchImpl });
+    return await requireTrustedDevice(req.headers.authorization, options);
   } catch (error) {
-    if (error instanceof DeviceVerificationError) throw new RequestError(error.status, error.message, error.code);
-    throw error;
+    if (!(error instanceof DeviceVerificationError)) throw error;
+    if (['unverified', 'unregistered'].includes(error.deviceStatus)) await reportBlockedOrder(req.headers.authorization, route, options);
+    throw new RequestError(error.status, error.message, error.code);
   }
 }
 
@@ -323,7 +325,7 @@ export default async function handler(req, res) {
     if (!['catalog', 'snapshot', 'create', 'credit', 'quote', 'submit', 'lookup'].includes(action)) {
       throw new RequestError(400, 'Unknown test workspace action.');
     }
-    if (['create', 'credit', 'submit'].includes(action)) await requireVerifiedDevice(req);
+    if (['create', 'credit', 'submit'].includes(action)) await requireVerifiedDevice(req, 'mystocks_' + action);
     const call = providerClient(key);
     if (action === 'catalog') return reply(res, 200, await catalog(call, body));
     const externalId = 'kete-sandbox-' + userId;

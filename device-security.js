@@ -11,6 +11,7 @@ export const deviceStatusMessages = {
   unregistered: 'Reload Kete on this device, then verify it from your email before placing orders.',
   revoked: 'This device was removed from your account. Sign in again and verify it to continue.',
   session_ended: 'This session has ended. Sign in again to continue.',
+  held: 'Orders and funding are paused while Kete reviews unusual activity on your account. Your investments and records are unaffected. Contact Kete support to complete the review.',
   signed_out: 'Sign in to continue.'
 };
 
@@ -89,10 +90,11 @@ export function takeDeviceChallenge(storage, userId, now = Date.now()) {
 }
 
 export class DeviceVerificationError extends Error {
-  constructor(status, message, code) {
+  constructor(status, message, code, deviceStatus) {
     super(message);
     this.status = status;
     this.code = code;
+    this.deviceStatus = deviceStatus;
   }
 }
 
@@ -115,5 +117,20 @@ export async function requireTrustedDevice(authorization, { authRoot, publishabl
   const result = await response.json().catch(() => null);
   const status = typeof result?.status === 'string' ? result.status : 'unregistered';
   if (status === 'verified') return result.device_id;
-  throw new DeviceVerificationError(403, deviceStatusMessages[status] || deviceStatusMessages.unregistered, 'DEVICE_VERIFICATION_REQUIRED');
+  if (status === 'held') throw new DeviceVerificationError(403, deviceStatusMessages.held, 'ACCOUNT_REVIEW_HOLD', status);
+  throw new DeviceVerificationError(403, deviceStatusMessages[status] || deviceStatusMessages.unregistered, 'DEVICE_VERIFICATION_REQUIRED', status);
+}
+
+// Best effort: tells the activity log that an order was refused on an unverified device. Never blocks the reply.
+export async function reportBlockedOrder(authorization, route, { authRoot, publishableKey, fetchImpl = fetch }) {
+  try {
+    await fetchImpl(authRoot + '/rest/v1/rpc/kete_record_security_event', {
+      method: 'POST',
+      headers: { apikey: publishableKey, Authorization: authorization, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_type: 'order_blocked_unverified_device', detail: { route } }),
+      signal: AbortSignal.timeout(3000)
+    });
+  } catch {
+    // The refusal stands whether or not the report is stored.
+  }
 }

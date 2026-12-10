@@ -21,7 +21,7 @@ import { mountChartWorkspace } from './chart-workspace.js';
 import {
   deviceLabel, deviceSecret, readDeviceCallback, replaceDeviceSecret, saveDeviceChallenge, takeDeviceChallenge, tokenClaims
 } from './device-security.js';
-import { mountDeviceSecurity, mountSecurityAudit } from './security-workspace.js';
+import { mountDeviceSecurity, mountFraudQueue, mountSecurityAudit } from './security-workspace.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -878,6 +878,12 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       escape: esc,
       verifyChain: () => rpc('kete_verify_security_log'),
       recentEvents: () => db('kete_security_events?select=id,user_id,occurred_at,event_type,source,detail&order=id.desc&limit=25')
+    });
+    mountFraudQueue(host.querySelector('.investor-page'), {
+      escape: esc,
+      currentUserId: model.user.id,
+      listCases: () => db('kete_fraud_cases?select=id,user_id,rule,severity,status,signals,opened_at,last_signal_at,reviewed_at,review_note&order=last_signal_at.desc&limit=50'),
+      review: (caseId, decision, note) => rpc('kete_review_fraud_case', { case_id: caseId, decision, note: note || null })
     });
   } else if (view === 'portfolio' && model.user) {
     await loadPortfolioQuotes();

@@ -224,3 +224,8 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .security-sections .verification-status { margin: 12px 0 0; font-size: 13px; }
 .security-sections .verification-status:empty { display: none; }
 @media (max-width: 700px) { .security-table { min-width: 560px; } .security-sections .investor-panel-head { align-items: flex-start; flex-direction: column; } }
+.security-pill.held { background: #fff3d6; color: #7d5a00; }
+.fraud-decision { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 320px; }
+.fraud-decision select, .fraud-decision input { border: 1px solid #dedbd2; border-radius: 6px; background: #fffefa; padding: 7px 8px; font: 500 12px 'DM Sans', sans-serif; color: #1d2d46; }
+.fraud-decision input { flex: 1; min-width: 160px; }
+.security-pill.medium { background: #eef0f7; color: #26386e; }
