@@ -11,7 +11,8 @@
     "build": "vite build",
     "test": "node --test",
     "preview": "vite preview --host 127.0.0.1",
-    "start": "vite --host 127.0.0.1"
+    "start": "vite --host 127.0.0.1",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
