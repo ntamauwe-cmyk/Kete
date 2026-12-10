@@ -255,7 +255,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 - [ ] Portfolio health and repair
 - [ ] Behavioural finance coach
 - [x] Plain-language investment explanations
-- [ ] Personalized risk management
+- [x] Personalized risk management
 - [ ] Tax optimization suggestions
 - [x] Scenario simulator with recurring contribution and time horizon inputs
 
@@ -325,7 +325,7 @@ Evidence:
 
 Evidence: `test/model-allocations.test.js`. Remaining: signed-in Preview acceptance and provider basket-order approval.
 
-**4.6 Personalized risk management — 75%.** `risk-limits.js` lets investors set three limits per account: largest holding share, stocks-and-ETF share, and fewest holdings per currency. Suggested values come from the stated risk band and sit inside the health check's ranges.
+**4.6 Personalized risk management — 100%, verified 10 December 2026.** `risk-limits.js` lets investors set three limits per account: largest holding share, stocks-and-ETF share, and fewest holdings per currency. Suggested values come from the stated risk band and sit inside the health check's ranges.
 - Breaches are checked per currency, using market value when every holding is priced and recorded cost otherwise.
 - Breaches appear in the limits panel and in an in-app alert above the portfolio. The investor can turn the alert off, and no external notification is sent.
 - Migration `20261210154505_investor_risk_limits` adds an owner-only table with column grants, range checks and an `updated_at` trigger. It was applied to the hosted project on 2026-12-10 after owner approval. Read-only checks there confirmed row-level security, the four owner policies, the column grants, no anonymous access, and that the trigger function can't be called directly.
@@ -368,7 +368,8 @@ Evidence: `test/account-statement.test.js` and a local browser run. Remaining: p
 
 **Signed-in Preview acceptance, 10 December 2026** (owner's administrator account, bundle `CeVMoJ5D`):
 - **Goals (2.4 / 4.2, now 100%).** One test goal of each of the five types was created in five currencies. Monthly estimates matched a manual calculation (KES 180,000 over 7 months = 25,714.29; USD 49,000 over 157 months, rounded up = 312.11). An edited saved amount persisted after reload. All five goals were deleted, and the database confirmed none remain.
-- **Risk limits (4.6).** Suggested limits were saved, edited to 25% and reloaded, then removed. The database confirmed no row remains. A breach alert still needs an account with recorded holdings.
+- **Risk limits (4.6, now 100%).** Suggested limits were saved, edited to 25% and reloaded, then removed. The database confirmed no row remains. After the owner recorded a test buy of 100 MTNN at NGN 200 and saved the conservative suggestions, the alert and the limits panel listed all three breaches. These were 100% in one holding (over 15%), 100% in stocks and ETFs (over 40%), and 1 holding (under 8).
+- **Purchase records and statement with a real trade (4.7 / 1.K.5).** The lot showed 100 units at NGN 200.00, a cost of NGN 20,000.00, an unrealized NGN 56,850.00 at the delayed MyStocks sandbox price and 9 days held. The statement showed 1 trade, NGN 20,000 bought, and a closing cost basis of NGN 20,000.
 - **Model plans (3.1 / 3.6).** Acceptance found the panel hidden for an empty portfolio. It now lets investors without holdings plan a first deposit in a supported currency (commit 4017622). With no risk questionnaire, the suitability gate correctly showed no plan. The questionnaire wasn't filled in for the owner, to avoid saving invented answers to a real profile.
 - **Statement (1.K.5).** A signed-in statement showed the holder's name, the period, the not-a-broker-statement notice, and correct empty states.
 - **Security (1.I.4 to 1.I.6).** Account security listed sessions with /24 prefixes, the new unverified device and the logged events. The fraud review queue loaded from the hosted tables with no cases, and the activity-log integrity check passed.
