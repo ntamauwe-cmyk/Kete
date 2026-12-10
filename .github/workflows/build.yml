@@ -2,7 +2,7 @@ name: Build Kete
 
 on:
   push:
-    branches: [main]
+    branches: [main, kete-brand-assets]
   pull_request:
 
 permissions:
@@ -18,4 +18,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build
+      - run: npm run check:bundle

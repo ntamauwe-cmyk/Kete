@@ -4,15 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0A2472" />
-  <meta name="description" content="Kete brings ETF choices into one clear comparison." />
+  <meta name="kete-supabase-url" content="https://hfopxognxnydxkbhiiuz.supabase.co" />
+  <meta name="kete-supabase-key" content="sb_publishable_b5pomcdm-Jl8CtQUQDWPww_cd2wKfDq" />
+  <meta name="description" content="Kete brings verified stock, ETF and fixed-income market data, investment comparison and portfolio tracking into one African-first workspace." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <title>Kete — A clearer way to choose your ETF</title>
+  <title>Kete — Stocks, ETFs and portfolio management</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="accessibility.css" />
   <link rel="stylesheet" href="brand.css" />
+  <link rel="stylesheet" href="compare-analytics.css" />
+  <link rel="stylesheet" href="investor-workspace.css" />
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to content</a>
@@ -20,26 +24,29 @@
     <main class="main-area" id="mainContent" tabindex="-1">
       <header class="topbar">
         <a class="brand" href="#overview" aria-label="Kete home">
-          <span class="brand-icon" aria-hidden="true"><svg class="kete-weave" viewBox="0 0 104 104"><defs><linearGradient id="reedH" x2="0" y2="1"><stop stop-color="#0A2472"/><stop offset=".48" stop-color="#183987"/><stop offset="1" stop-color="#07194F"/></linearGradient><linearGradient id="reedV" x2="1" y2="0"><stop stop-color="#06194D"/><stop offset=".5" stop-color="#0A2472"/><stop offset="1" stop-color="#173987"/></linearGradient><pattern id="basketWeave" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#0A2472"/><path d="M0 2h24v7H0zM0 14h24v7H0z" fill="url(#reedH)"/><path d="M2 0h7v24H2zM14 0h7v24h-7z" fill="url(#reedV)"/><path d="M0 9h24M0 21h24M9 0v24M21 0v24" fill="none" stroke="#041440" stroke-width="1" opacity=".8"/><path d="M0 3h24M3 0v24" fill="none" stroke="#294991" stroke-width=".8" opacity=".72"/></pattern></defs><path fill="url(#basketWeave)" d="M22 88c5-18 10-37 14-56 2-12 3-22 12-27 8-4 16 1 14 10-1 10-7 22-11 32 14-9 27-25 39-40 6-7 16-2 12 6-10 18-25 34-40 45 15 10 30 25 43 36 7 6-1 15-8 10-17-12-31-27-45-39-4 14-8 28-13 40-3 8-17 4-15-4z"/></svg></span>
-          <span class="brand-lockup"><span class="brand-name">KETE</span><svg class="brand-cord" viewBox="0 0 90 10" aria-hidden="true"><path d="M2 5c9-4 14 4 23 0s14 4 23 0 14 4 23 0 12 2 17 0"/><path class="cord-knot" d="m86 5 3-3m-3 3 3 3"/></svg></span>
+          <span class="brand-icon" aria-hidden="true"><svg class="weave-mark" viewBox="0 0 52 52"><g transform="rotate(-8 26 26)"><rect x="8" y="8" width="10" height="10" rx="2.5"/><rect x="21" y="8" width="10" height="10" rx="2.5"/><rect x="34" y="8" width="10" height="10" rx="2.5"/><rect x="8" y="21" width="10" height="10" rx="2.5"/><rect x="21" y="21" width="10" height="10" rx="2.5"/><rect x="34" y="21" width="10" height="10" rx="2.5"/><rect x="8" y="34" width="10" height="10" rx="2.5"/><rect x="21" y="34" width="10" height="10" rx="2.5"/><rect x="34" y="34" width="10" height="10" rx="2.5"/></g></svg></span>
+          <span class="brand-lockup"><span class="brand-word"><img class="wordmark-k" src="./kete-k.svg" alt="" aria-hidden="true"/><span class="brand-name">ETE</span></span><svg class="brand-cord" viewBox="0 0 90 16" aria-hidden="true"><path d="M2 11C24 4 61 4 88 11"/></svg></span>
         </a>
         <nav class="main-nav" aria-label="Main navigation">
           <button class="nav-item active" data-view="overview">Overview</button>
           <button class="nav-item" data-view="explore">Explore</button>
           <button class="nav-item" data-view="compare">Compare <span class="nav-count" id="compareCount">0</span></button>
-          <button class="nav-item" data-view="portfolio">My basket</button>
+          <button class="nav-item" data-view="portfolio">Portfolio</button>
+          <button class="nav-item" data-view="plan">Plan</button>
           <button class="nav-item" data-view="learn">Field notes</button>
           <button class="nav-item" data-view="providers">Providers</button>
+          <button class="nav-item" data-view="checklist" data-admin-checklist hidden>Checklist</button>
         </nav>
-        <div class="top-actions"><span class="preview-pill"><span></span> Sample data</span><button class="help-button" data-view="learn">About Kete <span>↗</span></button><button class="icon-button" id="notificationsButton" aria-label="Updates">♧</button></div>
+        <div class="top-actions"><span class="preview-pill"><span></span> MyStocks sandbox</span><a class="account-signup" href="#signup" data-action="signup">Create account</a><a class="account-cta" href="#signin" data-action="account">Sign in</a><button class="icon-button" type="button" data-view="alerts" aria-label="Price targets"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button></div>
         <span class="breadcrumb" aria-hidden="true"><strong id="breadcrumbPage">Home</strong></span>
       </header>
       <div id="pageContent"></div>
-      <footer class="site-footer"><span>Kete is an ETF discovery and comparison prototype.</span><span>Investments can go down as well as up. Sample figures are illustrative.</span></footer>
+      <footer class="site-footer"><span>Kete brings investment research, comparison and portfolio tools together.</span><span>Investment orders and custody are completed by your selected provider.</span><button class="footer-link" type="button" data-view="help">Help centre</button></footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div id="modalBody"></div></section></div>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./investor-workspace.js"></script>
 </body>
 </html>

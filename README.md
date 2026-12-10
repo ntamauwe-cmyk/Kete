@@ -1,6 +1,6 @@
 # Kete
 
-Kete is a new ETF discovery, comparison and portfolio workspace, designed from scratch. It is separate from the existing Infinite Rem project.
+Kete is an African-first market discovery and investment portfolio workspace for stocks, ETFs, bonds and funds, designed from scratch. It is separate from the existing Infinite Rem project.
 
 ## Run locally
 
@@ -13,21 +13,23 @@ npm run dev
 
 Vite prints a local URL. Create the production assets with `npm run build`; `npm run preview` serves the built output locally.
 
-## Current prototype features
+## Current investor features
 
 - Responsive Kete identity and navigation.
-- Sample ETF catalog with search and filters.
-- Fee, exposure, holdings and provider comparison.
-- Watchlist and compare selections saved in this browser.
-- Manual sample portfolio entries and allocation view.
-- Education cards and cost/risk checklists.
-- Provider handoff preview with clear disclosure that no order is placed and Kete does not hold investment principal.
-- Provider workspace preview with local provider profile and ETF catalog drafts, eligibility fields, integration guide, and simulated referral status log.
+- Supabase account registration, sign-in, sign-out, password recovery, profile and user-scoped database access.
+- Provider market-data proxy for normalized stocks, ETFs, bonds and fund listings, quote batches and movers.
+- Market directory and comparison workspace designed for provider-sourced prices, timestamps, currency and tradability.
+- Account-backed watchlists.
+- Portfolio ledger for user-recorded completed trades, weighted-average cost basis and realized gains/losses.
+- Provider-first product boundary: Kete records research and portfolio activity; the licensed provider handles KYC, funding, custody and order execution.
+- Premium responsive interface using Kete's navy, amber and warm-cream palette.
 - `ARCHITECTURE.md`, `BUSINESS_MODEL.md`, and `BRAND_AND_EDGE.md` document product boundaries, business model, and integration plan.
 
-## Prototype limitations
+## Provider access and production status
 
-All ETF data and provider listings are illustrative and not live market data. Provider links are simulated. The provider workspace drafts and referral events are saved only in browser storage and are not transmitted to Kete or a provider. There is no account system, backend, live price feed, payment, KYC, brokerage connection, order placement, suitability assessment, tax calculation, or personalized investment advice. Do not treat sample prices, fees or holdings as current.
+The MyStocks Africa partner workspace currently shows Sandbox access available with 15-minute delayed quotes; Hosted Live approval is under review. Kete's market API requires the sandbox key to be stored as the Vercel environment variable `MYSTOCKS_SANDBOX_API_KEY`, plus `MYSTOCKS_PUBLIC_DISPLAY_APPROVED=true` only after MyStocks confirms the applicable display and redistribution rights. Never put the key in browser code or commit it. No current market price is fabricated when the feed is unavailable.
+
+The portfolio ledger records trades users have already completed with their investment provider; it does not submit buy or sell orders. Real account onboarding, KYC, funding, custody, execution, statements, quote valuations and unrealized gain/loss need production provider contracts, credentials, approved data rights and launch checks. See `PRODUCTION_CHECKLIST.md` for the current release status.
 
 ## Production build path
 

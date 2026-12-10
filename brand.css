@@ -7,6 +7,7 @@
   --muted: #707789;
   --line: #e4e3dc;
   --amber: #FFBA08;
+  --logo-gold: #FFBA08;
   --coral: #cf644f;
   --shadow: 0 18px 50px #0a24720d;
   --radius: 4px;
@@ -175,15 +176,17 @@ h1, h2, h3, .side-quote, .summary-value, .hero-card h2 { font-family: 'Fraunces'
 .topbar { background: #fff9efed; border-color: #e6dbc8; }
 .brand { gap: 12px; color: var(--forest); }
 .brand-icon {
-  width: 58px; height: 58px; flex: none; display: grid; place-items: center;
-  background: transparent; color: var(--forest); border: 0;
-  border-radius: 0; box-shadow: none;
+  width: 46px; height: 46px; flex: none; display: grid; place-items: center;
+  background: var(--logo-gold); color: var(--forest); border: 0;
+  border-radius: 4px 15px 4px 15px; box-shadow: none;
 }
-.brand-icon .kete-weave { width: 56px; height: 56px; overflow: visible; }
+.brand-icon .weave-mark { width: 40px; height: 40px; overflow: visible; fill: var(--forest); stroke: var(--forest); stroke-width: 1.1; }
 .brand-lockup { display: grid; gap: 0; min-width: 78px; }
+.brand-word { display: flex; align-items: center; height: 31px; white-space: nowrap; }
+.wordmark-k { display: block; flex: none; width: 34px; height: 34px; object-fit: contain; margin: 0 -5px 0 -4px; }
 .brand-name { color: var(--forest); font: 800 27px/.9 Manrope, sans-serif; letter-spacing: 2.3px; }
-.brand-cord { width: 75px; height: 9px; margin: 5px 0 0 1px; overflow: visible; }
-.brand-cord path { fill: none; stroke: var(--amber); stroke-width: 3.1; stroke-linecap: round; }
+.brand-cord { width: 75px; height: 15px; margin: 2px 0 0 1px; overflow: visible; }
+.brand-cord path { fill: none; stroke: var(--logo-gold); stroke-width: 5.5; stroke-linecap: round; }
 .brand-cord .cord-knot { stroke-width: 2.2; }
 body { background: var(--cream); }
 .main-area { background: transparent; }
@@ -205,8 +208,48 @@ body { background: var(--cream); }
 .brand:focus-visible, .nav-item:focus-visible { outline: 3px solid #FFBA08; outline-offset: 3px; }
 @media (max-width: 860px) {
   .brand { gap: 9px; }
-  .brand-icon { width: 52px; height: 52px; }
-  .brand-icon .kete-weave { width: 50px; height: 50px; }
+  .brand-icon { width: 42px; height: 42px; }
+  .brand-icon .weave-mark { width: 37px; height: 37px; }
+  .wordmark-k { width: 30px; height: 30px; margin-right: -5px; }
+  .brand-word { height: 27px; }
   .brand-name { font-size: 23px; }
-  .brand-cord { width: 65px; }
+  .brand-cord { width: 65px; height: 13px; }
 }
+
+.payment-choice-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; }
+.payment-choice { min-height:112px; padding:17px; display:flex; flex-direction:column; align-items:flex-start; gap:7px; border:1px solid #d9dbe3; border-radius:4px 14px 4px 14px; background:#fff9ef; color:#0A2472; text-align:left; }
+.payment-choice:hover,.payment-choice:focus-visible { border-color:#FFBA08; background:#fff4d4; outline:2px solid #FFBA08; outline-offset:2px; }
+.payment-choice-icon { color:#0A2472; font-size:21px; font-weight:800; }
+.payment-choice strong { font-size:14px; }
+.payment-choice small { color:#72798a; font-size:11px; }
+@media(max-width:520px){.payment-choice-grid{grid-template-columns:1fr}}
+
+.account-cta { padding:9px 15px; border:1px solid #0A2472; border-radius:3px 10px 3px 10px; background:#0A2472; color:#fff; font-weight:700; font-size:11px; }
+.account-cta:hover { background:#183b91; }
+.account-status { color:#576176; font-size:10px; }
+@media(max-width:650px){.account-cta{padding:7px 10px;font-size:10px}}
+
+.pricing-strip { display:flex; justify-content:space-between; align-items:center; gap:28px; margin:8px 0 28px; padding:22px 25px; border:1px solid #e5dbc8; border-left:4px solid #FFBA08; background:#fff9ef; }
+.pricing-strip h2 { margin:7px 0; color:#0A2472; font:600 23px/1.15 Fraunces,Georgia,serif; }
+.pricing-strip p { max-width:620px; margin:0; color:#73798a; font-size:12px; line-height:1.6; }
+.pricing-offer { display:grid; gap:5px; min-width:190px; }
+.pricing-offer strong { color:#0A2472; font:800 24px Manrope,sans-serif; }
+.pricing-offer strong span { font:500 12px 'DM Sans',sans-serif; }
+.pricing-offer small { color:#73798a; font-size:10px; }
+.pricing-offer button { justify-self:start; margin-top:6px; }
+@media(max-width:650px){.pricing-strip{display:grid;padding:18px}.pricing-strip h2{font-size:20px}}
+/* Keep the header inside the viewport at mid widths: nav links scroll within the header instead of pushing actions off-screen. */
+.topbar { min-width: 0; }
+.main-nav { min-width: 0; flex: 1 1 auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.main-nav::-webkit-scrollbar { display: none; }
+.main-nav .nav-item { flex: none; }
+@media (max-width: 1180px) {
+  .topbar { height: auto; min-height: 74px; flex-wrap: wrap; gap: 0 15px; padding: 11px 0 0; }
+  .brand { height: 46px; }
+  .main-nav { order: 3; width: 100%; height: 46px; }
+  .nav-item { height: 46px; padding: 0 13px; }
+  .nav-item.active:after { left: 13px; right: 13px; }
+}
+@media (min-width: 1181px) and (max-width: 1440px) { .topbar { gap: 16px; } .nav-item { padding: 0 10px; } .nav-item.active:after { left: 10px; right: 10px; } .top-actions { gap: 10px; } }
+.footer-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.footer-link:hover, .footer-link:focus-visible { color: var(--kete-navy, #12235c); }
