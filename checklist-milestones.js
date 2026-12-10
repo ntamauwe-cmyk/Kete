@@ -118,7 +118,7 @@ export const checklistMilestones = {
     [75, 'Alpaca paper and MyStocks sell reviews show neutral questions after a provider-reported fall of 5% or more from the prior close, or 20% or more below cost, with source and time. The sale still submits in one click, and investors can turn the questions off. Verify with live paper positions in the signed-in Preview.'],
     [50, 'Concentration, spread and risk-band mismatch rules produce neutral review prompts. Seven representative portfolios pass tests, including single stocks, all-bond growth, near-band edges, unpriced and multi-currency cases. Connect prompts to model allocations and approved suitability review.'],
     [100, 'Preview verified all seven sourced explainers, including corporate bonds, debentures, mutual funds, and Treasury bills.'],
-    [50, 'Verify the inflation calculator, then connect an official dated CPI series to show an observed purchasing-power change.'],
+    [75, 'The Plan page loads World Bank annual CPI (FP.CPI.TOTL, CC BY 4.0) for Nigeria, Ghana, Kenya, South Africa and the US through /api/inflation. It shows the observed price change, the annual average and cash purchasing power between published years, with source and update date. Confirm the deployed route and panel in Preview.'],
     [25, 'Build explainable model allocations by risk band and test suitability checks and approved execution handoff.'],
     [0, 'Build opt-in identity verification, selective profile disclosure, moderation, and verified performance sharing.']
   ],

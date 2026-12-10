@@ -1,4 +1,5 @@
 import { currencies, goalProgress, goalTypes, illustrateInflation, validateGoal } from './wealth-planning.js';
+import { latestAnnualChange, observedPurchasingPower } from './inflation-data.js';
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 const currencyOptions = currencies.map(code => `<option>${code}</option>`).join('');
@@ -240,9 +241,100 @@ export const inflationPanel = `<section class="investor-panel planning-inflation
   </form>
   <div data-inflation-result role="region" aria-label="Purchasing-power results" aria-live="polite"></div>
   <p class="planning-note">The default is an editable example. The calculation applies the same assumed inflation rate each year and assumes no interest or investment returns. Actual inflation varies.</p>
+  <section class="planning-observed" aria-labelledby="plan-observed-heading">
+    <h3 id="plan-observed-heading">Observed inflation from official figures</h3>
+    <p data-observed-status role="status" aria-live="polite">Loading official consumer price figures…</p>
+    <form class="planning-form" data-observed-form hidden>
+      <div class="planning-fields">
+        <label>Amount held as cash<input name="amount" type="number" min="0.01" max="1000000000000" step="0.01" value="100000" required></label>
+        <label>From year<select name="fromYear"></select></label>
+        <label>To year<select name="toYear"></select></label>
+      </div>
+      <button class="investor-quiet" type="submit">Show observed change</button>
+    </form>
+    <div data-observed-result role="region" aria-label="Observed purchasing-power results" aria-live="polite"></div>
+    <p class="planning-note" data-observed-source></p>
+  </section>
 </section>`;
 
-export function mountInflationPanel(view, preferredCurrency) {
+const yearOptions = (points, selected) => points.map(point =>
+  `<option value="${point.year}"${point.year === selected ? ' selected' : ''}>${point.year}</option>`).join('');
+
+// Official annual CPI for the selected currency's country, loaded through Kete's /api/inflation route.
+function mountObservedInflation(view, currencySelect, fetchImpl = fetch) {
+  const status = view.querySelector('[data-observed-status]');
+  const form = view.querySelector('[data-observed-form]');
+  const result = view.querySelector('[data-observed-result]');
+  const source = view.querySelector('[data-observed-source]');
+  const assumption = view.querySelector('[data-inflation-form]').elements.annualRate;
+  let series = null;
+  let request = 0;
+
+  const render = () => {
+    if (!series) return;
+    const money = moneyFormat(series.currency);
+    try {
+      const amount = form.elements.amount.valueAsNumber;
+      const change = observedPurchasingPower(series.points, {
+        amount, fromYear: Number(form.elements.fromYear.value), toYear: Number(form.elements.toYear.value)
+      });
+      const pct = value => `${value >= 0 ? '' : '−'}${Math.abs(value).toFixed(1)}%`;
+      result.innerHTML = `<dl class="planning-projection">
+        <div><dt>Price change ${change.fromYear}–${change.toYear}</dt><dd>${pct(change.priceChangePct)}<small>${pct(change.annualPct)} a year on average</small></dd></div>
+        <div><dt>Cost in ${change.toYear} of what ${money.format(amount)} bought in ${change.fromYear}</dt><dd>${money.format(change.equivalentCost)}</dd></div>
+        <div><dt>What ${money.format(amount)} kept as cash buys in ${change.toYear}, in ${change.fromYear} money</dt><dd>${money.format(change.purchasingPower)}</dd></div>
+      </dl>`;
+    } catch (error) { result.textContent = error.message; }
+  };
+
+  async function load() {
+    const version = ++request;
+    const currency = currencySelect.value;
+    series = null;
+    form.hidden = true;
+    result.replaceChildren();
+    source.textContent = '';
+    status.textContent = 'Loading official consumer price figures…';
+    try {
+      const response = await fetchImpl('/api/inflation?currency=' + encodeURIComponent(currency));
+      const body = await response.json().catch(() => ({}));
+      if (version !== request) return;
+      if (!response.ok) throw new Error(body.error || 'Official inflation figures could not be loaded.');
+      series = body;
+      const { points } = series;
+      const latest = points.at(-1).year;
+      const start = points.find(point => point.year === latest - 5)?.year ?? points[0].year;
+      form.elements.fromYear.innerHTML = yearOptions(points.slice(0, -1), start);
+      form.elements.toYear.innerHTML = yearOptions(points.slice(1), latest);
+      const recent = latestAnnualChange(points);
+      status.innerHTML = '';
+      status.append(`${series.countryName} consumer prices, annual averages, ${points[0].year}–${latest}.`);
+      if (recent) {
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'investor-text-button';
+        use.textContent = `Use ${recent.year} inflation (${recent.pct.toFixed(1)}%) as the assumption above`;
+        use.addEventListener('click', () => {
+          assumption.value = recent.pct.toFixed(2);
+          view.querySelector('[data-inflation-form]').requestSubmit();
+        });
+        status.append(' ', use);
+      }
+      source.textContent = `Source: ${series.source}. Last updated ${series.lastUpdated || 'date not supplied'}. Figures cover whole calendar years; the latest year is the most recent published, not the current month.`;
+      form.hidden = false;
+      render();
+    } catch (error) {
+      if (version === request) status.textContent = error.message;
+    }
+  }
+
+  form.addEventListener('submit', event => { event.preventDefault(); render(); });
+  form.addEventListener('input', () => { result.textContent = 'Show the observed change again to update the result.'; });
+  currencySelect.addEventListener('change', load);
+  void load();
+}
+
+export function mountInflationPanel(view, preferredCurrency, options = {}) {
   const form = view.querySelector('[data-inflation-form]');
   const result = view.querySelector('[data-inflation-result]');
   if (currencies.includes(preferredCurrency)) form.elements.currency.value = preferredCurrency;
@@ -267,4 +359,5 @@ export function mountInflationPanel(view, preferredCurrency) {
   });
   form.addEventListener('input', () => { result.textContent = 'Calculate again to see the updated illustration.'; });
   render();
+  mountObservedInflation(view, form.elements.currency, options.fetchImpl);
 }

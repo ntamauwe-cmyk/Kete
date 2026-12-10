@@ -251,3 +251,6 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .health-note, .health-disclaimer { font-size: 12.5px; color: #5b6475; line-height: 1.5; }
 .health-disclaimer { margin-top: 14px; }
 @media (max-width: 640px) { .portfolio-health .health-grid { grid-template-columns: 1fr; } .health-score strong { font-size: 28px; } }
+.planning-projection dd small { display: block; text-align: right; font-size: 12px; font-weight: 600; color: #5b6475; }
+.planning-observed { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e6e1d4; }
+.planning-observed h3 { margin: 0 0 6px; font-size: 16px; color: var(--kete-navy); }
