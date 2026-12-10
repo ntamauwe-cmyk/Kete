@@ -114,7 +114,7 @@ export const checklistMilestones = {
     [50, 'Verify all five goal types in Preview and exercise saved amounts, monthly estimates, edits, and deletion on a test account.']
   ],
   '3': [
-    [25, 'Connect verified holdings and goals to an approved suitability workflow. Review recommendations, disclosures, and jurisdiction limits.'],
+    [50, 'New money is split across asset classes toward the investor’s plan, without selling and with an exact total. Saved goals add horizon notes; goal dates stand in for age, which Kete does not collect. Suitability gates and country disclosures are included. Remaining: broker-verified holdings and compliance approval of the suitability workflow.', 'Have compliance approve the suitability workflow and recommendation wording for each launch country.'],
     [75, 'Alpaca paper and MyStocks sell reviews show neutral questions after a provider-reported fall of 5% or more from the prior close, or 20% or more below cost, with source and time. The sale still submits in one click, and investors can turn the questions off. Verify with live paper positions in the signed-in Preview.'],
     [50, 'Concentration, spread and risk-band mismatch rules produce neutral review prompts. Seven representative portfolios pass tests, including single stocks, all-bond growth, near-band edges, unpriced and multi-currency cases. Connect prompts to model allocations and approved suitability review.'],
     [100, 'Preview verified all seven sourced explainers, including corporate bonds, debentures, mutual funds, and Treasury bills.'],
@@ -126,7 +126,7 @@ export const checklistMilestones = {
     [0, 'Obtain compliance sign-off for the advice scope. Verify grounded outputs, disclosures, human review, and suitability restrictions.'],
     [50, 'Verify a test account can create, edit, reload, and track private goals across all supported categories.'],
     [50, 'Risk diagnostics and neutral repair prompts run on recorded holdings and the saved risk profile, falling back to recorded cost when prices are unavailable. Verify them with approved customer prices and broker holdings.'],
-    [25, 'Sell-time coaching on verified declines is in place, with neutral-wording and user-control tests. Add goal-linked coaching that uses saved goals and dated market events.'],
+    [50, 'Sell-time coaching on verified declines and goal-linked horizon notes are in place: emergency-fund progress and goals due within 24 months. Remaining: coaching triggered by dated market events and signed-in Preview acceptance.'],
     [100, 'Preview verified expandable explanations with an example, key terms to check, and source links for each investment type.'],
     [75, 'Investors set their own limits for largest holding, growth-asset share and minimum holdings, starting from values suggested by their risk band. Breaches appear per currency and in an in-app alert they can turn off; no emails or push messages are sent. Migration 20261210170000_investor_risk_limits passed owner-only and validation tests in PGlite. Apply it, then verify save, alert and removal on a signed-in Preview account.', 'Approve applying migration 20261210170000_investor_risk_limits to the hosted Supabase project.'],
     [0, 'Implement jurisdiction-specific rules with professional review and test tax lots, eligibility, portability, and disclosures.'],

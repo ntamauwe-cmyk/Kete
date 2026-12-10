@@ -5,6 +5,7 @@ import { valueHoldings } from './portfolio-valuation.js';
 import { portfolioHealthPanel } from './portfolio-health.js';
 import { mountModelPlans } from './model-allocations.js';
 import { limitAlertMarkup, mountRiskLimits } from './risk-limits.js';
+import { contributionMarkup } from './next-contribution.js';
 import { summarizeRecordedTrades } from './portfolio-ledger.js';
 import { companyResearchSymbol, mountCompanyResearch, researchListingSymbol } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
@@ -518,7 +519,7 @@ function recordedPerformance(summary) {
 function renderPortfolio() {
   host.innerHTML = portfolioScreen();
   const plans = host.querySelector('[data-model-plans]');
-  if (plans) mountModelPlans(plans, { holdings: model.portfolioHoldings || [], riskBand: model.riskBand, escape: esc, money });
+  if (plans) mountModelPlans(plans, { holdings: model.portfolioHoldings || [], riskBand: model.riskBand, goals: model.goals || [], escape: esc, money, contribution: contributionMarkup });
   const limits = host.querySelector('[data-risk-limits]');
   if (limits) mountRiskLimits(limits, {
     state: { limits: model.riskLimits, unavailable: model.riskLimitsUnavailable, loadError: model.riskLimitsError, riskBand: model.riskBand },
@@ -532,6 +533,7 @@ function renderPortfolio() {
     remove: async () => {
       await db(`investor_risk_limits?user_id=eq.${encodeURIComponent(model.user.id)}`, { method: 'DELETE' });
       model.riskLimits = null;
+      model.goals = [];
     }
   });
 }
@@ -641,17 +643,19 @@ async function loadAccount() {
     model.watchlist.clear();
     model.riskBand = null;
     model.riskLimits = null;
+    model.goals = [];
     isAdmin = false;
   }
   model.user = current.user;
   void registerDevice().catch(() => {});
-  const [profiles, transactions, watchlist, admin, risk, limits] = await Promise.all([
+  const [profiles, transactions, watchlist, admin, risk, limits, goals] = await Promise.all([
     db(`profiles?user_id=eq.${encodeURIComponent(model.user.id)}&select=display_name,preferred_currency&limit=1`),
     db('portfolio_transactions?select=id,instrument_id,symbol,instrument_name,asset_type,exchange,side,units,unit_price,trade_fees,currency,executed_at,created_at,note&order=executed_at.desc,created_at.desc,id.desc'),
     db('watchlist_items?select=instrument_id&order=created_at.desc'),
     db('kete_admins?select=user_id&limit=1').catch(() => []),
     db('investor_risk_assessments?select=risk_band&order=created_at.desc,id.desc&limit=1').catch(() => null),
-    db(`investor_risk_limits?select=${riskLimitFields}&limit=1`).catch(error => (missingTable(error) ? 'unavailable' : null))
+    db(`investor_risk_limits?select=${riskLimitFields}&limit=1`).catch(error => (missingTable(error) ? 'unavailable' : null)),
+    db(`investor_goals?select=${goalFields}&order=target_date.asc,id.asc`).catch(() => [])
   ]);
   if (session()?.user?.id !== current.user?.id) return;
   if (isAdmin && admin.length !== 1) clearPrivateMarket();
@@ -664,6 +668,7 @@ async function loadAccount() {
   model.riskLimitsUnavailable = limits === 'unavailable';
   model.riskLimitsError = limits === null;
   model.riskLimits = Array.isArray(limits) ? limits[0] || null : null;
+  model.goals = Array.isArray(goals) ? goals : [];
 }
 
 function clearPrivateMarket() {
@@ -883,7 +888,11 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
     mountPlanningWorkspace(host, {
       signedIn: Boolean(model.user),
       preferredCurrency: model.profile?.preferred_currency,
-      loadGoals: () => db(`investor_goals?select=${goalFields}&order=target_date.asc,id.asc`),
+      loadGoals: async () => {
+        const rows = await db(`investor_goals?select=${goalFields}&order=target_date.asc,id.asc`);
+        model.goals = Array.isArray(rows) ? rows : [];
+        return rows;
+      },
       saveGoal: (values, id) => changeAccountRow(id
         ? `investor_goals?id=eq.${encodeURIComponent(id)}&select=${goalFields}`
         : `investor_goals?select=${goalFields}`, id ? 'PATCH' : 'POST', values),

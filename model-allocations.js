@@ -79,7 +79,7 @@ export function plansMatchHealthLimits() {
 const pct = value => `${value.toFixed(1)}%`;
 
 // Portfolio page panel. escape must HTML-escape any value. Interactions stay inside the panel.
-export function mountModelPlans(host, { holdings, riskBand, escape: esc, money }) {
+export function mountModelPlans(host, { holdings, riskBand, goals = [], escape: esc, money, contribution }) {
   const currencies = [...new Set(holdings.filter(row => row.units > 0).map(row => row.currency))].sort();
   if (!currencies.length) { host.replaceChildren(); return; }
   const initial = Object.hasOwn(modelPlans, riskBand ?? '') ? riskBand : 'balanced';
@@ -91,11 +91,13 @@ export function mountModelPlans(host, { holdings, riskBand, escape: esc, money }
         <label>Plan<select name="plan">${Object.entries(modelPlans).map(([key, plan]) => `<option value="${key}"${key === initial ? ' selected' : ''}>${esc(plan.name)}</option>`).join('')}</select></label>
         <label>Currency<select name="currency">${currencies.map(code => `<option>${esc(code)}</option>`).join('')}</select></label>
       </div>
+      ${contribution ? `<div class="planning-fields"><label>New money to invest (optional)<input name="contribution" type="number" min="0.01" max="1000000000000" step="0.01" placeholder="e.g. 50000"></label></div>` : ''}
       <label class="model-plan-ack" hidden><input type="checkbox" name="ack"> I understand this plan can fall further than my risk profile suggests.</label>
     </form>
     <p class="model-plan-why" data-plan-why></p>
     <p class="model-plan-fit" data-plan-fit role="status" aria-live="polite"></p>
     <div data-plan-gaps></div>
+    <div data-plan-contribution></div>
     <p class="health-note">${esc(executionHandoff.message)}</p>
     <p class="health-disclaimer">${esc(planLimits)}</p>
   </section>`;
@@ -112,7 +114,12 @@ export function mountModelPlans(host, { holdings, riskBand, escape: esc, money }
     ack.hidden = !fit.requiresAcknowledgement;
     if (!fit.requiresAcknowledgement) form.elements.ack.checked = false;
     const gapsArea = host.querySelector('[data-plan-gaps]');
+    const contributionArea = host.querySelector('[data-plan-contribution]');
+    contributionArea.replaceChildren();
     if (fit.status === 'needs_profile' || (fit.requiresAcknowledgement && !form.elements.ack.checked)) { gapsArea.replaceChildren(); return; }
+    if (contribution && form.elements.contribution.value !== '') {
+      contributionArea.innerHTML = contribution({ planKey: key, currency: form.elements.currency.value, amount: form.elements.contribution.valueAsNumber, holdings, goals, escape: esc, money });
+    }
     const gaps = planGaps(holdings, key, form.elements.currency.value);
     if (!gaps) { gapsArea.innerHTML = '<p class="health-note">These holdings have no value to compare yet.</p>'; return; }
     gapsArea.innerHTML = `<div class="investor-table-wrap"><table class="investor-table"><thead><tr>
@@ -123,5 +130,6 @@ export function mountModelPlans(host, { holdings, riskBand, escape: esc, money }
       <p class="health-note">Based on ${esc(gaps.basis)} of your ${esc(gaps.currency)} holdings (${esc(money(gaps.total, gaps.currency))}).${gaps.unclassifiedPct > 0 ? ` ${pct(gaps.unclassifiedPct)} is in holdings without a recognised asset class.` : ''} Amounts ignore fees and taxes; adding new money instead of selling avoids realizing gains or losses.</p>`;
   };
   form.addEventListener('change', render);
+  form.addEventListener('input', event => { if (event.target.name === 'contribution') render(); });
   render();
 }

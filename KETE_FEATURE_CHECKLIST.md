@@ -329,6 +329,16 @@ Evidence:
 - `test/risk-limits-migration.test.js` covers isolation, validation, removal and cascade on account deletion.
 - A local browser run checked save, alert, alerts off, removal, a failed save and the pending-database state.
 
+**3.1 What should I buy next? — 50%.** `next-contribution.js` splits new money across asset classes toward the selected model plan.
+- Each underweight class receives a share of the money in proportion to its shortfall. Nothing is sold, and the amounts add up exactly.
+- An empty portfolio follows the plan mix.
+- The plan's suitability gate applies: no risk profile means no suggestion, and a riskier plan needs acknowledgement.
+- Saved goals in the same currency add neutral horizon notes: an emergency fund's progress, and goals due within 24 months.
+- Kete does not collect age, so goal dates stand in for the time horizon.
+- Disclosures cover non-personal advice, no named investments and country differences.
+
+Evidence: `test/next-contribution.test.js` and a local browser run. Remaining: broker-verified holdings and compliance approval.
+
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
 ## Preview verification outside launch sign-off
