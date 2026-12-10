@@ -237,7 +237,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 - [ ] Behavioural coaching and sell-time prompts during significant market declines
 - [ ] Automatic portfolio health warnings and repair suggestions
 - [x] Simple explanations for each investment type, including corporate bonds
-- [ ] Personal economic impact, including inflation's effect on purchasing power
+- [x] Personal economic impact, including inflation's effect on purchasing power
 - [ ] One-click diversification with conservative, balanced and aggressive plans
 - [ ] Verified investor community with experience, strategy and optional returns
 
@@ -298,6 +298,25 @@ Evidence:
 Remaining:
 - 3.2: signed-in Preview acceptance with paper positions.
 - 4.4: goal-linked coaching.
+
+**3.5 Personal economic impact — verified 10 December 2026 in Preview at commit `1658442`.** `/api/inflation` loads World Bank WDI annual CPI (`FP.CPI.TOTL`, 2010 = 100, CC BY 4.0) for the country of each supported currency (NGN, GHS, KES, ZAR, USD).
+- It checks the indicator and country, and drops unpublished years.
+- It retries once, caches publicly for a day, and returns a 502 error rather than guessing when the data can't be loaded.
+- The Plan page shows the observed price change, the annual average, the cost now of goods bought earlier, and cash purchasing power between published years, with source and update date.
+- A button can copy the latest annual rate into the assumption calculator.
+
+Evidence:
+- Preview showed Nigeria 2020–2025 as +184.0% (23.2% a year). NGN 100,000 then buys NGN 35,212.26 in 2020 money.
+- The route returned live data for all five currencies. The US series currently ends in 2024 because 2025 is unpublished.
+- `test/inflation-data.test.js` covers the calculations, validation and failure handling.
+
+**3.6 One-click diversification — 75%.** `model-allocations.js` defines conservative (25% growth), balanced (55%) and aggressive (80%) asset-class plans inside the health check's risk ranges.
+- No plan is offered without a risk profile.
+- A plan riskier than the investor's band needs explicit acknowledgement before amounts are shown.
+- The portfolio page shows current and target shares and the amount per asset class to match, in each currency.
+- One-step execution stays gated until the brokerage approves basket orders.
+
+Evidence: `test/model-allocations.test.js`. Remaining: signed-in Preview acceptance and provider basket-order approval.
 
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 

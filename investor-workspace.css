@@ -254,3 +254,10 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .planning-projection dd small { display: block; text-align: right; font-size: 12px; font-weight: 600; color: #5b6475; }
 .planning-observed { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e6e1d4; }
 .planning-observed h3 { margin: 0 0 6px; font-size: 16px; color: var(--kete-navy); }
+.model-plan-ack[hidden] { display: none !important; }
+.model-plan-form .model-plan-ack { display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: 600; margin-top: 8px; }
+.model-plan-form .model-plan-ack input { width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; accent-color: var(--kete-navy); }
+.model-plan-why { font-size: 13.5px; line-height: 1.55; color: #36405a; }
+.model-plan-fit { font-weight: 700; font-size: 13.5px; color: var(--kete-navy); }
+.model-plan-fit[data-status="higher_risk"] { color: #9b2c1c; }
+.model-plan-fit[data-status="needs_profile"] { color: #7d5a00; }

@@ -238,3 +238,16 @@ body { background: var(--cream); }
 .pricing-offer small { color:#73798a; font-size:10px; }
 .pricing-offer button { justify-self:start; margin-top:6px; }
 @media(max-width:650px){.pricing-strip{display:grid;padding:18px}.pricing-strip h2{font-size:20px}}
+/* Keep the header inside the viewport at mid widths: nav links scroll within the header instead of pushing actions off-screen. */
+.topbar { min-width: 0; }
+.main-nav { min-width: 0; flex: 1 1 auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.main-nav::-webkit-scrollbar { display: none; }
+.main-nav .nav-item { flex: none; }
+@media (max-width: 1180px) {
+  .topbar { height: auto; min-height: 74px; flex-wrap: wrap; gap: 0 15px; padding: 11px 0 0; }
+  .brand { height: 46px; }
+  .main-nav { order: 3; width: 100%; height: 46px; }
+  .nav-item { height: 46px; padding: 0 13px; }
+  .nav-item.active:after { left: 13px; right: 13px; }
+}
+@media (min-width: 1181px) and (max-width: 1440px) { .topbar { gap: 16px; } .nav-item { padding: 0 10px; } .nav-item.active:after { left: 10px; right: 10px; } .top-actions { gap: 10px; } }
