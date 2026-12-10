@@ -289,3 +289,4 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
   body.printing-statement .account-statement tr { break-inside: avoid; }
   body.printing-statement .account-statement h3 { break-after: avoid; }
 }
+.trade-delete-confirm { white-space: nowrap; font-size: 13px; }
