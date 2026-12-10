@@ -318,6 +318,17 @@ Evidence:
 
 Evidence: `test/model-allocations.test.js`. Remaining: signed-in Preview acceptance and provider basket-order approval.
 
+**4.6 Personalized risk management — 75%.** `risk-limits.js` lets investors set three limits per account: largest holding share, stocks-and-ETF share, and fewest holdings per currency. Suggested values come from the stated risk band and sit inside the health check's ranges.
+- Breaches are checked per currency, using market value when every holding is priced and recorded cost otherwise.
+- Breaches appear in the limits panel and in an in-app alert above the portfolio. The investor can turn the alert off, and no external notification is sent.
+- Migration `20261210170000_investor_risk_limits` adds an owner-only table with column grants, range checks and an `updated_at` trigger. It is not yet applied to the hosted project.
+- Until it is applied, the panel says saving needs a database update. A load failure disables saving rather than overwriting unseen limits.
+
+Evidence:
+- `test/risk-limits.test.js` covers validation, breaches, the cost fallback, alert switching and escaping.
+- `test/risk-limits-migration.test.js` covers isolation, validation, removal and cascade on account deletion.
+- A local browser run checked save, alert, alerts off, removal, a failed save and the pending-database state.
+
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
 ## Preview verification outside launch sign-off

@@ -4,6 +4,7 @@ import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
 import { portfolioHealthPanel } from './portfolio-health.js';
 import { mountModelPlans } from './model-allocations.js';
+import { limitAlertMarkup, mountRiskLimits } from './risk-limits.js';
 import { summarizeRecordedTrades } from './portfolio-ledger.js';
 import { companyResearchSymbol, mountCompanyResearch, researchListingSymbol } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
@@ -93,9 +94,18 @@ async function db(path, { method = 'GET', body, prefer } = {}) {
   if (!active?.access_token) throw new Error('Sign in to access your investment workspace.');
   const response = await fetch(`${supabaseUrl}/rest/v1/${path}`, { method, headers: { apikey: supabaseKey, Authorization: `Bearer ${active.access_token}`, 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const payload = response.status === 204 ? null : await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.message || payload.details || 'Your account data could not be loaded.');
+  if (!response.ok) {
+    const error = new Error(payload.message || payload.details || 'Your account data could not be loaded.');
+    error.status = response.status;
+    error.code = payload.code;
+    throw error;
+  }
   return payload;
 }
+
+// PostgREST reports a table that has not been created yet (an unapplied migration) as 404 / PGRST205.
+const missingTable = error => error?.status === 404 || error?.code === 'PGRST205';
+const riskLimitFields = 'max_holding_pct,max_growth_pct,min_holdings,alerts_enabled,updated_at';
 
 async function sandboxRequest(body) {
   const active = await refreshSession();
@@ -509,6 +519,21 @@ function renderPortfolio() {
   host.innerHTML = portfolioScreen();
   const plans = host.querySelector('[data-model-plans]');
   if (plans) mountModelPlans(plans, { holdings: model.portfolioHoldings || [], riskBand: model.riskBand, escape: esc, money });
+  const limits = host.querySelector('[data-risk-limits]');
+  if (limits) mountRiskLimits(limits, {
+    state: { limits: model.riskLimits, unavailable: model.riskLimitsUnavailable, loadError: model.riskLimitsError, riskBand: model.riskBand },
+    holdings: model.portfolioHoldings || [], escape: esc, onChange: renderPortfolio,
+    save: async values => {
+      const rows = await db(model.riskLimits ? `investor_risk_limits?user_id=eq.${encodeURIComponent(model.user.id)}&select=${riskLimitFields}` : `investor_risk_limits?select=${riskLimitFields}`,
+        { method: model.riskLimits ? 'PATCH' : 'POST', body: values, prefer: 'return=representation' });
+      if (!Array.isArray(rows) || rows.length !== 1) throw new Error('Your limits could not be saved. Refresh the page and try again.');
+      model.riskLimits = rows[0];
+    },
+    remove: async () => {
+      await db(`investor_risk_limits?user_id=eq.${encodeURIComponent(model.user.id)}`, { method: 'DELETE' });
+      model.riskLimits = null;
+    }
+  });
 }
 
 function portfolioScreen() {
@@ -530,7 +555,7 @@ function portfolioScreen() {
   const costBasis = moneySummary(summary.invested);
   const realized = summary.incomplete.size ? 'Needs earlier trade records' : moneySummary(Object.fromEntries(summary.realized));
   const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
-  const performance = portfolioPerformance(currencies, summary.incomplete) + portfolioHealthPanel(holdings, { riskBand: model.riskBand, riskBandError: model.riskBandError, escape: esc }) + '<div data-model-plans></div>';
+  const performance = limitAlertMarkup(holdings, model.riskLimits, { escape: esc }) + portfolioPerformance(currencies, summary.incomplete) + portfolioHealthPanel(holdings, { riskBand: model.riskBand, riskBandError: model.riskBandError, escape: esc }) + '<div data-model-plans></div><div data-risk-limits></div>';
   model.portfolioHoldings = holdings;
   const history = recordedPerformance(summary);
   return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" type="button" data-view="verify">Identity verification</button><button class="investor-quiet" type="button" data-view="security">Account security</button><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
@@ -615,16 +640,18 @@ async function loadAccount() {
     model.portfolioQuotes = [];
     model.watchlist.clear();
     model.riskBand = null;
+    model.riskLimits = null;
     isAdmin = false;
   }
   model.user = current.user;
   void registerDevice().catch(() => {});
-  const [profiles, transactions, watchlist, admin, risk] = await Promise.all([
+  const [profiles, transactions, watchlist, admin, risk, limits] = await Promise.all([
     db(`profiles?user_id=eq.${encodeURIComponent(model.user.id)}&select=display_name,preferred_currency&limit=1`),
     db('portfolio_transactions?select=id,instrument_id,symbol,instrument_name,asset_type,exchange,side,units,unit_price,trade_fees,currency,executed_at,created_at,note&order=executed_at.desc,created_at.desc,id.desc'),
     db('watchlist_items?select=instrument_id&order=created_at.desc'),
     db('kete_admins?select=user_id&limit=1').catch(() => []),
-    db('investor_risk_assessments?select=risk_band&order=created_at.desc,id.desc&limit=1').catch(() => null)
+    db('investor_risk_assessments?select=risk_band&order=created_at.desc,id.desc&limit=1').catch(() => null),
+    db(`investor_risk_limits?select=${riskLimitFields}&limit=1`).catch(error => (missingTable(error) ? 'unavailable' : null))
   ]);
   if (session()?.user?.id !== current.user?.id) return;
   if (isAdmin && admin.length !== 1) clearPrivateMarket();
@@ -634,6 +661,9 @@ async function loadAccount() {
   model.watchlist = new Set((watchlist || []).map(item => item.instrument_id));
   model.riskBand = risk?.[0]?.risk_band || null;
   model.riskBandError = risk === null;
+  model.riskLimitsUnavailable = limits === 'unavailable';
+  model.riskLimitsError = limits === null;
+  model.riskLimits = Array.isArray(limits) ? limits[0] || null : null;
 }
 
 function clearPrivateMarket() {

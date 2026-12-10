@@ -128,7 +128,7 @@ export const checklistMilestones = {
     [50, 'Risk diagnostics and neutral repair prompts run on recorded holdings and the saved risk profile, falling back to recorded cost when prices are unavailable. Verify them with approved customer prices and broker holdings.'],
     [25, 'Sell-time coaching on verified declines is in place, with neutral-wording and user-control tests. Add goal-linked coaching that uses saved goals and dated market events.'],
     [100, 'Preview verified expandable explanations with an example, key terms to check, and source links for each investment type.'],
-    [25, 'Connect the questionnaire to live portfolio risk measures and verify limits, alert behavior, and user controls.'],
+    [75, 'Investors set their own limits for largest holding, growth-asset share and minimum holdings, starting from values suggested by their risk band. Breaches appear per currency and in an in-app alert they can turn off; no emails or push messages are sent. Migration 20261210170000_investor_risk_limits passed owner-only and validation tests in PGlite. Apply it, then verify save, alert and removal on a signed-in Preview account.', 'Approve applying migration 20261210170000_investor_risk_limits to the hosted Supabase project.'],
     [0, 'Implement jurisdiction-specific rules with professional review and test tax lots, eligibility, portability, and disclosures.'],
     [100, 'Verified in Preview with monthly contributions, an editable horizon, and a year-by-year breakdown.']
   ]

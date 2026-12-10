@@ -261,3 +261,10 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .model-plan-fit { font-weight: 700; font-size: 13.5px; color: var(--kete-navy); }
 .model-plan-fit[data-status="higher_risk"] { color: #9b2c1c; }
 .model-plan-fit[data-status="needs_profile"] { color: #7d5a00; }
+.limit-alert { margin: 0 0 18px; padding: 12px 16px; border: 1px solid #f1c7bf; border-left: 4px solid #c0392b; border-radius: 8px; background: #fdf1ee; color: #5c1d12; }
+.limit-alert strong { display: block; margin-bottom: 4px; }
+.limit-alert ul { margin: 4px 0; padding-left: 18px; font-size: 13.5px; }
+.limit-alert p { margin: 6px 0 0; font-size: 12.5px; }
+.risk-limit-form fieldset { border: 0; padding: 0; margin: 0; }
+.risk-limit-form .risk-limit-toggle { display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: 600; margin: 8px 0; }
+.risk-limit-form .risk-limit-toggle input { width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; accent-color: var(--kete-navy); }
