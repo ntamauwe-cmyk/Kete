@@ -103,7 +103,7 @@ export const checklistMilestones = {
   ],
   '1L': [
     [0, 'Connect staffed chat with routing, hours, and conversation history. Verify escalation to an agent.'],
-    [25, 'Support mailbox accounts@ketecapital.com is set as the help centre contact. The domain receives mail through Spacemail (MX and SPF records published). Ticket intake, response times and delivery still need to be verified with whoever answers it.', 'Name who answers accounts@ketecapital.com, the response time to promise, and send a test message to confirm delivery.'],
+    [50, 'Kete account emails now go out from ketecapital.com through Resend (domain verified with DKIM, SPF and DMARC; Supabase Auth uses Resend SMTP), and a device verification email requested at 22:51 UTC on 10 December 2026 arrived from Kete Capital. Support mailbox accounts@ketecapital.com is set as the help centre contact. The domain receives mail through Spacemail (MX and SPF records published). Ticket intake, response times and delivery still need to be verified with whoever answers it.', 'Name who answers accounts@ketecapital.com, the response time to promise, and send a test message to confirm delivery.'],
     [0, 'Provision staffed phone support and verify call routing and fallback during closed hours.'],
     [75, 'Help centre at #help, linked from every page footer. It answers only from 15 reviewed Kete articles, names the source article and where it applies, declines investment advice, sends money, order and identity questions to the provider, and hands off rather than guessing. Handoff now points to accounts@ketecapital.com.', 'Confirm the mailbox is staffed so a handoff reaches a person.']
   ],
