@@ -103,9 +103,9 @@ export const checklistMilestones = {
   ],
   '1L': [
     [0, 'Connect staffed chat with routing, hours, and conversation history. Verify escalation to an agent.'],
-    [0, 'Configure the customer support mailbox and verify ticket intake, response, and delivery.'],
+    [25, 'Support mailbox accounts@ketecapital.com is set as the help centre contact. The domain receives mail through Spacemail (MX and SPF records published). Ticket intake, response times and delivery still need to be verified with whoever answers it.', 'Name who answers accounts@ketecapital.com, the response time to promise, and send a test message to confirm delivery.'],
     [0, 'Provision staffed phone support and verify call routing and fallback during closed hours.'],
-    [50, 'Help centre at #help, linked from every page footer. It answers only from 15 reviewed Kete articles, names the source article and where it applies, declines investment advice, sends money, order and identity questions to the provider, and hands off rather than guessing. The handoff needs a staffed support mailbox before this can be complete.', 'Provide the support mailbox address (set VITE_SUPPORT_EMAIL) and who answers it.']
+    [75, 'Help centre at #help, linked from every page footer. It answers only from 15 reviewed Kete articles, names the source article and where it applies, declines investment advice, sends money, order and identity questions to the provider, and hands off rather than guessing. Handoff now points to accounts@ketecapital.com.', 'Confirm the mailbox is staffed so a handoff reaches a person.']
   ],
   '2': [
     [0, 'Connect licensed news, fundamentals, and historical data. Verify citations, uncertainty, and unsupported explanations.'],

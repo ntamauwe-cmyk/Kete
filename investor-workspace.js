@@ -844,7 +844,7 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
     mountLearnWorkspace(host);
     window.scrollTo(0, 0);
   } else if (view === 'help') {
-    mountHelpCentre(host, { escape: esc, supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || '' });
+    mountHelpCentre(host, { escape: esc, supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || 'accounts@ketecapital.com' });
     window.scrollTo(0, 0);
   } else if (view === 'watchlist') {
     if (!model.user) {
