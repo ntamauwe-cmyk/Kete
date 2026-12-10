@@ -89,7 +89,7 @@ export function mountModelPlans(host, { holdings, riskBand, goals = [], escape: 
   host.innerHTML = `<section class="investor-panel model-plans" aria-labelledby="modelPlansTitle">
     <div class="investor-panel-head"><div><span class="investor-kicker">DIVERSIFICATION</span><h2 id="modelPlansTitle">Model plans</h2></div></div>
     <p class="investor-panel-copy">${held.length ? 'Compare your holdings with a conservative, balanced or aggressive asset-class mix.' : 'You have no recorded holdings yet. Choose a conservative, balanced or aggressive asset-class mix and see how a first deposit could follow it.'}</p>
-    <form class="planning-form model-plan-form">
+    <form class="planning-form model-plan-form" data-preserve="model-plans">
       <div class="planning-fields">
         <label>Plan<select name="plan">${Object.entries(modelPlans).map(([key, plan]) => `<option value="${key}"${key === initial ? ' selected' : ''}>${esc(plan.name)}</option>`).join('')}</select></label>
         <label>Currency<select name="currency">${currencies.map(code => `<option>${esc(code)}</option>`).join('')}</select></label>

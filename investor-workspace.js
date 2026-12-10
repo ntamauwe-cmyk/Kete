@@ -10,6 +10,7 @@ import { taxLotsMarkup } from './tax-lots.js';
 import { mountStatement } from './account-statement.js';
 import { currencies as planningCurrencies } from './wealth-planning.js';
 import { deletionBlocker } from './trade-records.js';
+import { captureInputs, restoreInputs, trackEdits } from './preserve-inputs.js';
 import { summarizeRecordedTrades } from './portfolio-ledger.js';
 import { companyResearchSymbol, mountCompanyResearch, researchListingSymbol } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
@@ -521,6 +522,7 @@ function recordedPerformance(summary) {
 }
 
 function renderPortfolio() {
+  const kept = model.view === 'portfolio' ? captureInputs(host) : null;
   host.innerHTML = portfolioScreen();
   const plans = host.querySelector('[data-model-plans]');
   if (plans) mountModelPlans(plans, { holdings: model.portfolioHoldings || [], riskBand: model.riskBand, goals: model.goals || [], escape: esc, money, contribution: contributionMarkup, currencyOptions: planningCurrencies, preferredCurrency: model.profile?.preferred_currency });
@@ -557,6 +559,7 @@ function renderPortfolio() {
       model.goals = [];
     }
   });
+  if (kept) restoreInputs(host, kept, { onShown: key => { if (key === 'statement') host.querySelector('.statement-form')?.requestSubmit(); } });
 }
 
 function portfolioScreen() {
@@ -1334,6 +1337,7 @@ document.addEventListener('input', event => {
 });
 
 if (supabaseUrl && supabaseKey && host) {
+  trackEdits(host);
   window.addEventListener('storage', event => {
     if (event.key !== sessionKey || !isAdmin || session()?.user?.id === model.user?.id) return;
     clearPrivateMarket();

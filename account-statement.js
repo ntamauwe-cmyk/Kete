@@ -109,7 +109,7 @@ export function mountStatement(host, { trades, holder, escape: esc, money, downl
   host.innerHTML = `<section class="investor-panel statement-panel" aria-labelledby="statementPanelTitle">
     <div class="investor-panel-head"><div><span class="investor-kicker">DOCUMENTS</span><h2 id="statementPanelTitle">Account statement</h2></div></div>
     <p class="investor-panel-copy">Create a dated statement of the trades you recorded. Save it as a PDF from the print dialog, or download a CSV for a spreadsheet.</p>
-    <form class="planning-form statement-form" novalidate>
+    <form class="planning-form statement-form" data-preserve="statement" novalidate>
       <div class="planning-fields">
         <label>From<input name="from" type="date" required value="${esc(yearStart)}" max="${esc(today)}"></label>
         <label>To<input name="to" type="date" required value="${esc(today)}" max="${esc(today)}"></label>
@@ -119,7 +119,7 @@ export function mountStatement(host, { trades, holder, escape: esc, money, downl
         <button class="investor-quiet" type="button" data-statement-csv disabled>Download CSV</button></div>
     </form>
     <p class="verification-status" data-statement-status role="status" aria-live="polite"></p>
-    <div data-statement-output></div>
+    <div data-statement-output data-preserve-shown="statement"></div>
   </section>`;
   const form = host.querySelector('form');
   const status = host.querySelector('[data-statement-status]');

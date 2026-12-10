@@ -71,7 +71,7 @@ export function mountRiskLimits(host, { state, holdings, save, remove, escape: e
     <p class="investor-panel-copy">Set limits for your own portfolio. Suggested starting values come from your ${state.riskBand ? esc(state.riskBand) : 'balanced (no questionnaire yet)'} risk profile; you can change them.</p>
     ${state.unavailable ? '<p class="health-note">Saving personal limits needs a Kete database update that is awaiting approval. Your holdings are unaffected.</p>' : ''}
     ${state.loadError ? '<p class="health-note">Your saved limits could not be loaded. Refresh the page to try again; Kete will not overwrite limits it cannot see.</p>' : ''}
-    <form class="planning-form risk-limit-form">
+    <form class="planning-form risk-limit-form" data-preserve="risk-limits">
       <fieldset ${state.unavailable || state.loadError ? 'disabled' : ''}>
         <legend class="sr-only">Risk limits</legend>
         <div class="planning-fields">
@@ -98,7 +98,7 @@ export function mountRiskLimits(host, { state, holdings, save, remove, escape: e
     try { values = validateLimits(Object.fromEntries(new FormData(form))); } catch (error) { status.textContent = error.message; return; }
     form.querySelector('fieldset').disabled = true;
     status.textContent = 'Saving your limits…';
-    try { await save(values); onChange(); } catch (error) { status.textContent = error.message || 'Your limits could not be saved.'; form.querySelector('fieldset').disabled = false; }
+    try { await save(values); delete form.dataset.edited; onChange(); } catch (error) { status.textContent = error.message || 'Your limits could not be saved.'; form.querySelector('fieldset').disabled = false; }
   });
   host.querySelector('[data-limits-defaults]').addEventListener('click', () => {
     const defaults = defaultLimits(state.riskBand);
@@ -108,6 +108,6 @@ export function mountRiskLimits(host, { state, holdings, save, remove, escape: e
   host.querySelector('[data-limits-remove]')?.addEventListener('click', async () => {
     form.querySelector('fieldset').disabled = true;
     status.textContent = 'Removing your limits…';
-    try { await remove(); onChange(); } catch (error) { status.textContent = error.message || 'Your limits could not be removed.'; form.querySelector('fieldset').disabled = false; }
+    try { await remove(); delete form.dataset.edited; onChange(); } catch (error) { status.textContent = error.message || 'Your limits could not be removed.'; form.querySelector('fieldset').disabled = false; }
   });
 }

@@ -65,7 +65,7 @@ export function taxLotsMarkup(trades, { prices = new Map(), escape: esc, money, 
       <td>${esc(money(lot.costPerUnit, listing.currency))}</td><td>${esc(money(lot.cost, listing.currency))}</td>
       <td>${lot.gain === null ? 'Price unavailable' : esc(money(lot.gain, listing.currency))}</td><td>${esc(lot.daysHeld)} days</td></tr>`).join('');
     const disposals = listing.disposals.map(sale => `<li>${esc(date(sale.sold))}: sold ${esc(sale.units)} from ${sale.lots.length} lot${sale.lots.length === 1 ? '' : 's'}, FIFO result ${esc(money(sale.gain, listing.currency))}${sale.unmatchedUnits ? ` · ${esc(sale.unmatchedUnits)} units have no recorded purchase` : ''}</li>`).join('');
-    return `<details class="tax-lot-listing"><summary><strong>${esc(listing.symbol)}</strong> · ${esc(listing.currency)} · ${lots.length} open lot${lots.length === 1 ? '' : 's'}${listing.incomplete ? ' · needs earlier purchase records' : ''}</summary>
+    return `<details class="tax-lot-listing" data-preserve="lots:${esc(listing.key)}"><summary><strong>${esc(listing.symbol)}</strong> · ${esc(listing.currency)} · ${lots.length} open lot${lots.length === 1 ? '' : 's'}${listing.incomplete ? ' · needs earlier purchase records' : ''}</summary>
       ${lots.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th scope="col">Acquired</th><th scope="col">Units</th><th scope="col">Cost per unit</th><th scope="col">Lot cost</th><th scope="col">Unrealized result</th><th scope="col">Held</th></tr></thead><tbody>${lotRows}</tbody></table></div>` : '<p class="health-note">No open lots.</p>'}
       ${disposals ? `<ul class="tax-lot-sales">${disposals}</ul>` : ''}</details>`;
   }).join('');
