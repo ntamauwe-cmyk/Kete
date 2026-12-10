@@ -195,7 +195,7 @@ Remaining: verify the rules, hold and review on signed-in Preview accounts, and 
 
 **1.I.5 Session management — 75%, 10 December 2026.** Account security lists each active Supabase Auth session with its device, browser, /24 (IPv4) or /48 (IPv6) network prefix, sign-in, last activity and expiry. Investors can end one session, sign out every other session, or remove a device and all of its sessions. Ending a session deletes it from Supabase Auth so it can no longer refresh. Order routes reject it immediately; an access token already issued remains usable for other reads until it expires, normally within an hour. Normal sign-out now uses Supabase's `local` scope, so signing out on one device no longer signs out the others. A password change still ends all sessions. Remaining (migration applied 10 December 2026): verify two signed-in browsers in Preview.
 
-**1.I.6 Activity logs — 75%, 10 December 2026.** `kete_security_events` records sign-ins (method and device trust), new devices, verification requests, results and refusals, session and device revocation, sign-out, password changes, and passkey and authenticator changes. Each entry stores no email, password or full IP. Entries form a per-investor SHA-256 chain, and a trigger blocks updates and deletes, including by the table owner; entries are removed only when the Auth account is deleted. Browser-reported events are labelled separately from database-recorded ones. Investors read their own log; administrators can read all entries and recompute every chain under Launch checks. Remaining (migration applied 10 December 2026): verify events and the admin integrity check in Preview, and set an approved retention period.
+**1.I.6 Activity logs — 75%, 10 December 2026.** `kete_security_events` records sign-ins (method and device trust), new devices, verification requests, results and refusals, session and device revocation, sign-out, password changes, and passkey and authenticator changes. Each entry stores no email, password or full IP. Entries form a per-investor SHA-256 chain, and a trigger blocks updates and deletes, including by the table owner; entries are removed only when the Auth account is deleted. Browser-reported events are labelled separately from database-recorded ones. Investors read their own log; administrators can read all entries and recompute every chain under Launch checks. On the signed-in Preview (10 December 2026), sign-in and new-device events appeared in the investor's log with only a network prefix, and the administrator integrity check reported "Integrity verified: 2 events across 1 investor." Remaining: an approved retention period.
 
 - [ ] Two-factor authentication
 - [ ] Device verification
@@ -236,7 +236,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 - [ ] AI investment copilot with sourced explanations of market moves and historical context
 - [x] Plain-English investing, including annual fee examples at a selected investment amount
 - [ ] Portfolio health score
-- [ ] Goal-based investing for retirement, home purchase, education, emergency savings and relocation
+- [x] Goal-based investing for retirement, home purchase, education, emergency savings and relocation
 
 ## 3. Gaps to address
 
@@ -251,7 +251,7 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 ## 4. Next-generation features
 
 - [ ] AI financial advisor
-- [ ] Goal-based wealth planning
+- [x] Goal-based wealth planning
 - [ ] Portfolio health and repair
 - [ ] Behavioural finance coach
 - [x] Plain-language investment explanations
@@ -365,6 +365,13 @@ Evidence: `test/tax-lots.test.js` and a local browser run with figures checked b
 - It says it is not a broker statement.
 
 Evidence: `test/account-statement.test.js` and a local browser run. Remaining: provider-issued statements, a print-preview pagination check, and signed-in Preview acceptance.
+
+**Signed-in Preview acceptance, 10 December 2026** (owner's administrator account, bundle `CeVMoJ5D`):
+- **Goals (2.4 / 4.2, now 100%).** One test goal of each of the five types was created in five currencies. Monthly estimates matched a manual calculation (KES 180,000 over 7 months = 25,714.29; USD 49,000 over 157 months, rounded up = 312.11). An edited saved amount persisted after reload. All five goals were deleted, and the database confirmed none remain.
+- **Risk limits (4.6).** Suggested limits were saved, edited to 25% and reloaded, then removed. The database confirmed no row remains. A breach alert still needs an account with recorded holdings.
+- **Model plans (3.1 / 3.6).** Acceptance found the panel hidden for an empty portfolio. It now lets investors without holdings plan a first deposit in a supported currency (commit 4017622). With no risk questionnaire, the suitability gate correctly showed no plan. The questionnaire wasn't filled in for the owner, to avoid saving invented answers to a real profile.
+- **Statement (1.K.5).** A signed-in statement showed the holder's name, the period, the not-a-broker-statement notice, and correct empty states.
+- **Security (1.I.4 to 1.I.6).** Account security listed sessions with /24 prefixes, the new unverified device and the logged events. The fraud review queue loaded from the hosted tables with no cases, and the activity-log integrity check passed.
 
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
