@@ -14,7 +14,8 @@ const env = {
 };
 const buy = { action: 'submit', symbol: 'AAPL', side: 'buy', type: 'market', qty: '2', timeInForce: 'day', reference };
 const asset = { symbol: 'AAPL', class: 'us_equity', status: 'active', tradable: true };
-const position = { symbol: 'AAPL', side: 'long', asset_class: 'us_equity', qty: '5', qty_available: '3', market_value: '500' };
+const position = { symbol: 'AAPL', side: 'long', asset_class: 'us_equity', qty: '5', qty_available: '3', market_value: '500',
+  current_price: '100', lastday_price: '104', avg_entry_price: '125.5' };
 const order = { id: 'order-1', client_order_id: reference, symbol: 'AAPL', status: 'accepted', type: 'market', side: 'buy',
   qty: '2', filled_qty: '0', time_in_force: 'day', asset_class: 'us_equity' };
 
@@ -164,6 +165,7 @@ test('returns virtual cash, positions and current order leg status without accou
   assert.equal(result.body.account.cash, '10000');
   assert.equal(result.body.account.account_number, undefined);
   assert.equal(result.body.positions[0].available, '3');
+  assert.deepEqual([result.body.positions[0].price, result.body.positions[0].lastdayPrice, result.body.positions[0].avgEntryPrice], ['100', '104', '125.5']);
   assert.equal(result.body.orders[0].legs[0].stopPrice, '100');
   assert.deepEqual(mock.posts, []);
 });

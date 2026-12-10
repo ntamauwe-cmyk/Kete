@@ -271,6 +271,34 @@ Remaining:
 - 3.3: model allocations and approved suitability review.
 - 4.3: approved customer prices and broker holdings.
 
+**3.2 Behavioural coaching and sell-time prompts (75%) and 4.4 behavioural finance coach (25%) — 10 December 2026.** `sell-coaching.js` calculates declines from figures the provider reports.
+
+When questions appear:
+- **Alpaca paper:** current price against the prior close and against the average entry price.
+- **MyStocks:** valued, non-stale holdings against invested capital in USD.
+- **Thresholds:** a fall of 5% or more in the session, or 20% or more below cost.
+- **No prompt** is shown when a figure, its observation time or the position is missing.
+
+What the prompt contains:
+- the facts, with source and time;
+- three neutral questions;
+- a balancing statement that selling can be the right decision.
+
+The prompt sits inside the existing review and adds no extra step, delay or confirmation. "Don't show these questions" turns it off and can be reversed.
+
+Evidence:
+- `test/sell-coaching.test.js` covers the calculations, missing data, neutral wording, escaping and the user control.
+- The Alpaca server test covers the new broker fields.
+- A local browser run of the real Alpaca ticket with a mocked paper account checked that:
+  - buy orders show no prompt;
+  - a 10% session fall shows the prompt;
+  - the sale submits in one click with the prompt on or off;
+  - the off setting is remembered.
+
+Remaining:
+- 3.2: signed-in Preview acceptance with paper positions.
+- 4.4: goal-linked coaching.
+
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
 ## Preview verification outside launch sign-off

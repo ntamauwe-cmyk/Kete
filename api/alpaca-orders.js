@@ -147,7 +147,8 @@ async function snapshot(headers) {
     account: { cash: account.cash, equity: account.equity, buyingPower: account.buying_power, currency: account.currency,
       status: account.status, tradingBlocked: Boolean(account.trading_blocked || account.account_blocked) },
     positions: positions.filter(row => row.asset_class === 'us_equity').map(row => ({ symbol: row.symbol, side: row.side,
-      quantity: row.qty, available: row.qty_available, price: row.current_price, value: row.market_value, gain: row.unrealized_pl })),
+      quantity: row.qty, available: row.qty_available, price: row.current_price, value: row.market_value, gain: row.unrealized_pl,
+      avgEntryPrice: row.avg_entry_price ?? null, lastdayPrice: row.lastday_price ?? null })),
     orders: orders.filter(isOrder).map(row => formatOrder(row)),
     checkedAt: new Date().toISOString()
   };

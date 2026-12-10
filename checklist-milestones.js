@@ -115,7 +115,7 @@ export const checklistMilestones = {
   ],
   '3': [
     [25, 'Connect verified holdings and goals to an approved suitability workflow. Review recommendations, disclosures, and jurisdiction limits.'],
-    [0, 'Use verified declines to trigger neutral prompts. Test that users can still complete the sell flow without pressure.'],
+    [75, 'Alpaca paper and MyStocks sell reviews show neutral questions after a provider-reported fall of 5% or more from the prior close, or 20% or more below cost, with source and time. The sale still submits in one click, and investors can turn the questions off. Verify with live paper positions in the signed-in Preview.'],
     [50, 'Concentration, spread and risk-band mismatch rules produce neutral review prompts. Seven representative portfolios pass tests, including single stocks, all-bond growth, near-band edges, unpriced and multi-currency cases. Connect prompts to model allocations and approved suitability review.'],
     [100, 'Preview verified all seven sourced explainers, including corporate bonds, debentures, mutual funds, and Treasury bills.'],
     [50, 'Verify the inflation calculator, then connect an official dated CPI series to show an observed purchasing-power change.'],
@@ -126,7 +126,7 @@ export const checklistMilestones = {
     [0, 'Obtain compliance sign-off for the advice scope. Verify grounded outputs, disclosures, human review, and suitability restrictions.'],
     [50, 'Verify a test account can create, edit, reload, and track private goals across all supported categories.'],
     [50, 'Risk diagnostics and neutral repair prompts run on recorded holdings and the saved risk profile, falling back to recorded cost when prices are unavailable. Verify them with approved customer prices and broker holdings.'],
-    [0, 'Build coaching around stated goals and verified market events. Test user controls and neutral wording.'],
+    [25, 'Sell-time coaching on verified declines is in place, with neutral-wording and user-control tests. Add goal-linked coaching that uses saved goals and dated market events.'],
     [100, 'Preview verified expandable explanations with an example, key terms to check, and source links for each investment type.'],
     [25, 'Connect the questionnaire to live portfolio risk measures and verify limits, alert behavior, and user controls.'],
     [0, 'Implement jurisdiction-specific rules with professional review and test tax lots, eligibility, portability, and disclosures.'],

@@ -1,5 +1,6 @@
 import { buildPaperOrder, paperCanCancel, paperOrderReference } from './alpaca-order-details.js';
 import './alpaca-orders.css';
+import { alpacaDecline, coachingEnabled, sellPrompt, sellPromptMarkup, setCoaching } from './sell-coaching.js';
 
 const pendingKey = 'kete.alpaca.pending-reference';
 const orderTypes = {
@@ -75,6 +76,7 @@ function reviewMarkup(order, type) {
     <h3>${esc(capitalized(order.side))} ${esc(order.qty)} ${esc(order.symbol)}</h3>
     <p>${esc(parts.join(' · '))}</p>
     ${notes.length ? `<p class="provider-note">${esc(notes.join(' '))}</p>` : ''}
+    ${order.side === 'sell' ? '<div data-alpaca-coaching></div>' : ''}
     <div class="provider-actions alpaca-review-actions">
       <button type="button" class="investor-primary" data-alpaca-confirm>Submit paper order</button>
       <button type="button" class="investor-quiet" data-alpaca-edit>Edit order</button>
@@ -156,6 +158,22 @@ export function mountAlpacaOrders(host, { request }) {
   let pending = storedReference();
   let review = null;
   let selected = null;
+  let positions = [];
+  let positionsAt = null;
+
+  function coachingStorage() {
+    try { return window.localStorage; } catch { return null; }
+  }
+
+  // Neutral questions shown alongside a sell review after a broker-reported decline. They never gate the order.
+  function showCoaching() {
+    const target = reviewArea.querySelector('[data-alpaca-coaching]');
+    if (!target || !review) return;
+    const position = positions.find(row => row.symbol === String(review.symbol).trim().toUpperCase());
+    const prompt = sellPrompt(alpacaDecline(position, positionsAt));
+    const enabled = coachingEnabled(coachingStorage());
+    target.innerHTML = prompt || !enabled ? sellPromptMarkup(prompt, { enabled, escape: esc }) : '';
+  }
 
   function message(target, value, error = false) {
     target.textContent = value;
@@ -240,6 +258,8 @@ export function mountAlpacaOrders(host, { request }) {
       find('[data-alpaca-account]').innerHTML = accountMarkup(data);
       find('[data-alpaca-history]').innerHTML = ordersMarkup(data.orders);
       find('[data-alpaca-positions]').innerHTML = positionsMarkup(data.positions);
+      positions = Array.isArray(data.positions) ? data.positions : [];
+      positionsAt = new Date();
       available = data.account.status === 'ACTIVE' && !data.account.tradingBlocked;
       message(accountStatus, available ? '' : 'Alpaca has restricted paper order submission for this account.');
     } catch (error) {
@@ -340,6 +360,7 @@ export function mountAlpacaOrders(host, { request }) {
       const order = buildPaperOrder(details);
       review = details;
       reviewArea.innerHTML = reviewMarkup(order, details.type);
+      showCoaching();
       reviewArea.querySelector('[data-alpaca-confirm]').focus();
       message(tradeStatus, '');
     } catch (error) {
@@ -352,6 +373,11 @@ export function mountAlpacaOrders(host, { request }) {
     if (!button) return;
     if (button.matches('[data-alpaca-refresh]')) void refresh();
     if (button.matches('[data-alpaca-confirm]')) void submitOrder();
+    if (button.matches('[data-coaching-toggle]')) {
+      setCoaching(coachingStorage(), button.dataset.coachingToggle === 'on');
+      showCoaching();
+      reviewArea.querySelector('[data-alpaca-confirm]')?.focus();
+    }
     if (button.matches('[data-alpaca-lookup]')) void checkOrder(button.dataset.alpacaLookup, button);
     if (button.matches('[data-alpaca-cancel]')) void cancelOrder(button);
     if (button.matches('[data-alpaca-edit]')) {

@@ -82,3 +82,9 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+.sell-coaching { margin: 12px 0; padding: 12px 14px; border: 1px solid #e6dcc0; border-left: 3px solid #e0a100; border-radius: 8px; background: #fffaf0; }
+.sell-coaching h4 { margin: 0 0 6px; font: 700 14px 'DM Sans', sans-serif; color: #13254a; }
+.sell-coaching p, .sell-coaching li { margin: 4px 0; font-size: 13px; line-height: 1.5; color: #36405a; }
+.sell-coaching ul { margin: 6px 0; padding-left: 18px; }
+.sell-coaching-source { font-size: 12px !important; color: #5b6475 !important; }
+.coaching-off { margin: 8px 0; font-size: 12.5px; color: #5b6475; }

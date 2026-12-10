@@ -1,3 +1,4 @@
+import { coachingEnabled, myStocksDecline, sellPrompt, sellPromptMarkup, setCoaching } from './sell-coaching.js';
 import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountChartWorkspace } from './chart-workspace.js';
 import { mountAlpacaOrders } from './alpaca-orders.js';
@@ -181,7 +182,20 @@ function snapshotView(data) {
   </section>`;
 }
 
-function quoteView(q) {
+function coachingStorage() {
+  try { return window.localStorage; } catch { return null; }
+}
+
+// Neutral questions for a sell quote after a MyStocks-reported loss. They sit beside, never in front of, the confirm button.
+function sellCoaching(q, holdings) {
+  if (q.side !== 'SELL') return '';
+  const holding = holdings.find(row => row.symbol === q.symbol);
+  const prompt = sellPrompt(myStocksDecline(holding));
+  const enabled = coachingEnabled(coachingStorage());
+  return prompt || !enabled ? `<div data-mystocks-coaching>${sellPromptMarkup(prompt, { enabled, escape: esc })}</div>` : '';
+}
+
+function quoteView(q, holdings = []) {
   const unavailable = q.side === 'BUY' ? 'MyStocks reports insufficient virtual buying power.' :
     q.heldUnits === null ? 'MyStocks did not confirm units available to sell.' :
       `MyStocks reported ${q.heldUnits} units held and did not approve this sell quote.`;
@@ -192,6 +206,7 @@ function quoteView(q) {
       <div><dt>${q.side === 'BUY' ? 'Total cost' : 'Estimated proceeds'}</dt><dd>${money(q.amountUsd)}</dd></div>
     </dl>
     <p class="provider-note">Delayed quote · ${esc(time(q.asOf))} · expires ${esc(time(q.expiresAt))}.${q.stale ? ' MyStocks marked this price stale.' : ''}</p>
+    ${sellCoaching(q, holdings)}
     ${q.confirmation ? '<button type="button" class="investor-primary" data-provider-action="submit">Confirm simulated order</button>' :
       `<p class="negative">${esc(unavailable)}</p>`}
   </section>`;
@@ -259,6 +274,7 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
   let busy = false;
   let quoteFormVersion = 0;
   let pendingOrder = null;
+  let holdings = [];
 
   const message = (text, error = false) => {
     status.textContent = text;
@@ -289,7 +305,7 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
           return;
         }
         quote = nextQuote;
-        target.innerHTML = quoteView(quote);
+        target.innerHTML = quoteView(quote, holdings);
         if (nextQuote.confirmation) window.setTimeout(() => {
           if (quote !== nextQuote || !target.isConnected) return;
           quote = null;
@@ -324,6 +340,7 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
       quote = null;
       const snapshot = await sandbox({ action: action === 'create' ? 'create' : 'snapshot' });
       content.innerHTML = snapshotView(snapshot);
+      holdings = Array.isArray(snapshot.holdings) ? snapshot.holdings : [];
       const picker = content.querySelector('[data-order-picker]');
       if (picker) {
         const form = content.querySelector('[data-provider-form="quote"]');
@@ -355,6 +372,13 @@ export function mountProviderWorkspace(host, { isAdmin, signedIn, sandbox, alpac
   }
 
   view.addEventListener('click', event => {
+    const toggle = event.target.closest('[data-mystocks-coaching] [data-coaching-toggle]');
+    if (toggle && quote) {
+      setCoaching(coachingStorage(), toggle.dataset.coachingToggle === 'on');
+      const area = toggle.closest('[data-mystocks-coaching]');
+      area.innerHTML = sellPromptMarkup(sellPrompt(myStocksDecline(holdings.find(row => row.symbol === quote.symbol))), { enabled: coachingEnabled(coachingStorage()), escape: esc });
+      return;
+    }
     const button = event.target.closest('[data-provider-action]');
     if (button) run(button.dataset.providerAction, {}, button);
   });
