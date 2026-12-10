@@ -50,3 +50,16 @@ test('one-step execution stays gated until a provider approves basket orders', (
   assert.equal(executionHandoff.available, false);
   assert.match(executionHandoff.message, /provider to approve basket orders/);
 });
+
+test('investors without holdings can still plan a first deposit in a supported currency', async () => {
+  const { mountModelPlans } = await import('../model-allocations.js');
+  const host = { innerHTML: '', replaced: 0, replaceChildren() { this.replaced++; this.innerHTML = ''; }, querySelector: () => null };
+  mountModelPlans(host, { holdings: [], riskBand: 'balanced', escape: v => String(v), money: String });
+  assert.equal(host.replaced, 1, 'without a contribution helper or holdings the panel stays empty');
+  let rendered = '';
+  const fake = { set innerHTML(v) { rendered = v; }, get innerHTML() { return rendered; }, replaceChildren() {}, querySelector() { throw new Error('stop after markup'); } };
+  assert.throws(() => mountModelPlans(fake, { holdings: [], riskBand: 'balanced', escape: v => String(v), money: String, contribution: () => '', currencyOptions: ['NGN', 'USD', 'KES'], preferredCurrency: 'USD' }), /stop after markup/);
+  assert.match(rendered, /no recorded holdings yet/);
+  assert.ok(rendered.indexOf('<option>USD</option>') < rendered.indexOf('<option>NGN</option>'), 'preferred currency first');
+  assert.doesNotMatch(rendered, /<option>EUR<\/option>/);
+});

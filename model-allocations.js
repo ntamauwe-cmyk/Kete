@@ -79,13 +79,16 @@ export function plansMatchHealthLimits() {
 const pct = value => `${value.toFixed(1)}%`;
 
 // Portfolio page panel. escape must HTML-escape any value. Interactions stay inside the panel.
-export function mountModelPlans(host, { holdings, riskBand, goals = [], escape: esc, money, contribution }) {
-  const currencies = [...new Set(holdings.filter(row => row.units > 0).map(row => row.currency))].sort();
+// currencyOptions lists the currencies an investor without holdings can plan in; preferredCurrency is shown first.
+export function mountModelPlans(host, { holdings, riskBand, goals = [], escape: esc, money, contribution, currencyOptions = [], preferredCurrency }) {
+  const held = [...new Set(holdings.filter(row => row.units > 0).map(row => row.currency))].sort();
+  const fallback = [...new Set([preferredCurrency, ...currencyOptions].filter(code => currencyOptions.includes(code)))];
+  const currencies = held.length ? held : contribution ? fallback : [];
   if (!currencies.length) { host.replaceChildren(); return; }
   const initial = Object.hasOwn(modelPlans, riskBand ?? '') ? riskBand : 'balanced';
   host.innerHTML = `<section class="investor-panel model-plans" aria-labelledby="modelPlansTitle">
     <div class="investor-panel-head"><div><span class="investor-kicker">DIVERSIFICATION</span><h2 id="modelPlansTitle">Model plans</h2></div></div>
-    <p class="investor-panel-copy">Compare your holdings with a conservative, balanced or aggressive asset-class mix.</p>
+    <p class="investor-panel-copy">${held.length ? 'Compare your holdings with a conservative, balanced or aggressive asset-class mix.' : 'You have no recorded holdings yet. Choose a conservative, balanced or aggressive asset-class mix and see how a first deposit could follow it.'}</p>
     <form class="planning-form model-plan-form">
       <div class="planning-fields">
         <label>Plan<select name="plan">${Object.entries(modelPlans).map(([key, plan]) => `<option value="${key}"${key === initial ? ' selected' : ''}>${esc(plan.name)}</option>`).join('')}</select></label>
@@ -121,7 +124,11 @@ export function mountModelPlans(host, { holdings, riskBand, goals = [], escape: 
       contributionArea.innerHTML = contribution({ planKey: key, currency: form.elements.currency.value, amount: form.elements.contribution.valueAsNumber, holdings, goals, escape: esc, money });
     }
     const gaps = planGaps(holdings, key, form.elements.currency.value);
-    if (!gaps) { gapsArea.innerHTML = '<p class="health-note">These holdings have no value to compare yet.</p>'; return; }
+    if (!gaps) {
+      const hasRows = holdings.some(row => row.currency === form.elements.currency.value && row.units > 0);
+      gapsArea.innerHTML = `<p class="health-note">${hasRows ? 'These holdings have no value to compare yet.' : `You have no ${esc(form.elements.currency.value)} holdings yet.${contribution ? ' Enter an amount above to see how a first deposit could follow this plan.' : ''}`}</p>`;
+      return;
+    }
     gapsArea.innerHTML = `<div class="investor-table-wrap"><table class="investor-table"><thead><tr>
       <th scope="col">Asset class</th><th scope="col">Now</th><th scope="col">Plan</th><th scope="col">Change to match the plan</th></tr></thead><tbody>
       ${gaps.lines.map(line => `<tr><th scope="row">${esc(line.label)}</th><td>${pct(line.currentPct)}</td><td>${line.targetPct}%</td>

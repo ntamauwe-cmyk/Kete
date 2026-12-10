@@ -8,6 +8,7 @@ import { limitAlertMarkup, mountRiskLimits } from './risk-limits.js';
 import { contributionMarkup } from './next-contribution.js';
 import { taxLotsMarkup } from './tax-lots.js';
 import { mountStatement } from './account-statement.js';
+import { currencies as planningCurrencies } from './wealth-planning.js';
 import { summarizeRecordedTrades } from './portfolio-ledger.js';
 import { companyResearchSymbol, mountCompanyResearch, researchListingSymbol } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
@@ -521,7 +522,7 @@ function recordedPerformance(summary) {
 function renderPortfolio() {
   host.innerHTML = portfolioScreen();
   const plans = host.querySelector('[data-model-plans]');
-  if (plans) mountModelPlans(plans, { holdings: model.portfolioHoldings || [], riskBand: model.riskBand, goals: model.goals || [], escape: esc, money, contribution: contributionMarkup });
+  if (plans) mountModelPlans(plans, { holdings: model.portfolioHoldings || [], riskBand: model.riskBand, goals: model.goals || [], escape: esc, money, contribution: contributionMarkup, currencyOptions: planningCurrencies, preferredCurrency: model.profile?.preferred_currency });
   const statement = host.querySelector('[data-statement]');
   if (statement) mountStatement(statement, {
     trades: model.transactions, holder: model.profile?.display_name || '', escape: esc, money,
