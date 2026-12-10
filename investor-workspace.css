@@ -229,3 +229,25 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .fraud-decision select, .fraud-decision input { border: 1px solid #dedbd2; border-radius: 6px; background: #fffefa; padding: 7px 8px; font: 500 12px 'DM Sans', sans-serif; color: #1d2d46; }
 .fraud-decision input { flex: 1; min-width: 160px; }
 .security-pill.medium { background: #eef0f7; color: #26386e; }
+.portfolio-health .health-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.health-currency { border: 1px solid #e6e1d4; border-radius: 10px; padding: 16px; background: #fffefa; }
+.health-score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.health-score span { font: 600 11px 'DM Sans', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #5b6475; flex-basis: 100%; }
+.health-score strong { font: 700 34px 'DM Sans', sans-serif; color: #13254a; }
+.health-score strong small { font-size: 14px; color: #5b6475; font-weight: 600; }
+.health-grade { font-style: normal; font: 700 12px 'DM Sans', sans-serif; padding: 3px 9px; border-radius: 999px; }
+.health-grade.good { background: #e5f4ea; color: #1d6b3a; }
+.health-grade.fair { background: #fff3d6; color: #7d5a00; }
+.health-grade.low { background: #fde8e4; color: #9b2c1c; }
+.health-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.health-checks li { border-left: 3px solid #c9c4b6; padding: 4px 0 4px 12px; }
+.health-checks li.health-pass { border-color: #2f8a52; }
+.health-checks li.health-review { border-color: #e0a100; }
+.health-checks li.health-concern { border-color: #c0392b; }
+.health-checks li > div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.health-status { font: 600 12px 'DM Sans', sans-serif; color: #44506a; }
+.health-checks p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #36405a; }
+.health-review { color: #1d2d46; }
+.health-note, .health-disclaimer { font-size: 12.5px; color: #5b6475; line-height: 1.5; }
+.health-disclaimer { margin-top: 14px; }
+@media (max-width: 640px) { .portfolio-health .health-grid { grid-template-columns: 1fr; } .health-score strong { font-size: 28px; } }

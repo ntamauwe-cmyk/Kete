@@ -252,6 +252,25 @@ Test deposits and withdrawals per supported route. Confirm the named provider re
 - [ ] Tax optimization suggestions
 - [x] Scenario simulator with recurring contribution and time horizon inputs
 
+**2.3 Portfolio health score (75%), 3.3 health warnings and repair suggestions (50%) and 4.3 portfolio health and repair (50%) — 10 December 2026.** `portfolio-health.js` scores each currency portfolio from 0 to 100 using four fixed, explainable checks:
+- the largest holding (review above 20%, concern above 35%);
+- effective number of holdings (1/HHI; review below 8, concern below 4);
+- growth-asset share against the investor's stated risk band (Conservative 0–40%, Balanced 30–70%, Growth 50–100%, with a 15-point review margin);
+- price coverage.
+
+How the score is built:
+- Weights use market value only when every holding in that currency is priced, and otherwise recorded cost.
+- Checks without the data they need are excluded and explained rather than guessed.
+- Currencies are never combined without a dated rate.
+- Review prompts are neutral and name no investment to buy or sell. A disclaimer states the result is not personal advice.
+
+Evidence: `test/portfolio-health.test.js` covers seven representative portfolios and HTML escaping. The local preview rendered a two-currency example with correct scores.
+
+Remaining:
+- 2.3: signed-in Preview acceptance.
+- 3.3: model allocations and approved suitability review.
+- 4.3: approved customer prices and broker holdings.
+
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
 ## Preview verification outside launch sign-off

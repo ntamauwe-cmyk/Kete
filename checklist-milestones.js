@@ -110,13 +110,13 @@ export const checklistMilestones = {
   '2': [
     [0, 'Connect licensed news, fundamentals, and historical data. Verify citations, uncertainty, and unsupported explanations.'],
     [100, 'Preview verified ₦150 annually on ₦100,000 at 0.15%, plus edited amounts, currency changes, and zero fees.'],
-    [25, 'Build an explainable score from holdings and risk preferences. Validate concentration, missing data, and currency cases.'],
+    [75, 'The portfolio page scores each currency 0–100 from four fixed checks: largest holding, effective spread, growth share against the stated risk band, and price coverage. Each check shows its measured value and reason. Tests cover concentration, missing data and multi-currency cases. Verify on a signed-in Preview account.'],
     [50, 'Verify all five goal types in Preview and exercise saved amounts, monthly estimates, edits, and deletion on a test account.']
   ],
   '3': [
     [25, 'Connect verified holdings and goals to an approved suitability workflow. Review recommendations, disclosures, and jurisdiction limits.'],
     [0, 'Use verified declines to trigger neutral prompts. Test that users can still complete the sell flow without pressure.'],
-    [25, 'Add rules for concentration and risk mismatches, and verify suggestions against representative portfolios.'],
+    [50, 'Concentration, spread and risk-band mismatch rules produce neutral review prompts. Seven representative portfolios pass tests, including single stocks, all-bond growth, near-band edges, unpriced and multi-currency cases. Connect prompts to model allocations and approved suitability review.'],
     [100, 'Preview verified all seven sourced explainers, including corporate bonds, debentures, mutual funds, and Treasury bills.'],
     [50, 'Verify the inflation calculator, then connect an official dated CPI series to show an observed purchasing-power change.'],
     [25, 'Build explainable model allocations by risk band and test suitability checks and approved execution handoff.'],
@@ -125,7 +125,7 @@ export const checklistMilestones = {
   '4': [
     [0, 'Obtain compliance sign-off for the advice scope. Verify grounded outputs, disclosures, human review, and suitability restrictions.'],
     [50, 'Verify a test account can create, edit, reload, and track private goals across all supported categories.'],
-    [25, 'Verify risk diagnostics and repair suggestions with approved prices, holdings, and the investor’s stated risk profile.'],
+    [50, 'Risk diagnostics and neutral repair prompts run on recorded holdings and the saved risk profile, falling back to recorded cost when prices are unavailable. Verify them with approved customer prices and broker holdings.'],
     [0, 'Build coaching around stated goals and verified market events. Test user controls and neutral wording.'],
     [100, 'Preview verified expandable explanations with an example, key terms to check, and source links for each investment type.'],
     [25, 'Connect the questionnaire to live portfolio risk measures and verify limits, alert behavior, and user controls.'],
