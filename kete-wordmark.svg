@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="58 0 86 54" width="86" height="54" role="img" aria-label="Kete woven wordmark">
+  <title>Kete woven wordmark</title>
+  <g transform="translate(59 2.5) scale(.034)">
+    <defs>
+    <pattern id="basket-weave" width="120" height="120" patternUnits="userSpaceOnUse">
+      <rect width="120" height="120" fill="#0A1F44"/>
+      <path d="M0 8h120v38H0zM0 74h120v38H0z" fill="#FFBA08"/>
+      <path d="M0 8h120v5H0zM0 74h120v5H0z" fill="#FFBA08"/>
+      <path d="M0 41h120v5H0zM0 107h120v5H0z" fill="#0A1F44"/>
+      <path d="M8 0h38v60H8zM74 60h38v60H74z" fill="#FFBA08"/>
+      <path d="M8 0h5v60h-5zM74 60h5v60h-5z" fill="#FFBA08"/>
+      <path d="M41 0h5v60h-5zM107 60h5v60h-5z" fill="#0A1F44"/>
+      <path d="M74 0h38v60H74zM8 60h38v60H8z" fill="#FFBA08"/>
+      <path d="M74 0h5v60h-5zM8 60h5v60h-5z" fill="#FFBA08"/>
+      <path d="M107 0h5v60h-5zM41 60h5v60h-5z" fill="#0A1F44"/>
+    </pattern>
+    <path id="k-shape" d="M205 170C205 139 229 115 260 115h68c31 0 54 24 54 55v244c95-61 199-163 290-261 23-25 61-26 86-2l44 43c26 25 25 63 0 88-74 73-146 142-225 205 80 65 156 139 228 213 25 25 25 63 0 88l-44 43c-25 25-63 24-88-1-94-95-195-200-291-261v261c0 31-23 55-54 55h-68c-31 0-55-24-55-55z"/>
+  </defs>
+  <use href="#k-shape" fill="url(#basket-weave)"/>
+  <use href="#k-shape" fill="none" stroke="#FFBA08" stroke-width="44" stroke-linejoin="round"/>
+  <use href="#k-shape" fill="none" stroke="#0A1F44" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="24 15"/>
+  <use href="#k-shape" fill="none" stroke="#0A1F44" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="24 15" stroke-dashoffset="19"/>
+  <use href="#k-shape" fill="none" stroke="#FFBA08" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 34" stroke-dashoffset="9"/>
+  </g>
+  <g fill="#0A2472"><path d="M89.89 29V9.56H102.58V12.989H93.562V17.147H100.96V20.576H93.562V25.571H102.58V29Z"/><path d="M112.629 29V12.989H106.5V9.56H122.43V12.989H116.301V29Z"/><path d="M126.89 29V9.56H139.58V12.989H130.562V17.147H137.96V20.576H130.562V25.571H139.58V29Z"/></g>
+  <g transform="translate(64 37) scale(.833333333)"><path fill="none" stroke="#FFBA08" stroke-width="5.5" stroke-linecap="round" d="M2 11C24 4 61 4 88 11"/></g>
+</svg>
