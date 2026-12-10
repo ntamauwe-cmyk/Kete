@@ -1,7 +1,7 @@
 # Authenticator (MFA) rollout — owner approval required
 
-**Change:** `supabase/migrations/20261209195246_require_verified_opted_in_sessions.sql` (not applied).
-**Undo:** `supabase/rollbacks/20261209195246_require_verified_opted_in_sessions.down.sql`.
+**Change:** `supabase/migrations/20261210221918_require_verified_opted_in_sessions.sql` (applied to the hosted project on 10 December 2026 after the owner's approval; 16 rules confirmed).
+**Undo:** `supabase/rollbacks/20261210221918_require_verified_opted_in_sessions.down.sql`.
 **Tests:** `test/mfa-migration.test.js`.
 
 ## What it does
@@ -17,7 +17,7 @@
 - **Admins:** if an administrator turns on an authenticator, the same applies to them. Keep a second administrator able to do this.
 
 ## Rollout steps
-1. **Owner approval in chat**, worded exactly: `I approve applying 20261209195246 to the hosted Kete database`.
+1. **Owner approval in chat**, worded exactly: `I approve applying 20261210221918 to the hosted Kete database`.
 2. **Apply** the migration to the hosted project. Then confirm that 16 policies exist and that investors without an authenticator can still use the app.
 3. **Turn the app feature on:** set `VITE_KETE_AUTHENTICATOR_ENABLED=true` for Preview only and redeploy.
 4. **Test account check on Preview** (not the owner's real account):

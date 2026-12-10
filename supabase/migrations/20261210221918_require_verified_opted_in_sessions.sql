@@ -1,7 +1,7 @@
--- Opt-in authenticator protection (checklist 1.I.1). NOT APPLIED: needs the owner's explicit approval.
+-- Opt-in authenticator protection (checklist 1.I.1). Applied to the hosted project on 10 December 2026 with the owner's approval.
 -- An investor who has a verified authenticator (TOTP) factor can read or change private records only from a session
 -- that passed the authenticator code (aal2). Investors without an authenticator are unaffected.
--- Undo: supabase/rollbacks/20261209195246_require_verified_opted_in_sessions.down.sql
+-- Undo: supabase/rollbacks/20261210221918_require_verified_opted_in_sessions.down.sql
 -- Locked-out investor: an administrator removes the lost factor in Supabase Auth (Users > the investor > MFA factors).
 -- Keep the table list equal to every public table that signed-in users can read or write; a test checks it.
 create function kete_private.investor_session_verified()

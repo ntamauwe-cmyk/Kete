@@ -5,8 +5,8 @@ import test from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 
 const read = path => readFileSync(new URL(`../supabase/${path}`, import.meta.url), 'utf8');
-const up = read('migrations/20261209195246_require_verified_opted_in_sessions.sql');
-const down = read('rollbacks/20261209195246_require_verified_opted_in_sessions.down.sql');
+const up = read('migrations/20261210221918_require_verified_opted_in_sessions.sql');
+const down = read('rollbacks/20261210221918_require_verified_opted_in_sessions.down.sql');
 const tableList = sql => [...sql.match(/array\[([\s\S]*?)\]/)[1].matchAll(/'([a-z_]+)'/g)].map(match => match[1]);
 
 // Public tables that signed-in users can read or write on the hosted project (10 December 2026).
@@ -24,11 +24,13 @@ test('the migration and its undo cover the same tables, matching the hosted priv
 test('an opted-in investor needs an authenticator session; others are unaffected; the undo restores access', { timeout: 120000 }, async () => {
   const db = new PGlite();
   const tables = tableList(up);
-  await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth; create schema kete_private;
+  await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth;
+    -- As on the hosted project, signed-in users get no access to kete_private.
+    create schema kete_private; revoke all on schema kete_private from public;
     create table auth.mfa_factors (id uuid primary key, user_id uuid, factor_type text, status text);
     create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub', '')::uuid $$;
-    grant usage on schema auth, kete_private, public to authenticated; grant execute on all functions in schema auth to authenticated;
+    grant usage on schema auth, public to authenticated; grant execute on all functions in schema auth to authenticated;
     ${tables.map(name => `create table public.${name} (user_id uuid); alter table public.${name} enable row level security;
       grant select, insert on public.${name} to authenticated;
       create policy own on public.${name} for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());`).join('\n')}`);
