@@ -130,7 +130,8 @@ export function assessPortfolioHealth(holdings, riskBand) {
 const healthStatus = { pass: 'Within range', review: 'Review', concern: 'Concern', unknown: 'Not measured' };
 
 // Portfolio page panel. escape must HTML-escape any value.
-export function portfolioHealthPanel(holdings, { riskBand, riskBandError = false, escape: esc }) {
+// afterChecks(portfolio) may add markup under a currency's checks, such as the model-plan comparison.
+export function portfolioHealthPanel(holdings, { riskBand, riskBandError = false, escape: esc, afterChecks = () => '' }) {
   const { portfolios, currencyNote } = assessPortfolioHealth(holdings, riskBand);
   if (!portfolios.length) return '';
   const sections = portfolios.map(item => `<section class="health-currency" aria-label="${esc(item.currency)} portfolio health">
@@ -139,6 +140,7 @@ export function portfolioHealthPanel(holdings, { riskBand, riskBandError = false
     ${item.checks.length ? `<ul class="health-checks">${item.checks.map(check => `<li class="health-${check.status}">
       <div><strong>${esc(check.title)}</strong><span class="health-status">${esc(healthStatus[check.status])} · ${esc(check.measured)}</span></div>
       <p>${esc(check.explanation)}</p>${check.review ? `<p class="health-review"><b>To review:</b> ${esc(check.review)}</p>` : ''}</li>`).join('')}</ul>` : ''}
+    ${item.checks.length ? afterChecks(item) : ''}
     ${item.note ? `<p class="health-note">${esc(item.note)}</p>` : ''}</section>`).join('');
   const profileNote = riskBandError ? '<p class="health-note">Your risk profile could not be loaded, so fit with your risk profile is not measured.</p>'
     : riskBand ? '' : '<p class="health-note">Risk fit needs your risk profile. <button class="investor-text-button" type="button" data-view="plan">Complete the questionnaire</button></p>';

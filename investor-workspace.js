@@ -3,7 +3,7 @@ import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
 import { portfolioHealthPanel } from './portfolio-health.js';
-import { mountModelPlans } from './model-allocations.js';
+import { mountModelPlans, planReviewLink, planReviewMarkup } from './model-allocations.js';
 import { limitAlertMarkup, mountRiskLimits } from './risk-limits.js';
 import { contributionMarkup } from './next-contribution.js';
 import { taxLotsMarkup } from './tax-lots.js';
@@ -587,7 +587,7 @@ function portfolioScreen() {
   const costBasis = moneySummary(summary.invested);
   const realized = summary.incomplete.size ? 'Needs earlier trade records' : moneySummary(Object.fromEntries(summary.realized));
   const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
-  const performance = limitAlertMarkup(holdings, model.riskLimits, { escape: esc }) + portfolioPerformance(currencies, summary.incomplete) + portfolioHealthPanel(holdings, { riskBand: model.riskBand, riskBandError: model.riskBandError, escape: esc }) + '<div data-model-plans></div><div data-risk-limits></div>'
+  const performance = limitAlertMarkup(holdings, model.riskLimits, { escape: esc }) + portfolioPerformance(currencies, summary.incomplete) + portfolioHealthPanel(holdings, { riskBand: model.riskBand, riskBandError: model.riskBandError, escape: esc, afterChecks: item => planReviewMarkup(planReviewLink(holdings, model.riskBand, item.currency, item.checks), { escape: esc }) }) + '<div data-model-plans></div><div data-risk-limits></div>'
     + taxLotsMarkup(model.transactions, { prices: new Map(holdings.filter(row => row.price !== null).map(row => [row.instrument_id + ':' + row.currency, row.price])), escape: esc, money });
   model.portfolioHoldings = holdings;
   const history = recordedPerformance(summary);
@@ -1327,6 +1327,18 @@ function setAuthMode(mode) {
   if (passkeyButton) passkeyButton.hidden = mode === 'signup';
   form.querySelector('button[type="submit"]').innerHTML = mode === 'signup' ? 'Create Kete account <span>↗</span>' : 'Sign in securely <span>↗</span>';
 }
+// Health-check link: open the model plan for the investor's band and currency.
+document.addEventListener('click', event => {
+  const link = event.target.closest('[data-plan-open]');
+  if (!link) return;
+  const form = host?.querySelector('.model-plan-form');
+  if (!form) return;
+  if ([...form.elements.plan.options].some(option => option.value === link.dataset.planOpen)) form.elements.plan.value = link.dataset.planOpen;
+  if ([...form.elements.currency.options].some(option => option.value === link.dataset.planCurrency)) form.elements.currency.value = link.dataset.planCurrency;
+  form.dispatchEvent(new Event('change', { bubbles: true }));
+  form.closest('.model-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  form.elements.plan.focus({ preventScroll: true });
+});
 document.addEventListener('click', event => {
   const tab = event.target.closest('[data-auth-mode]');
   if (!tab) return;

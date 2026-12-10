@@ -78,6 +78,32 @@ export function plansMatchHealthLimits() {
 
 const pct = value => `${value.toFixed(1)}%`;
 
+// Health-check link (checklist 3.3): when the mix or spread needs review, compare the currency portfolio with the plan
+// for the investor's own risk band. Neutral: it names asset classes and the gap, never an investment or an order.
+export function planReviewLink(holdings, riskBand, currency, checks = []) {
+  if (!Object.hasOwn(modelPlans, riskBand ?? '')) return null;
+  const flagged = checks.filter(check => ['riskFit', 'diversification'].includes(check.id) && ['review', 'concern'].includes(check.status));
+  if (!flagged.length) return null;
+  const gaps = planGaps(holdings, riskBand, currency);
+  if (!gaps) return null;
+  const plan = modelPlans[riskBand];
+  const current = gaps.lines.filter(line => growthAssetKeys.has(line.asset)).reduce((sum, line) => sum + line.currentPct, 0);
+  const differences = gaps.lines
+    .map(line => ({ ...line, spread: line.currentPct - line.targetPct }))
+    .filter(line => Math.abs(line.spread) >= 5)
+    .sort((a, b) => Math.abs(b.spread) - Math.abs(a.spread) || a.asset.localeCompare(b.asset))
+    .slice(0, 2);
+  return { planKey: riskBand, planName: plan.name, currency, basis: gaps.basis, growthNow: current, growthPlan: growthShare(plan.mix), differences, reasons: flagged.map(check => check.id) };
+}
+const growthAssetKeys = new Set(['etf', 'stock']);
+
+export function planReviewMarkup(link, { escape: esc }) {
+  if (!link) return '';
+  const lines = link.differences.map(line => `${esc(line.label)}: ${pct(line.currentPct)} now, ${line.targetPct}% in the plan`).join('; ');
+  return `<div class="health-plan-link"><p><b>Compare with your plan:</b> the ${esc(link.planName)} matches your risk profile and holds ${link.growthPlan}% in stocks and ETFs. Your ${esc(link.currency)} holdings have ${pct(link.growthNow)}, measured by ${esc(link.basis)}.${lines ? ` Largest differences: ${lines}.` : ''}</p>
+    <button class="investor-text-button" type="button" data-plan-open="${esc(link.planKey)}" data-plan-currency="${esc(link.currency)}">Open the ${esc(link.planName)} for ${esc(link.currency)}</button></div>`;
+}
+
 // Portfolio page panel. escape must HTML-escape any value. Interactions stay inside the panel.
 // currencyOptions lists the currencies an investor without holdings can plan in; preferredCurrency is shown first.
 export function mountModelPlans(host, { holdings, riskBand, goals = [], escape: esc, money, contribution, currencyOptions = [], preferredCurrency }) {
