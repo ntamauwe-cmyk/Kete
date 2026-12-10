@@ -99,7 +99,7 @@ export const checklistMilestones = {
     [0, 'Connect provider tax records and verify currency, jurisdiction, tax year, and amended statements.'],
     [0, 'Reconcile dividend payments with provider records, including withholding tax and currency.'],
     [0, 'Connect issuer or custodian certificates and verify document ownership and authenticity.'],
-    [0, 'Add secure PDF downloads and verify supported statements, pagination, and access checks.']
+    [50, 'Investors create a dated statement of their recorded trades: opening and closing positions, activity and per-currency totals that match the portfolio ledger. It prints to PDF and downloads as a spreadsheet-safe CSV. It is built on the device from rows only the investor can read, and is labelled as not a broker statement. Remaining: provider-issued PDF statements, a print-preview check of pagination, and signed-in Preview acceptance.']
   ],
   '1L': [
     [0, 'Connect staffed chat with routing, hours, and conversation history. Verify escalation to an agent.'],

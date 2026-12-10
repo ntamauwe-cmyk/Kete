@@ -355,6 +355,17 @@ Evidence: `test/next-contribution.test.js` and a local browser run. Remaining: b
 
 Evidence: `test/tax-lots.test.js` and a local browser run with figures checked by hand. Remaining: professional review per country, and lots supplied by the broker.
 
+**1.K.5 PDF export — 50%.** `account-statement.js` builds a dated statement from the investor's recorded trades.
+- It covers opening and closing positions, period activity, and per-currency totals (bought, sold, fees, realized result, cost basis).
+- Realized results come from the same weighted-average ledger as the portfolio, and a test checks they match.
+- Periods are UTC calendar days, inclusive, up to ten years, and can't end in the future.
+- Investors save it as a PDF through the print dialog (print styles show only the statement) or download a CSV.
+- The CSV has a byte-order mark, quotes fields correctly, and neutralizes spreadsheet formulas.
+- The statement is built in the browser from rows that row-level security limits to the investor, so nothing is sent to a server.
+- It says it is not a broker statement.
+
+Evidence: `test/account-statement.test.js` and a local browser run. Remaining: provider-issued statements, a print-preview pagination check, and signed-in Preview acceptance.
+
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
 ## Preview verification outside launch sign-off
