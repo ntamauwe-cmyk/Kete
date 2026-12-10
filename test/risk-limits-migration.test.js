@@ -6,7 +6,7 @@ const owner = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
 
 test('risk limits are private to their owner, validated and timestamped', { timeout: 120000 }, async () => {
-  const { db, as } = await supabaseDatabase(['20261210125836_device_sessions_activity_log.sql', '20261210170000_investor_risk_limits.sql']);
+  const { db, as } = await supabaseDatabase(['20261210125836_device_sessions_activity_log.sql', '20261210154505_investor_risk_limits.sql']);
   await db.exec(`insert into auth.users values ('${owner}', 'o@example.test'), ('${other}', 'x@example.test')`);
   const save = (uid, values) => as(uid, null, 'password', `insert into public.investor_risk_limits (max_holding_pct, max_growth_pct, min_holdings, alerts_enabled) values ($1, $2, $3, $4) returning user_id, updated_at`, values);
 
