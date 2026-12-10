@@ -298,3 +298,16 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .help-where { font-size: 13px; color: #6b6457; }
 .health-plan-link { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--kete-gold, #c9a227); background: rgba(201, 162, 39, 0.06); }
 .health-plan-link p { margin: 0 0 6px; }
+.remaining-work { margin: 18px 0; }
+.remaining-work h3 { margin: 16px 0 8px; font-size: 15px; }
+.remaining-todos { padding-left: 20px; }
+.remaining-todos li { margin-bottom: 10px; }
+.remaining-todos p { margin: 2px 0 0; color: #4b4538; }
+.remaining-ref, .remaining-pct { font-size: 12px; color: #6b6457; margin-left: 6px; }
+.remaining-claude li { margin-bottom: 6px; }
+.remaining-bucket { border-top: 1px solid var(--kete-line, #e6e0d4); padding: 8px 0; }
+.remaining-bucket summary { cursor: pointer; font-weight: 600; }
+.remaining-bucket summary span { font-weight: 400; color: #6b6457; margin-left: 6px; }
+.remaining-items { list-style: none; padding: 0; }
+.remaining-items li { padding: 6px 0; border-bottom: 1px dashed var(--kete-line, #e6e0d4); }
+.remaining-items small { display: block; color: #6b6457; }

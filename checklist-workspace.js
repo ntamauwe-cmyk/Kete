@@ -1,3 +1,5 @@
+import { remainingMarkup } from './remaining-work.js';
+
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
@@ -31,6 +33,7 @@ export function mountChecklistWorkspace(host, { loadChecklist }) {
       <p>Progress is based on five stages. 0% awaiting work, 25% foundation, 50% implementation,
         75% final check pending, 100% verified in the required environment.</p>
     </div>
+    ${remainingMarkup(groups, { escape: esc })}
     <div class="checklist-controls planning-form">
       <label>Search items<input type="search" data-checklist-search placeholder="For example, limit order"></label>
       <label>Section<select data-checklist-group><option value="">All sections</option>
