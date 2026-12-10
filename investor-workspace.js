@@ -11,6 +11,7 @@ import { mountStatement } from './account-statement.js';
 import { currencies as planningCurrencies } from './wealth-planning.js';
 import { deletionBlocker } from './trade-records.js';
 import { captureInputs, restoreInputs, trackEdits } from './preserve-inputs.js';
+import { mountHelpCentre } from './help-centre.js';
 import { summarizeRecordedTrades } from './portfolio-ledger.js';
 import { companyResearchSymbol, mountCompanyResearch, researchListingSymbol } from './company-research.js';
 import { mountLearnWorkspace } from './learn-workspace.js';
@@ -316,7 +317,7 @@ async function alpacaOrderRequest(input = {}) {
 
 function setActiveNavigation(view) {
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view || (view === 'explore' && item.dataset.view === 'explore')));
-  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', alerts: 'Price targets', checklist: 'Product checklist', research: 'Company research', 'stock-chart': 'Price history', 'us-filings': 'U.S. issuer filings', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', account: 'Account' }[view] || 'Overview';
+  const name = { portfolio: 'Portfolio', plan: 'Plan', learn: 'Field notes', watchlist: 'Watchlists', alerts: 'Price targets', checklist: 'Product checklist', research: 'Company research', 'stock-chart': 'Price history', 'us-filings': 'U.S. issuer filings', explore: 'Explore', compare: 'Compare', 'exchange-rates': 'Exchange rates', providers: 'Providers', operations: 'Launch checks', help: 'Help centre', account: 'Account' }[view] || 'Overview';
   const breadcrumb = document.getElementById('breadcrumbPage');
   if (breadcrumb) breadcrumb.textContent = name;
   const accountButton = document.querySelector('.top-actions [data-action="account"]');
@@ -842,6 +843,9 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
   } else if (view === 'learn') {
     mountLearnWorkspace(host);
     window.scrollTo(0, 0);
+  } else if (view === 'help') {
+    mountHelpCentre(host, { escape: esc, supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || '' });
+    window.scrollTo(0, 0);
   } else if (view === 'watchlist') {
     if (!model.user) {
       await show('account', 'signin', 'Sign in to manage your private watchlists.');
@@ -1122,7 +1126,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], [data-view="help"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -1373,6 +1377,6 @@ if (supabaseUrl && supabaseKey && host) {
   } else {
     const [initial, query] = location.hash.slice(1).split('?');
     if (['research', 'stock-chart'].includes(initial)) selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
-    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
   }
 }

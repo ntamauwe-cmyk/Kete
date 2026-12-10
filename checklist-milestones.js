@@ -105,7 +105,7 @@ export const checklistMilestones = {
     [0, 'Connect staffed chat with routing, hours, and conversation history. Verify escalation to an agent.'],
     [0, 'Configure the customer support mailbox and verify ticket intake, response, and delivery.'],
     [0, 'Provision staffed phone support and verify call routing and fallback during closed hours.'],
-    [0, 'Connect a sourced support assistant and verify safe handoff when it lacks a reliable answer.']
+    [50, 'Help centre at #help, linked from every page footer. It answers only from 15 reviewed Kete articles, names the source article and where it applies, declines investment advice, sends money, order and identity questions to the provider, and hands off rather than guessing. The handoff needs a staffed support mailbox before this can be complete.', 'Provide the support mailbox address (set VITE_SUPPORT_EMAIL) and who answers it.']
   ],
   '2': [
     [0, 'Connect licensed news, fundamentals, and historical data. Verify citations, uncertainty, and unsupported explanations.'],

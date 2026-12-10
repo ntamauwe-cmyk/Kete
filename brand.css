@@ -251,3 +251,5 @@ body { background: var(--cream); }
   .nav-item.active:after { left: 13px; right: 13px; }
 }
 @media (min-width: 1181px) and (max-width: 1440px) { .topbar { gap: 16px; } .nav-item { padding: 0 10px; } .nav-item.active:after { left: 10px; right: 10px; } .top-actions { gap: 10px; } }
+.footer-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.footer-link:hover, .footer-link:focus-visible { color: var(--kete-navy, #12235c); }
