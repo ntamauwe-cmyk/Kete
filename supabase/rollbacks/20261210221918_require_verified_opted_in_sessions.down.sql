@@ -1,4 +1,4 @@
--- Undo for 20261209195246_require_verified_opted_in_sessions.sql: removes the authenticator requirement from every
+-- Undo for 20261210221918_require_verified_opted_in_sessions.sql: removes the authenticator requirement from every
 -- protected table and drops the helper. Existing records and authenticator factors are not touched.
 do $$
 declare
