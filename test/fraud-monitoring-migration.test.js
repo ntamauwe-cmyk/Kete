@@ -12,7 +12,7 @@ const secret = c => c.repeat(43);
 
 test('fraud rules open deduplicated cases, hold orders on high severity and require independent review', { timeout: 120000 }, async () => {
   const { db, as, rpc } = await supabaseDatabase([
-    '20261210125836_device_sessions_activity_log.sql', '20261210150000_fraud_monitoring.sql'
+    '20261210125836_device_sessions_activity_log.sql', '20261210155613_fraud_monitoring.sql'
   ]);
   await db.exec(`insert into auth.users values ('${investor}', 'i@example.test'), ('${adminA}', 'a@example.test'),
     ('${adminB}', 'b@example.test'), ('${other}', 'o@example.test');
