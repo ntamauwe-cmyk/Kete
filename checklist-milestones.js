@@ -129,7 +129,7 @@ export const checklistMilestones = {
     [50, 'Sell-time coaching on verified declines and goal-linked horizon notes are in place: emergency-fund progress and goals due within 24 months. Remaining: coaching triggered by dated market events and signed-in Preview acceptance.'],
     [100, 'Preview verified expandable explanations with an example, key terms to check, and source links for each investment type.'],
     [75, 'Investors set their own limits for largest holding, growth-asset share and minimum holdings, starting from values suggested by their risk band. Breaches appear per currency and in an in-app alert they can turn off; no emails or push messages are sent. Migration 20261210170000_investor_risk_limits passed owner-only and validation tests in PGlite. Apply it, then verify save, alert and removal on a signed-in Preview account.', 'Approve applying migration 20261210170000_investor_risk_limits to the hosted Supabase project.'],
-    [0, 'Implement jurisdiction-specific rules with professional review and test tax lots, eligibility, portability, and disclosures.'],
+    [25, 'FIFO purchase lots are built from recorded trades and shown on the portfolio: cost per unit with fees, days held, unrealized result at the latest delayed quote, and how each sale was matched. Sales without enough recorded purchases are flagged. No tax rate, eligibility rule or optimization suggestion is applied. Remaining: jurisdiction rules after professional review, plus broker-supplied lots.', 'Engage a tax professional for each launch country to define lot method, holding-period and allowance rules before any tax suggestion is shown.'],
     [100, 'Verified in Preview with monthly contributions, an editable horizon, and a year-by-year breakdown.']
   ]
 };

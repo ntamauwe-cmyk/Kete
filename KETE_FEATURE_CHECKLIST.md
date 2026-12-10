@@ -339,6 +339,15 @@ Evidence:
 
 Evidence: `test/next-contribution.test.js` and a local browser run. Remaining: broker-verified holdings and compliance approval.
 
+**4.7 Tax-aware investing — 25% (foundation only).** `tax-lots.js` builds first-in, first-out purchase lots from recorded trades.
+- Fees are included in lot cost and deducted from sale proceeds.
+- Each lot shows days held and an unrealized result at the latest delayed quote. When no quote exists it says "Price unavailable".
+- Sales that exceed the recorded purchases are flagged.
+- The panel says the portfolio totals use weighted average cost, and that the method, holding periods and allowances depend on the country.
+- No tax rate or suggestion is applied.
+
+Evidence: `test/tax-lots.test.js` and a local browser run with figures checked by hand. Remaining: professional review per country, and lots supplied by the broker.
+
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
 ## Preview verification outside launch sign-off
