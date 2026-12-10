@@ -35,6 +35,12 @@ function server(t, overrides = {}) {
     requests.push(target.href);
     if (target.pathname === '/auth/v1/user') return Response.json({ id: overrides.user ?? owner, email_confirmed_at: '2026-01-01' });
     if (target.pathname === '/rest/v1/kete_admins') return Response.json(overrides.admin === false ? [] : [{ user_id: overrides.user ?? owner }]);
+    if (target.pathname === '/rest/v1/rpc/kete_session_device_status') {
+      assert.equal(options.method, 'POST');
+      assert.match(options.headers.Authorization, /^Bearer /);
+      if (overrides.device === 'down') return Response.json({}, { status: 404 });
+      return Response.json({ status: overrides.device ?? 'verified', device_id: 'device-one' });
+    }
     assert.equal(target.origin, 'https://paper-api.alpaca.markets');
     assert.equal(options.headers['APCA-API-KEY-ID'], 'test-key');
     assert.equal(options.headers['APCA-API-SECRET-KEY'], 'test-secret');
@@ -141,7 +147,8 @@ test('rejects missing session and invalid order fields before reaching Alpaca', 
   const mock = server(t);
   assert.equal((await mock.call({ token: '' })).status, 401);
   assert.equal((await mock.call({ method: 'POST', body: { ...buy, side: 'other' } })).status, 400);
-  assert.equal(mock.requests.length, 2);
+  assert.equal(mock.requests.length, 3);
+  assert.ok(mock.requests.every(url => !url.startsWith("https://paper-api.alpaca.markets")));
 });
 
 test('returns virtual cash, positions and current order leg status without account identifiers', async t => {
@@ -216,4 +223,24 @@ test('reports rejected paper orders without exposing provider response details',
   assert.equal(result.body.code, 'ORDER_REJECTED');
   assert.equal(result.body.error.includes('private'), false);
   assert.equal(mock.posts.length, 1);
+});
+
+test('an unverified or unconfirmed device cannot submit or cancel a paper order and nothing reaches Alpaca', async t => {
+  for (const device of ['unverified', 'revoked', 'unregistered', 'session_ended', 'down']) {
+    const { call, posts, deletes, requests } = server(t, { device });
+    const submit = await call({ method: 'POST', body: { action: 'submit', ...buy } });
+    const cancel = await call({ method: 'POST', body: { action: 'cancel', reference } });
+    const expected = device === 'down' ? [503, 'DEVICE_CHECK_UNAVAILABLE'] : [403, 'DEVICE_VERIFICATION_REQUIRED'];
+    assert.deepEqual([submit.status, submit.body.code], expected);
+    assert.deepEqual([cancel.status, cancel.body.code], expected);
+    assert.equal(posts.length + deletes.length, 0);
+    assert.ok(requests.every(url => !url.startsWith('https://paper-api.alpaca.markets')));
+    t.mock.restoreAll();
+  }
+});
+
+test('reading the paper account does not require device verification', async t => {
+  const { call } = server(t, { device: 'unverified' });
+  const result = await call();
+  assert.equal(result.status, 200);
 });

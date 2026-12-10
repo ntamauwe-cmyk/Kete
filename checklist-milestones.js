@@ -79,11 +79,11 @@ export const checklistMilestones = {
   ],
   '1I': [
     [50, 'Authenticator setup, challenge and protected-data rules passed automated checks. Approve the database rollout, then verify enrollment, sign-in and recovery on a test account before activation.', 'Approve the change requiring an authenticator code for opted-in accounts to read or modify private records.'],
-    [0, 'Add trusted-device review, challenge, and revocation. Test lost-device recovery.'],
+    [75, 'A new browser starts unverified; a one-time emailed link opened in that same browser verifies it, and order and funding routes refuse unverified devices. 39 database checks and server tests cover forged trust, stale links, other browsers and revocation. Apply the migration, then verify a new device, the email link, a blocked order and lost-device removal in Preview.', 'Approve applying the additive migration 20261210120000_device_sessions_activity_log to the hosted Supabase project.'],
     [25, 'Map encryption and key custody across client, server, and provider boundaries. Implement and verify end-to-end protection where required.'],
     [0, 'Integrate fraud monitoring and case review. Test identity abuse, unusual activity, and escalation.'],
-    [50, 'Verify refresh, expiry, sign-out, and protected screens across devices. Add session review and device-level revocation.'],
-    [25, 'Record security-sensitive account and order events with privacy-safe, tamper-resistant retention and admin audit access.']
+    [75, 'Account security lists every Supabase session with device, network prefix, sign-in, activity and expiry times. Investors can end one session, all other sessions or a whole device. Sign-out now ends only the current session. Database checks cover isolation and revocation. Verify two signed-in browsers in Preview after the migration.', 'Approve applying the additive migration 20261210120000_device_sessions_activity_log to the hosted Supabase project.'],
+    [75, 'Sign-ins, device, session, password, passkey and authenticator events are written to an append-only, per-investor hash chain. Investors see their own activity; administrators can read all entries and verify the chain from Launch checks. Database checks prove updates and deletes are blocked and tampering is detected. Verify events and the admin check in Preview after the migration, and set the retention period.', 'Approve applying the additive migration 20261210120000_device_sessions_activity_log to the hosted Supabase project.']
   ],
   '1J': [
     [25, 'Connect broker-issued bank transfer instructions and payout tracking. Reconcile deposits, reversals, and withdrawals by reference.'],

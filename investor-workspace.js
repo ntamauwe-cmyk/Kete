@@ -18,11 +18,16 @@ import { indexMarketQuotes, quoteForListing, quoteValues } from './market-quotes
 import { mountFxWorkspace } from './fx-workspace.js';
 import { mountSecResearch } from './sec-research-workspace.js';
 import { mountChartWorkspace } from './chart-workspace.js';
+import {
+  deviceLabel, deviceSecret, readDeviceCallback, replaceDeviceSecret, saveDeviceChallenge, takeDeviceChallenge, tokenClaims
+} from './device-security.js';
+import { mountDeviceSecurity, mountSecurityAudit } from './security-workspace.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
 const host = document.getElementById('pageContent');
 const sessionKey = 'kete.auth.session.v1';
+const deviceSessionKey = 'kete.device.session.v1';
 const riskProfileFields = 'horizon,liquidity,reserves,experience,volatility,risk_band';
 const goalFields = 'id,kind,title,currency,target_amount,saved_amount,target_date';
 const verificationRequestPath = 'investor_verification_requests?select=requested_at&limit=1';
@@ -114,6 +119,78 @@ async function changeAccountRow(path, method, body) {
   return rows[0];
 }
 
+const rpc = (name, body = {}) => db('rpc/' + name, { method: 'POST', body });
+const recordSecurityEvent = (eventType, detail = {}) => rpc('kete_record_security_event', { event_type: eventType, detail }).catch(() => {});
+
+// Links this sign-in to the browser's device secret once per Auth session.
+async function registerDevice() {
+  const active = await refreshSession();
+  const sessionId = active?.access_token ? tokenClaims(active.access_token)?.session_id : null;
+  if (!sessionId || localStorage.getItem(deviceSessionKey) === sessionId) return;
+  const body = () => ({ device_secret: deviceSecret(localStorage), device_label: deviceLabel(navigator.userAgent) });
+  let result = await rpc('kete_register_session', body());
+  if (result?.status === 'revoked') {
+    replaceDeviceSecret(localStorage);
+    result = await rpc('kete_register_session', body());
+  }
+  if (['verified', 'unverified'].includes(result?.status)) localStorage.setItem(deviceSessionKey, sessionId);
+}
+
+async function requestDeviceVerification() {
+  const active = await refreshSession();
+  if (!active?.user?.email) throw new Error('Sign in again to verify this device.');
+  saveDeviceChallenge(localStorage, active.user.id);
+  await authRequest(`otp?redirect_to=${encodeURIComponent(location.origin)}`, { email: active.user.email, create_user: false });
+  await recordSecurityEvent('device_verification_requested');
+}
+
+function endSession(accessToken, scope = 'local') {
+  return fetch(`${supabaseUrl}/auth/v1/logout?scope=${scope}`, {
+    method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${accessToken}` }
+  }).catch(() => {});
+}
+
+// The emailed link signs in with a fresh session. It verifies only the browser that requested it.
+async function finishDeviceVerification(callback) {
+  history.replaceState(null, '', location.pathname);
+  if (callback.status !== 'check') {
+    await show('account', 'signin', 'This verification link has expired or was already used. Sign in and request a new one from Account security.');
+    return;
+  }
+  const claims = tokenClaims(callback.accessToken);
+  const previous = session();
+  const challenge = takeDeviceChallenge(localStorage, claims?.sub);
+  if (challenge !== 'valid') {
+    await endSession(callback.accessToken);
+    const message = challenge === 'expired'
+      ? 'This verification link expired. Request a new one from Account security.'
+      : 'Open the verification link in the same browser where you requested it. This browser was not verified.';
+    if (previous?.user?.id) { await show('security'); toast(message); }
+    else await show('account', 'signin', message);
+    return;
+  }
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${callback.accessToken}` }, signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error('The verification link could not be confirmed.');
+    const user = await response.json();
+    localStorage.setItem(sessionKey, JSON.stringify({
+      access_token: callback.accessToken, refresh_token: callback.refreshToken, token_type: 'bearer', user,
+      expires_in: callback.expiresIn, expires_at: callback.expiresAt || Math.floor(Date.now() / 1000) + callback.expiresIn
+    }));
+    const result = await rpc('kete_verify_device', { device_secret: deviceSecret(localStorage), device_label: deviceLabel(navigator.userAgent) });
+    if (result?.status !== 'verified') throw new Error('This device could not be verified. Request a new link from Account security.');
+    localStorage.setItem(deviceSessionKey, claims.session_id);
+    if (previous?.access_token && previous.user?.id === user.id) await endSession(previous.access_token);
+    await show('security');
+    toast('This device is verified.');
+  } catch (error) {
+    await show('security');
+    toast(error.message);
+  }
+}
+
 async function loadVerificationRequest() {
   const rows = await db(verificationRequestPath);
   return rows[0] ?? null;
@@ -159,11 +236,11 @@ async function useAuthenticator(code, factorId, canContinue) {
 async function signOut() {
   const current = session();
   if (current?.access_token) {
-    void fetch(`${supabaseUrl}/auth/v1/logout`, {
-      method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${current.access_token}` }
-    }).catch(() => {});
+    await recordSecurityEvent('sign_out', { scope: 'local' });
+    void endSession(current.access_token, 'local');
   }
   localStorage.removeItem(sessionKey);
+  localStorage.removeItem(deviceSessionKey);
   await loadAccount();
   await show('account');
   toast('You have signed out.');
@@ -447,7 +524,7 @@ function portfolioScreen() {
   const ccyLabel = summary.currencies.length === 1 ? summary.currencies[0] : summary.currencies.length ? 'MULTI-CURRENCY' : (model.profile?.preferred_currency || 'NGN');
   const performance = portfolioPerformance(currencies, summary.incomplete);
   const history = recordedPerformance(summary);
-  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" type="button" data-view="verify">Identity verification</button>${passkeysAvailable || authenticatorEnabled ? '<button class="investor-quiet" type="button" data-view="security">Account security</button>' : ''}<button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
+  return `<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">${esc(ccyLabel)} · INVESTMENT WORKSPACE</span><h1>Good to see you${model.profile?.display_name ? `, ${esc(model.profile.display_name.split(' ')[0])}` : ''}.</h1><p>Your portfolio activity, cost basis and research list in one account.</p></div><div class="investor-heading-actions"><button class="investor-quiet" type="button" data-view="verify">Identity verification</button><button class="investor-quiet" type="button" data-view="security">Account security</button><button class="investor-quiet" data-workspace="logout">Sign out</button><button class="investor-primary investor-small" data-workspace="record">Record a trade <span>＋</span></button></div></header><div class="investor-data-notice"><span class="notice-pip"></span><div><strong>Provider market quotes · 15 minute delay</strong><p>${model.portfolioQuoteError ? esc(model.portfolioQuoteError) : 'Holdings use the latest available MyStocks Africa sandbox prices. Each quote shows its observation time when supplied.'}</p></div><button class="investor-quiet" data-workspace="refresh-quotes">Refresh prices</button></div><div class="investor-metrics"><article><span>OPEN COST BASIS</span><strong>${costBasis}</strong><small>From your recorded buys and sells</small></article><article><span>REALIZED PROFIT / LOSS</span><strong>${realized}</strong><small>Weighted average cost, grouped by currency</small></article><article><span>OPEN POSITIONS</span><strong>${summary.open.length}</strong><small>Stocks, ETFs, bonds and debentures</small></article><article><span>TRADE RECORDS</span><strong>${model.transactions.length}</strong><small>Saved securely to your account</small></article></div>${performance}<div class="investor-grid"><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">YOUR ASSETS</span><h2>Holdings</h2></div><button class="investor-text-button" data-workspace="record">Add trade +</button></div>${summary.open.length ? `<div class="investor-table-wrap"><table class="investor-table"><thead><tr><th>Instrument</th><th>Class</th><th>Units</th><th>Avg. cost / unit</th><th>Open cost basis</th><th>Market price</th><th>Session %</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="investor-empty"><span>01</span><div><strong>Your portfolio starts with a recorded trade</strong><p>Record a completed buy from your broker to establish units and cost basis. Kete does not place orders.</p></div><button class="investor-primary investor-small" data-workspace="record">Record first trade <span>↗</span></button></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">REALIZED RESULTS</span><h2>Performance</h2></div></div><div class="investor-performance-value">${realized}</div><p class="investor-panel-copy">Realized gain or loss from completed sales after recorded trade fees, using weighted average cost and showing results by currency.</p><div class="investor-performance-rule"></div><div class="investor-fact"><span>Return calculation</span><strong>Sale proceeds − cost basis − sale fees</strong></div><div class="investor-fact"><span>Price source</span><strong>MyStocks Africa sandbox · 15 min delay</strong></div>${history}</section><section class="investor-panel investor-wide"><div class="investor-panel-head"><div><span class="investor-kicker">ACCOUNT ACTIVITY</span><h2>Trade history</h2></div><span class="investor-record-count">${model.transactions.length} RECORDS</span></div>${model.transactions.length ? `<div class="investor-table-wrap"><table class="investor-table investor-history"><thead><tr><th>Date</th><th>Instrument</th><th>Side</th><th>Units</th><th>Gross trade value</th><th>Recorded fees</th></tr></thead><tbody>${recent}</tbody></table></div>` : `<div class="investor-empty compact"><div><strong>Trade history will appear here</strong><p>Record completed transactions from your brokerage account.</p></div></div>`}</section><section class="investor-panel"><div class="investor-panel-head"><div><span class="investor-kicker">RESEARCH</span><h2>Watchlist</h2></div><button class="investor-text-button" data-view="watchlist">Manage watchlists</button></div>${model.watchlist.size ? `<div class="investor-watchlist">${[...model.watchlist].map(id => `<div><strong>${esc(id)}</strong><span>Saved to your account</span><button data-workspace="unwatch" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">×</button></div>`).join('')}</div>` : `<div class="investor-empty compact"><div><strong>Your research, gathered</strong><p>Save products from Explore to sync them to your account.</p></div></div>`}</section></div><p class="investor-disclaimer">Kete provides portfolio organization and investment research. Orders, custody, account verification and payment are completed by your chosen licensed provider. Recorded trade data is user-entered and not independently verified.</p></section>`;
 }
 
 async function lookupInstruments(params) {
@@ -531,6 +608,7 @@ async function loadAccount() {
     isAdmin = false;
   }
   model.user = current.user;
+  void registerDevice().catch(() => {});
   const [profiles, transactions, watchlist, admin] = await Promise.all([
     db(`profiles?user_id=eq.${encodeURIComponent(model.user.id)}&select=display_name,preferred_currency&limit=1`),
     db('portfolio_transactions?select=id,instrument_id,symbol,instrument_name,asset_type,exchange,side,units,unit_price,trade_fees,currency,executed_at,created_at,note&order=executed_at.desc,created_at.desc,id.desc'),
@@ -600,28 +678,43 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
     mountChecklistWorkspace(host, { loadChecklist: checklistRequest });
     window.scrollTo(0, 0);
   } else if (view === 'security') {
-    if (!passkeysAvailable && !authenticatorEnabled) {
-      await show('portfolio');
-      return;
-    }
     if (!model.user) {
       signInDestination = 'security';
       await show('account', 'signin', 'Sign in to manage your account security.');
       return;
     }
     const userId = model.user.id;
+    await registerDevice().catch(() => {});
+    if (version !== navigationVersion) return;
+    const recorded = (action, eventType) => async (...args) => {
+      const result = await action(...args);
+      await recordSecurityEvent(eventType);
+      return result;
+    };
     if (passkeysAvailable) mountPasskeyWorkspace(host, {
       list: () => managePasskeys(userId, auth => auth.passkey.list()),
-      register: () => managePasskeys(userId, auth => auth.registerPasskey()),
-      remove: passkeyId => managePasskeys(userId, auth => auth.passkey.delete({ passkeyId })),
+      register: recorded(() => managePasskeys(userId, auth => auth.registerPasskey()), 'passkey_added'),
+      remove: recorded(passkeyId => managePasskeys(userId, auth => auth.passkey.delete({ passkeyId })), 'passkey_removed'),
       escape: esc
     });
-    else host.innerHTML = '<section class="investor-page"><header class="investor-heading"><h1>Account security</h1><button class="investor-quiet" data-view="portfolio">Back to portfolio</button></header></section>';
+    else host.innerHTML = '<section class="investor-page"><header class="investor-heading"><div><span class="investor-kicker">YOUR KETE ACCOUNT</span><h1>Account security</h1></div><button class="investor-quiet" type="button" data-view="portfolio">Back to portfolio</button></header></section>';
+    mountDeviceSecurity(host.firstElementChild, {
+      escape: esc,
+      deviceStatus: () => rpc('kete_session_device_status'),
+      listSessions: () => rpc('kete_list_sessions'),
+      listDevices: () => db('kete_devices?select=id,label,created_at,last_seen_at,verified_at,revoked_at&order=last_seen_at.desc'),
+      listEvents: () => db(`kete_security_events?select=id,occurred_at,event_type,source,device_id,detail&user_id=eq.${encodeURIComponent(userId)}&order=id.desc&limit=50`),
+      requestVerification: requestDeviceVerification,
+      revokeSession: target => rpc('kete_revoke_session', { target }),
+      revokeOtherSessions: () => rpc('kete_revoke_other_sessions'),
+      revokeDevice: target => rpc('kete_revoke_device', { target }),
+      signOut
+    });
     if (authenticatorEnabled) mountAuthenticatorSettings(host.firstElementChild, {
       list: async () => (await managePasskeys(userId, auth => auth.mfa.listFactors())).totp,
       enroll: () => managePasskeys(userId, auth => auth.mfa.enroll({ factorType: 'totp', issuer: 'Kete Capital' })),
-      verify: (id, code) => useAuthenticator(code, id, () => version === navigationVersion),
-      remove: factorId => managePasskeys(userId, auth => auth.mfa.unenroll({ factorId }))
+      verify: recorded((id, code) => useAuthenticator(code, id, () => version === navigationVersion), 'authenticator_added'),
+      remove: recorded(factorId => managePasskeys(userId, auth => auth.mfa.unenroll({ factorId })), 'authenticator_removed')
     });
     window.scrollTo(0, 0);
   } else if (view === 'verify') {
@@ -780,6 +873,11 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
           updated_by: model.user.id, updated_at: new Date().toISOString()
         }
       })
+    });
+    mountSecurityAudit(host.querySelector('.investor-page'), {
+      escape: esc,
+      verifyChain: () => rpc('kete_verify_security_log'),
+      recentEvents: () => db('kete_security_events?select=id,user_id,occurred_at,event_type,source,detail&order=id.desc&limit=25')
     });
   } else if (view === 'portfolio' && model.user) {
     await loadPortfolioQuotes();
@@ -1045,6 +1143,7 @@ document.addEventListener('submit', async event => {
       if (!active?.access_token) throw new Error('Open the password reset link from your email again.');
       const response = await fetch(`${supabaseUrl}/auth/v1/user`, { method: 'PUT', headers: { apikey: supabaseKey, Authorization: `Bearer ${active.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: new FormData(event.target).get('password') }) });
       if (!response.ok) throw new Error('We could not update your password. Request a fresh reset link and try again.');
+      await recordSecurityEvent('password_changed');
       await fetch(`${supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: supabaseKey, Authorization: `Bearer ${active.access_token}` } });
       localStorage.removeItem(sessionKey); history.replaceState(null, '', location.pathname); await show('account'); toast('Your password has been updated. Sign in with your new password.');
     } catch (error) { host.innerHTML = accountScreen(error.message); }
@@ -1141,7 +1240,10 @@ if (supabaseUrl && supabaseKey && host) {
   document.querySelector('[data-view="overview"]')?.setAttribute('aria-label', 'Investment dashboard');
   const recoveryHash = new URLSearchParams(location.hash.slice(1));
   const signupCallback = readSignupCallback(location.hash);
-  if (recoveryHash.get('type') === 'recovery' && recoveryHash.get('access_token')) {
+  const deviceCallback = readDeviceCallback(location.hash);
+  if (deviceCallback) {
+    finishDeviceVerification(deviceCallback);
+  } else if (recoveryHash.get('type') === 'recovery' && recoveryHash.get('access_token')) {
     const recovered = { access_token: recoveryHash.get('access_token'), refresh_token: recoveryHash.get('refresh_token'), expires_in: Number(recoveryHash.get('expires_in') || 3600), expires_at: Number(recoveryHash.get('expires_at') || Math.floor(Date.now() / 1000) + 3600) };
     localStorage.setItem(sessionKey, JSON.stringify(recovered)); showPasswordUpdate();
   } else if (signupCallback?.status === 'check') {

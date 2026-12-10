@@ -1,5 +1,5 @@
 import { buildPaperOrder, PaperOrderInputError, paperCanCancel, paperOrderReference } from '../alpaca-order-details.js';
-import { requireAdmin, RequestError } from './mystocks-sandbox.js';
+import { requireAdmin, requireVerifiedDevice, RequestError } from './mystocks-sandbox.js';
 
 const paper = 'https://paper-api.alpaca.markets/v2';
 const brokerId = /^[\w-]{1,80}$/;
@@ -183,6 +183,7 @@ export default async function handler(req, res) {
     if (await requireAdmin(req) !== owner) throw new RequestError(403, 'This paper account belongs to another Kete user.', 'PAPER_OWNER_REQUIRED');
     const headers = { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret, Accept: 'application/json' };
     if (req.method === 'POST') {
+      await requireVerifiedDevice(req);
       const input = readInput(req.body);
       if (input?.action === 'cancel') return res.status(200).json(await cancelPaperOrder(headers, input.reference));
       if (input?.action !== 'submit') throw new PaperOrderInputError('Choose a paper order to submit.');

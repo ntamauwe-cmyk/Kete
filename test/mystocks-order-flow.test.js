@@ -20,6 +20,7 @@ test('preserves sell eligibility and recovers a lost buy response by its referen
     const url = new URL(input);
     if (url.pathname === '/auth/v1/user') return Response.json({ id: owner, email_confirmed_at: '2026-12-01' });
     if (url.pathname === '/rest/v1/kete_admins') return Response.json([{ user_id: owner }]);
+    if (url.pathname === '/rest/v1/rpc/kete_session_device_status') return Response.json({ status: 'verified', device_id: 'device-one' });
     const route = url.pathname.replace('/api/sandbox/v1/partner', '');
     if (route === '/users') return Response.json({ accounts: [
       { subAccountId: account, externalId: 'kete-sandbox-' + owner, status: 'ACTIVE' }
