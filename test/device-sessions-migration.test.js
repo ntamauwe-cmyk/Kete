@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const migration = readFileSync(new URL('../supabase/migrations/20261210120000_device_sessions_activity_log.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261210125836_device_sessions_activity_log.sql', import.meta.url), 'utf8');
 
 test('device verification, session management and the activity log enforce their database rules', { timeout: 120000 }, async t => {
   const db = new PGlite();
