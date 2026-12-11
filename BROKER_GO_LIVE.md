@@ -36,3 +36,25 @@ Kete checks MyStocks' status feed (cached 60 seconds). During a major outage, a 
 or scheduled maintenance, new accounts, quotes and orders pause with MyStocks' reason; cancelling still works. Nothing is
 queued or sent to another broker. Alpaca is listed for US markets in `api/_brokers.js` but stays off until Kete signs an
 Alpaca Broker API agreement; adding it then needs an Alpaca adapter in `api/broker.js` plus its keys.
+
+## Identity checks (Dojah)
+- On the Invest page, "Verify my identity" opens Dojah's own hosted page in a new tab. The investor enters their BVN or NIN, takes a selfie, and is screened for AML.
+- No Dojah script runs inside Kete, so the sign-in session stays protected.
+- When the investor chooses "Check my result", Kete's server fetches the result from Dojah with the secret key.
+- MyStocks is told "VERIFIED" only if all of these hold:
+  - the check is Completed;
+  - government data and selfie both passed;
+  - the AML screen shows no match.
+- An AML match, or a missing AML result, goes to manual review and is never passed automatically. Failed checks send nothing to MyStocks.
+- Each check reference is signed for one investor and expires after 24 hours.
+
+**Owner setup (Preview only first):**
+1. In Dojah, build an EasyOnboard flow (BVN/NIN, then selfie, then AML) and publish it.
+2. Add these in Vercel → Environment Variables → Preview:
+   - `DOJAH_APP_ID`
+   - `DOJAH_SECRET_KEY` (Sensitive)
+   - `DOJAH_PUBLIC_KEY`
+   - `DOJAH_WIDGET_ID` (the flow's ID)
+3. Live: production keys, then `DOJAH_LIVE_ENABLED=true`. Live Dojah only runs together with MyStocks Live.
+
+**To confirm with the sandbox keys:** that Dojah keeps Kete's reference for the hosted link (passed as `reference_id`, with a backup in `metadata[kete_reference]`). If it doesn't, the check returns "not found" or "review", and nobody is passed by mistake. In that case, add Dojah's webhook.

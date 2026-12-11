@@ -21,6 +21,13 @@ export function modeNotice(mode) {
     No real shares or funds move.</p>` : '';
 }
 
+export function identityMarkup() {
+  return `<p>MyStocks needs your identity verified before you can trade. The check takes about 3 minutes with Dojah, our identity partner:
+    your BVN or NIN, then a quick selfie. It opens in a new tab on Dojah's site; Kete keeps only the result.</p>
+    <button type="button" class="investor-primary" data-invest-action="identity">Verify my identity</button>
+    <button type="button" class="investor-quiet" data-invest-action="verify-identity" data-identity-recheck hidden>Check my result</button>`;
+}
+
 export function accountMarkup(data) {
   const { account, balances, holdings = [], orders = [] } = data;
   const verified = String(account.kyc ?? '').toUpperCase() === 'VERIFIED';
@@ -55,8 +62,7 @@ export function accountMarkup(data) {
           <label>Whole units<input name="units" type="number" min="1" max="1000000" step="1" value="1" required></label>
           <button type="submit" class="investor-primary" disabled>Get price and fee</button>
         </form>
-        <div data-invest-ticket></div>` : `<p>MyStocks needs your identity verified before you can trade. Kete sends your verification to MyStocks once an approved identity check is complete.</p>
-        <button type="button" class="investor-quiet" data-view="verify">Identity verification</button>`}
+        <div data-invest-ticket></div>` : identityMarkup()}
     </section>
     <section class="investor-panel investor-wide">
       <div class="investor-panel-head"><div><span class="investor-kicker">HOLDINGS</span><h2>Held at MyStocks</h2></div></div>
@@ -177,6 +183,26 @@ export function mountInvestWorkspace(host, { signedIn, request }) {
         order = (await request({ action: 'order', ...pending })).order;
         if (!order) return say('MyStocks has not reported this order yet. Check again shortly.');
         setPending(null);
+      }
+      if (action === 'identity') {
+        const settings = await request({ action });
+        if (settings.state === 'verified') { render(await request({ action: 'status' })); return say(settings.message); }
+        if (!settings.url?.startsWith('https://identity.dojah.io')) throw new Error('The identity check could not start.');
+        sessionStorage.setItem('kete-identity-reference', settings.reference);
+        window.open(settings.url, '_blank', 'noopener');
+        const recheck = body.querySelector('[data-identity-recheck]');
+        if (recheck) recheck.hidden = false;
+        return say('Complete the check in the Dojah tab, then come back and choose "Check my result".');
+      }
+      if (action === 'verify-identity') {
+        const reference = sessionStorage.getItem('kete-identity-reference');
+        if (!reference) throw new Error('Start the identity check first.');
+        say('Checking your result with Dojah…');
+        const result = await request({ action, reference });
+        if (result.state !== 'verified') return say(result.message, result.state === 'failed' || result.state === 'review');
+        sessionStorage.removeItem('kete-identity-reference');
+        render(await request({ action: 'status' }));
+        return say(result.message);
       }
       if (action === 'cancel') order = (await request({ action, orderId: fields.orderId })).order;
       if (action === 'credit') await request({ action });
