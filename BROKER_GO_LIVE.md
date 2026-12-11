@@ -30,3 +30,9 @@ Built against the MyStocks Partner API v1 (OpenAPI 3.1, downloaded 11 December 2
 ## Still open (needs MyStocks' answers)
 - How customers fund and withdraw (direct to MyStocks or through partner float). Deposits are virtual on Preview only.
 - Which identity checks MyStocks requires before a KYC assertion, and which providers it accepts.
+
+## Downtime
+Kete checks MyStocks' status feed (cached 60 seconds). During a major outage, a trading-related outage, a P0/P1 incident
+or scheduled maintenance, new accounts, quotes and orders pause with MyStocks' reason; cancelling still works. Nothing is
+queued or sent to another broker. Alpaca is listed for US markets in `api/_brokers.js` but stays off until Kete signs an
+Alpaca Broker API agreement; adding it then needs an Alpaca adapter in `api/broker.js` plus its keys.

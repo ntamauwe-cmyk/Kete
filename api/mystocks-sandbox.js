@@ -3,6 +3,7 @@ import { reconcileMyStocksValue } from '../mystocks-portfolio-value.js';
 import { latestMyStocksDailyResult, myStocksPerformanceHistory, overallMyStocksResult } from '../mystocks-portfolio-performance.js';
 import { requiresSecondFactor } from '../mfa-session.js';
 import { DeviceVerificationError, reportBlockedOrder, requireTrustedDevice } from '../device-security.js';
+import { serviceHealth } from './_broker-health.js';
 
 export const identifierPattern = /^[A-Za-z0-9_-]{1,80}$/;
 export const symbolPattern = /^[A-Z0-9][A-Z0-9._:-]{0,31}$/;
@@ -368,6 +369,10 @@ export default async function handler(req, res) {
     if (['create', 'credit', 'submit'].includes(action)) await requireVerifiedDevice(req, 'mystocks_' + action);
     const call = providerClient(key);
     if (action === 'catalog') return reply(res, 200, await catalog(call, body));
+    const service = await serviceHealth(call, sandboxRoot);
+    if (['create', 'credit', 'quote', 'submit'].includes(action) && service.paused) {
+      throw new RequestError(503, service.message, 'PROVIDER_PAUSED');
+    }
     const externalId = 'kete-sandbox-' + userId;
     let account = await findAccount(call, externalId);
     if (action === 'create' && !account) {
@@ -377,12 +382,12 @@ export default async function handler(req, res) {
       });
     }
     if (!account) {
-      if (action === 'snapshot') return reply(res, 200, { account: null });
+      if (action === 'snapshot') return reply(res, 200, { service, account: null });
       throw new RequestError(409, 'Open your test account first.');
     }
     const base = accountPath(account, externalId);
     const accountId = base.slice('/users/'.length);
-    if (action === 'snapshot' || action === 'create') return reply(res, 200, await snapshot(call, base, account));
+    if (action === 'snapshot' || action === 'create') return reply(res, 200, { service, ...(await snapshot(call, base, account)) });
     if (action === 'lookup') {
       if (typeof body.symbol !== 'string' || !tradeSymbol.test(body.symbol) ||
           typeof body.reference !== 'string' || !keteReference.test(body.reference)) {

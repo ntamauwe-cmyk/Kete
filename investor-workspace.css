@@ -311,3 +311,5 @@ body{background:var(--kete-cream);color:var(--kete-ink)}
 .remaining-items { list-style: none; padding: 0; }
 .remaining-items li { padding: 6px 0; border-bottom: 1px dashed var(--kete-line, #e6e0d4); }
 .remaining-items small { display: block; color: #6b6457; }
+.provider-service-notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; border: 1px solid #d9c9a3; background: #fbf5e6; color: #4b3d1e; }
+.provider-service-paused { border-color: #d49a8a; background: #fbecE8; color: #5a2418; }

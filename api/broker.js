@@ -5,9 +5,13 @@ import {
   readConfirmation, referencePattern, requireSignedIn, requireVerifiedDevice, snapshot, symbolPattern
 } from './mystocks-sandbox.js';
 import { brokerEnvironment, cancelOrder, externalIdFor, kycVerified, openAccount, readOrder } from './_mystocks-broker.js';
+import { serviceHealth } from './_broker-health.js';
+import { brokerList, brokers } from './_brokers.js';
 
 const actions = ['status', 'open', 'credit', 'quote', 'submit', 'order', 'cancel'];
 const writes = ['open', 'credit', 'submit', 'cancel'];
+// Cancelling stays available during an incident so investors can still try to withdraw a waiting order.
+const pausable = ['open', 'credit', 'quote', 'submit'];
 const sandboxCredit = 1000;
 
 function reply(res, status, value) {
@@ -17,6 +21,12 @@ function reply(res, status, value) {
 }
 
 export default async function handler(req, res, env = process.env) {
+  const chosen = req.body?.broker ?? 'mystocks';
+  if (!Object.hasOwn(brokers, chosen)) return reply(res, 400, { error: 'Choose a supported broker.' });
+  if (chosen !== 'mystocks') {
+    const { reason } = brokers[chosen].environment(env);
+    return reply(res, 503, { error: brokers[chosen].name + ' investing is not available in Kete yet.', mode: 'off', reason });
+  }
   const broker = brokerEnvironment(env);
   if (broker.mode === 'off') return reply(res, 503, { error: 'Investing through Kete is not open yet.', mode: 'off', reason: broker.reason });
   if (req.method !== 'POST') return reply(res, 405, { error: 'Use POST for the broker connection.' });
@@ -30,6 +40,10 @@ export default async function handler(req, res, env = process.env) {
     if (action === 'credit' && broker.mode !== 'sandbox') throw new RequestError(400, 'Virtual funds are only available in the test environment.');
     if (writes.includes(action)) await requireVerifiedDevice(req, 'broker_' + action);
     const call = providerClient(broker.key, broker.root);
+    const service = await serviceHealth(call, broker.root);
+    if (pausable.includes(action) && service.paused) {
+      throw new RequestError(503, service.message, 'PROVIDER_PAUSED');
+    }
     const externalId = externalIdFor(user.id);
     let account = await findAccount(call, externalId);
     if (action === 'open' && !account) {
@@ -37,13 +51,13 @@ export default async function handler(req, res, env = process.env) {
       account = await findAccount(call, externalId);
     }
     if (!account) {
-      if (action === 'status') return reply(res, 200, { mode: broker.mode, account: null });
+      if (action === 'status') return reply(res, 200, { mode: broker.mode, service, brokers: brokerList(env), account: null });
       throw new RequestError(409, 'Open your investment account first.', 'NO_ACCOUNT');
     }
     const base = accountPath(account, externalId);
     const accountId = base.slice('/users/'.length);
     if (action === 'status' || action === 'open') {
-      return reply(res, 200, { mode: broker.mode, ...(await snapshot(call, base, account)) });
+      return reply(res, 200, { mode: broker.mode, service, brokers: brokerList(env), ...(await snapshot(call, base, account)) });
     }
     if (action === 'order') {
       if (typeof body.orderId === 'string') return reply(res, 200, { order: orderView(await readOrder(call, base, body.orderId)) });
