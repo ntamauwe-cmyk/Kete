@@ -1,6 +1,7 @@
 import { mountLaunchChecks, mountProviderWorkspace } from './provider-workspace.js';
 import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountInvestWorkspace } from './invest-workspace.js';
+import { mountPracticeWorkspace } from './practice-workspace.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
 import { portfolioHealthPanel } from './portfolio-health.js';
@@ -132,6 +133,25 @@ async function sandboxRequest(body) {
   }
   return result;
 }
+
+async function postWithSession(path, body, fallback) {
+  const active = await refreshSession();
+  if (!active?.access_token) throw new Error('Sign in again to continue.');
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + active.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || fallback);
+    Object.assign(error, { code: result.code, status: response.status, mode: result.mode });
+    throw error;
+  }
+  return result;
+}
+const practiceRequest = body => postWithSession('/api/practice', body, 'Practice trading is unavailable.');
+const billingRequest = body => postWithSession('/api/billing', body, 'Kete Plus billing is unavailable.');
 
 async function brokerRequest(body) {
   const active = await refreshSession();
@@ -928,6 +948,9 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       }
     });
     window.scrollTo(0, 0);
+  } else if (view === 'practice') {
+    mountPracticeWorkspace(host, { signedIn: Boolean(model.user), request: practiceRequest, billing: billingRequest });
+    window.scrollTo(0, 0);
   } else if (view === 'invest') {
     mountInvestWorkspace(host, { signedIn: Boolean(model.user), request: brokerRequest });
     window.scrollTo(0, 0);
@@ -1147,7 +1170,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="invest"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], [data-view="help"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="invest"], [data-view="practice"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], [data-view="help"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -1408,8 +1431,10 @@ if (supabaseUrl && supabaseKey && host) {
   } else if (location.hash === '#signup' || location.hash === '#signin') {
     show('account', location.hash.slice(1));
   } else {
-    const [initial, query] = location.hash.slice(1).split('?');
+    const [hashView, query] = location.hash.slice(1).split('?');
+    // Paystack returns to /?return=plus&reference=… after checkout; the Practice page confirms the payment.
+    const initial = new URLSearchParams(location.search).get('return') === 'plus' ? 'practice' : hashView;
     if (['research', 'stock-chart'].includes(initial)) selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
-    show(['overview', 'explore', 'compare', 'portfolio', 'invest', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'invest', 'practice', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
   }
 }
