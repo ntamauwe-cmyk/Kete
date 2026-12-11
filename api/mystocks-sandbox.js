@@ -4,7 +4,10 @@ import { latestMyStocksDailyResult, myStocksPerformanceHistory, overallMyStocksR
 import { requiresSecondFactor } from '../mfa-session.js';
 import { DeviceVerificationError, reportBlockedOrder, requireTrustedDevice } from '../device-security.js';
 
-const providerRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
+export const identifierPattern = /^[A-Za-z0-9_-]{1,80}$/;
+export const symbolPattern = /^[A-Z0-9][A-Z0-9._:-]{0,31}$/;
+export const referencePattern = /^kete-[a-f0-9]{48}$/;
+export const sandboxRoot = 'https://mystocks.africa/api/sandbox/v1/partner';
 const authRoot = 'https://hfopxognxnydxkbhiiuz.supabase.co';
 const publishableKey = 'sb_publishable_b5pomcdm-Jl8CtQUQDWPww_cd2wKfDq';
 const maxOrders = 50;
@@ -15,14 +18,14 @@ const tradeSymbol = /^[A-Z0-9][A-Z0-9._:-]{0,31}$/;
 const keteReference = /^kete-[a-f0-9]{48}$/;
 
 const messages = {
-  INSUFFICIENT_FUNDS: 'The test account needs more virtual buying power.',
-  INSUFFICIENT_HOLDINGS: 'The test account does not have enough units to sell.',
+  INSUFFICIENT_FUNDS: 'The account needs more buying power for this order.',
+  INSUFFICIENT_HOLDINGS: 'The account does not have enough units to sell.',
   KYC_REQUIRED: 'MyStocks requires another verification step for this operation.',
   MARKET_CLOSED: 'The selected market is closed.',
   QUOTE_EXPIRED: 'This quote expired. Get a new quote to continue.',
   QUOTE_NOT_FOUND: 'This quote is no longer available. Get a new quote.',
   QUOTE_ALREADY_USED: 'This quote was already used. Check your order history.',
-  CUSTOMER_IDENTITY_CONFLICT: 'MyStocks found conflicting test accounts. Resolve them in the partner console.',
+  CUSTOMER_IDENTITY_CONFLICT: 'MyStocks found conflicting accounts for this investor. Kete support must resolve them.',
   RATE_LIMITED: 'MyStocks is limiting requests. Try again shortly.'
 };
 
@@ -40,7 +43,8 @@ function reply(res, status, value) {
   res.status(status).end(JSON.stringify(value));
 }
 
-export async function requireAdmin(req) {
+// Confirms a signed-in Kete investor with a confirmed email (and second factor when enrolled).
+export async function requireSignedIn(req) {
   const authorization = req.headers.authorization;
   if (typeof authorization !== 'string' || !/^Bearer [\w.-]+$/.test(authorization)) {
     throw new RequestError(401, 'Sign in to access the provider workspace.');
@@ -58,6 +62,11 @@ export async function requireAdmin(req) {
   if (process.env.VITE_KETE_AUTHENTICATOR_ENABLED === 'true' && requiresSecondFactor(user, authorization.slice(7))) {
     throw new RequestError(403, 'Verify your sign-in with your authenticator to continue.', 'SECOND_FACTOR_REQUIRED');
   }
+  return { user, headers };
+}
+
+export async function requireAdmin(req) {
+  const { user, headers } = await requireSignedIn(req);
   const result = await fetch(authRoot + '/rest/v1/kete_admins?select=user_id&user_id=eq.' + user.id, {
     headers, signal: AbortSignal.timeout(6000)
   });
@@ -69,11 +78,11 @@ export async function requireAdmin(req) {
   return user.id;
 }
 
-function providerClient(key) {
+export function providerClient(key, root = sandboxRoot) {
   return async (path, { method = 'GET', body, idempotencyKey, timeoutMs = 8500 } = {}) => {
     let response;
     try {
-      response = await fetch(providerRoot + path, {
+      response = await fetch(root + path, {
         method,
         headers: {
           Authorization: 'Bearer ' + key,
@@ -96,13 +105,13 @@ function providerClient(key) {
     const message = Object.hasOwn(messages, code) ? messages[code] :
       response.status === 429 ? messages.RATE_LIMITED :
       response.status === 409 ? 'MyStocks reported a conflict. Check your latest account activity.' :
-      'MyStocks could not complete this test request. Check the instrument and account status.';
+      'MyStocks could not complete this request. Check the instrument and account status.';
     const handled = [400, 404, 409, 422, 429].includes(response.status) ? response.status : 502;
     throw new RequestError(handled, message, Object.hasOwn(messages, code) ? code : 'PROVIDER_ERROR');
   };
 }
 
-async function findAccount(call, externalId) {
+export async function findAccount(call, externalId) {
   const result = await call('/users?' + new URLSearchParams({ externalId, limit: '2' }));
   const records = result.accounts ?? result.users;
   if (!Array.isArray(records)) throw new RequestError(502, 'MyStocks returned an unreadable account list.');
@@ -111,10 +120,10 @@ async function findAccount(call, externalId) {
   return matches[0] ?? null;
 }
 
-function accountPath(account, externalId) {
+export function accountPath(account, externalId) {
   const id = account?.subAccountId ?? account?.userId;
   if (!identifier.test(id ?? '') || account.externalId !== externalId) {
-    throw new RequestError(502, 'MyStocks did not return a matching test account.');
+    throw new RequestError(502, 'MyStocks did not return a matching account.');
   }
   return '/users/' + id;
 }
@@ -124,7 +133,7 @@ const finite = value => (typeof value === 'number' || (typeof value === 'string'
 const date = value => Number.isFinite(Date.parse(value)) ? value : null;
 const symbolKey = row => String(row.symbol ?? '').toUpperCase();
 
-function orderView(order) {
+export function orderView(order) {
   const status = order.canonicalStatus ?? order.status;
   const execution = status === 'COMPLETED' ? 'FILLED' : status === 'PROCESSING' ? 'PENDING' : status;
   return {
@@ -162,7 +171,7 @@ function reconcile(holdings, orders, historyComplete) {
   };
 }
 
-async function snapshot(call, base, account) {
+export async function snapshot(call, base, account) {
   const [balance, portfolio, history, performance] = await Promise.all([
     call(base + '/buying-power'),
     call(base + '/portfolio'),
@@ -218,11 +227,11 @@ function signIntent(intent, key, userId, accountId) {
   return body + '.' + signature;
 }
 
-function referenceFor(accountId, quoteId) {
+export function referenceFor(accountId, quoteId) {
   return 'kete-' + createHash('sha256').update(accountId + ':' + quoteId).digest('hex').slice(0, 48);
 }
 
-async function findRecentOrder(call, base, symbol, reference) {
+export async function findRecentOrder(call, base, symbol, reference) {
   const params = new URLSearchParams({ symbol, limit: String(maxOrders) });
   const history = await call(base + '/orders?' + params);
   if (!Array.isArray(history.orders)) throw new RequestError(502, 'MyStocks returned unreadable order history.');
@@ -232,7 +241,7 @@ async function findRecentOrder(call, base, symbol, reference) {
   return matches[0] ?? null;
 }
 
-function readIntent(token, key, userId, accountId) {
+export function readIntent(token, key, userId, accountId) {
   if (typeof token !== 'string' || token.length > 1600 || !/^[\w-]+\.[\w-]{43}$/.test(token)) {
     throw new RequestError(400, 'Get a MyStocks quote before confirming the order.');
   }
@@ -246,7 +255,7 @@ function readIntent(token, key, userId, accountId) {
   return intent;
 }
 
-async function quoteOrder(call, key, body, userId, accountId) {
+export async function quoteOrder(call, key, body, userId, accountId) {
   const symbol = typeof body.symbol === 'string' ? body.symbol.trim().toUpperCase() : '';
   const side = body.side;
   const units = body.units;
@@ -296,6 +305,37 @@ async function catalog(call, body) {
     })),
     nextCursor: page.hasMore ? page.nextCursor : null
   };
+}
+
+export function readConfirmation(token, key, userId, accountId) {
+  try { return readIntent(token, key, userId, accountId); }
+  catch (error) {
+    if (error instanceof RequestError) throw error;
+    throw new RequestError(400, 'The quote could not be verified.');
+  }
+}
+
+// Submits a quote-confirmed MARKET order once; a lost response is recovered by its reference, never resubmitted.
+export async function placeOrder(call, base, intent) {
+  const accountId = base.slice('/users/'.length);
+  const reference = referenceFor(accountId, intent.quoteId);
+  let order;
+  try {
+    order = await call(base + '/trade', {
+      method: 'POST', idempotencyKey: reference,
+      body: { symbol: intent.symbol, type: intent.side, quantity: intent.units, quoteId: intent.quoteId, orderType: 'MARKET', clientOrderId: reference }
+    });
+  } catch (error) {
+    if (error.code === 'QUOTE_EXPIRED' || (error.status < 500 && error.status !== 409)) throw error;
+  }
+  if (!identifier.test(order?.orderId ?? '')) {
+    order = await findRecentOrder(call, base, intent.symbol, reference).catch(() => null);
+  }
+  if (!order) throw new RequestError(409, 'MyStocks has not confirmed the order. Check its status before submitting again.', 'ORDER_UNCONFIRMED');
+  if (order.clientOrderId && order.clientOrderId !== reference) {
+    throw new RequestError(502, 'MyStocks returned a different order reference.', 'ORDER_UNCONFIRMED');
+  }
+  return { ...order, clientOrderId: reference };
 }
 
 // Order submission and funding require a session from a device verified by email link.
@@ -361,30 +401,7 @@ export default async function handler(req, res) {
       return reply(res, 200, { virtualBalance: finite(result.newSubBalance ?? result.targetBalance) });
     }
     if (action === 'quote') return reply(res, 200, await quoteOrder(call, key, body, userId, accountId));
-    let intent;
-    try { intent = readIntent(body.confirmation, key, userId, accountId); }
-    catch (error) {
-      if (error instanceof RequestError) throw error;
-      throw new RequestError(400, 'The quote could not be verified.');
-    }
-    const reference = referenceFor(accountId, intent.quoteId);
-    let order;
-    try {
-      order = await call(base + '/trade', {
-        method: 'POST', idempotencyKey: reference,
-        body: { symbol: intent.symbol, type: intent.side, quantity: intent.units, quoteId: intent.quoteId, orderType: 'MARKET', clientOrderId: reference }
-      });
-    } catch (error) {
-      if (error.code === 'QUOTE_EXPIRED' || (error.status < 500 && error.status !== 409)) throw error;
-    }
-    if (!identifier.test(order?.orderId ?? '')) {
-      order = await findRecentOrder(call, base, intent.symbol, reference).catch(() => null);
-    }
-    if (!order) throw new RequestError(409, 'MyStocks has not confirmed the order. Check its status before submitting again.', 'ORDER_UNCONFIRMED');
-    if (order.clientOrderId && order.clientOrderId !== reference) {
-      throw new RequestError(502, 'MyStocks returned a different order reference.', 'ORDER_UNCONFIRMED');
-    }
-    order = { ...order, clientOrderId: reference };
+    const order = await placeOrder(call, base, readConfirmation(body.confirmation, key, userId, accountId));
     return reply(res, 200, { order: orderView(order) });
   } catch (error) {
     return reply(res, error instanceof RequestError ? error.status : 502, {
