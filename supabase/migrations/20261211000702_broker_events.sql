@@ -1,5 +1,5 @@
 -- MyStocks webhook deliveries, recorded once each (keyed by the SHA-256 of the signed body).
--- PENDING OWNER APPROVAL: not applied to the hosted database until the owner approves it in chat.
+-- Applied to the hosted database on 11 December 2026 with the owner's approval (hosted version 20261211000702).
 -- Written only by the webhook endpoint with the service-role key; investors read their own events, administrators all.
 create table public.kete_broker_events (
   id bigint generated always as identity primary key,

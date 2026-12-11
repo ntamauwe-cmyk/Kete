@@ -19,13 +19,13 @@ Built against the MyStocks Partner API v1 (OpenAPI 3.1, downloaded 11 December 2
 | Anywhere else | Off | — |
 
 ## Owner steps (no code)
-1. Approve the database change `20261211120000_broker_events` in chat ("I approve applying 20261211120000_broker_events").
+1. Done: the database change `20261211000702_broker_events` was approved and applied on 11 December 2026.
 2. Webhooks: make a random secret of 32+ characters. In Vercel set `MYSTOCKS_WEBHOOK_SECRET` (per environment) and
    `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys → service_role; mark Sensitive). Register
    `https://<site>/api/mystocks-webhook` with MyStocks with the same secret and the events `trade.settled`, `trade.rejected`,
    `kyc.updated`, `deposit.confirmed`, `withdraw.confirmed`, `account.frozen`.
 3. Live, after MyStocks approves in writing: Production only, set `MYSTOCKS_LIVE_API_KEY` and `MYSTOCKS_LIVE_ENABLED=true`, redeploy.
-4. Turn off: remove `MYSTOCKS_LIVE_ENABLED` and redeploy. Undo the table with `supabase/rollbacks/20261211120000_broker_events.down.sql`.
+4. Turn off: remove `MYSTOCKS_LIVE_ENABLED` and redeploy. Undo the table with `supabase/rollbacks/20261211000702_broker_events.down.sql`.
 
 ## Still open (needs MyStocks' answers)
 - How customers fund and withdraw (direct to MyStocks or through partner float). Deposits are virtual on Preview only.
