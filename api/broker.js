@@ -1,14 +1,14 @@
 // Investor broker endpoint: each Kete investor's own MyStocks sub-account. Sandbox on the Preview branch;
 // Live only in Production once MyStocks approves Kete and the owner sets the live key and switch.
 import {
-  RequestError, accountPath, findAccount, findRecentOrder, orderView, placeOrder, providerClient, quoteOrder,
+  RequestError, accountPath, catalog, findAccount, findRecentOrder, orderView, placeOrder, providerClient, quoteOrder,
   readConfirmation, referencePattern, requireSignedIn, requireVerifiedDevice, snapshot, symbolPattern
 } from './mystocks-sandbox.js';
 import { brokerEnvironment, cancelOrder, externalIdFor, kycVerified, openAccount, readOrder } from './_mystocks-broker.js';
 import { serviceHealth } from './_broker-health.js';
 import { brokerList, brokers } from './_brokers.js';
 
-const actions = ['status', 'open', 'credit', 'quote', 'submit', 'order', 'cancel'];
+const actions = ['status', 'catalog', 'open', 'credit', 'quote', 'submit', 'order', 'cancel'];
 const writes = ['open', 'credit', 'submit', 'cancel'];
 // Cancelling stays available during an incident so investors can still try to withdraw a waiting order.
 const pausable = ['open', 'credit', 'quote', 'submit'];
@@ -40,6 +40,7 @@ export default async function handler(req, res, env = process.env) {
     if (action === 'credit' && broker.mode !== 'sandbox') throw new RequestError(400, 'Virtual funds are only available in the test environment.');
     if (writes.includes(action)) await requireVerifiedDevice(req, 'broker_' + action);
     const call = providerClient(broker.key, broker.root);
+    if (action === 'catalog') return reply(res, 200, await catalog(call, { ...body, orderable: true }));
     const service = await serviceHealth(call, broker.root);
     if (pausable.includes(action) && service.paused) {
       throw new RequestError(503, service.message, 'PROVIDER_PAUSED');

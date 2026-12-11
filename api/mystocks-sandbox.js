@@ -285,7 +285,7 @@ export async function quoteOrder(call, key, body, userId, accountId) {
   };
 }
 
-async function catalog(call, body) {
+export async function catalog(call, body) {
   const assetClass = body.assetClass ?? '';
   if (!['', 'STOCK', 'ETF', 'BOND'].includes(assetClass)) throw new RequestError(400, 'Choose a supported asset class.');
   const params = new URLSearchParams({ limit: '12' });
