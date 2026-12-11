@@ -158,7 +158,7 @@ test('broker events: investors see only their own, administrators all, nobody wr
     create table public.kete_admins (user_id uuid primary key); insert into public.kete_admins values ('${admin}');
     grant usage on schema auth, public, kete_private to authenticated; grant select on public.kete_admins to authenticated;
     grant execute on all functions in schema auth, kete_private to authenticated;`);
-  await db.exec(read('migrations/20261211120000_broker_events.sql'));
+  await db.exec(read('migrations/20261211000702_broker_events.sql'));
   const row = (user, digit) => `('${digit.repeat(64)}', 'sandbox', 'trade.settled', now(), '${user}', '{}')`;
   await db.exec(`insert into public.kete_broker_events (digest, environment, event, occurred_at, user_id, payload) values ${row(investor, 'a')}, ${row(other, 'b')}`);
   await assert.rejects(db.exec(`insert into public.kete_broker_events (digest, environment, event, occurred_at, payload) values ('${'a'.repeat(64)}', 'sandbox', 'trade.settled', now(), '{}')`), /duplicate key/);
@@ -170,6 +170,6 @@ test('broker events: investors see only their own, administrators all, nobody wr
   assert.deepEqual((await as(investor, 'select user_id from public.kete_broker_events')).map(r => r.user_id), [investor]);
   assert.equal((await as(admin, 'select count(*)::int n from public.kete_broker_events'))[0].n, 2);
   await assert.rejects(as(investor, `insert into public.kete_broker_events (digest, environment, event, occurred_at, payload) values ('${'c'.repeat(64)}', 'sandbox', 'x.y', now(), '{}')`), /permission denied/);
-  await db.exec(read('rollbacks/20261211120000_broker_events.down.sql'));
+  await db.exec(read('rollbacks/20261211000702_broker_events.down.sql'));
   assert.equal((await db.query(`select to_regclass('public.kete_broker_events') t`)).rows[0].t, null);
 });

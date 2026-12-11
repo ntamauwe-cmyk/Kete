@@ -3,7 +3,7 @@
 export const ownerTodos = Object.freeze({
   updated: '11 December 2026',
   items: [
-    { title: 'Approve the broker updates table', detail: 'The MyStocks connection is built and tested in the sandbox. It needs one new table that records MyStocks’ signed order and account updates. To approve, write in chat: I approve applying 20261211120000_broker_events. BROKER_GO_LIVE.md lists every later switch.', checklist: '1.F, 1.J' },
+    { title: 'Switch on MyStocks updates (after sandbox keys open)', detail: 'The broker updates table is in place. When MyStocks lets you manage keys: make a random secret of 32+ characters, add it and the Supabase service-role key in Vercel as described in BROKER_GO_LIVE.md, and register the Kete update address with MyStocks using the same secret.', checklist: '1.F, 1.J' },
     { title: 'Verify your newest Chrome sign-in', detail: 'The sign-in at 22:50 UTC registered a new, unverified browser. Open the latest Kete verification email in that same Chrome window. In Account security, remove the older unverified Chrome entries you no longer use.', checklist: '1.I.2' },
     { title: 'Run the authenticator test with a separate test account', detail: 'The database change is applied. Switch the authenticator setting on for Preview only and redeploy. Then follow MFA_ROLLOUT.md with a test account, not your own: enrol, sign in with the code, try a wrong code, then recover.', checklist: '1.I.1' },
     { title: 'Staff the support mailbox', detail: 'Decide who answers accounts@ketecapital.com and the response time Kete promises, then send a test message to it from another address.', checklist: '1.L.2' },
