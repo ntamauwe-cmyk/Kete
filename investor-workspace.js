@@ -1,5 +1,6 @@
 import { mountLaunchChecks, mountProviderWorkspace } from './provider-workspace.js';
 import { mountInstrumentPicker } from './instrument-picker.js';
+import { mountInvestWorkspace } from './invest-workspace.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
 import { portfolioHealthPanel } from './portfolio-health.js';
@@ -127,6 +128,23 @@ async function sandboxRequest(body) {
     const error = new Error(result.error || 'The MyStocks test service is unavailable.');
     error.code = result.code;
     error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+
+async function brokerRequest(body) {
+  const active = await refreshSession();
+  if (!active?.access_token) throw new Error('Sign in again to continue.');
+  const response = await fetch('/api/broker', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + active.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || 'The broker connection is unavailable.');
+    Object.assign(error, { code: result.code, status: response.status, mode: result.mode });
     throw error;
   }
   return result;
@@ -910,6 +928,9 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       }
     });
     window.scrollTo(0, 0);
+  } else if (view === 'invest') {
+    mountInvestWorkspace(host, { signedIn: Boolean(model.user), request: brokerRequest });
+    window.scrollTo(0, 0);
   } else if (view === 'providers') {
     mountProviderWorkspace(host, {
       isAdmin,
@@ -1126,7 +1147,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], [data-view="help"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="invest"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], [data-view="help"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -1389,6 +1410,6 @@ if (supabaseUrl && supabaseKey && host) {
   } else {
     const [initial, query] = location.hash.slice(1).split('?');
     if (['research', 'stock-chart'].includes(initial)) selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
-    show(['overview', 'explore', 'compare', 'portfolio', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'invest', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
   }
 }

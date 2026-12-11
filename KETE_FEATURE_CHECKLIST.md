@@ -388,6 +388,8 @@ MyStocks broker connection (11 December 2026): built against the MyStocks Partne
 
 Broker downtime handling (11 December 2026): `api/_broker-health.js` reads MyStocks' own status feed (`GET /sla`) and pauses new accounts, quotes and orders during a major outage, an outage of a trading-related service, a P0/P1 incident or a maintenance window; cancelling stays available, nothing is queued and nothing is routed to another broker. An unreachable status feed does not invent an outage. The admin test workspace shows the notice. `api/_brokers.js` lists brokers by market: MyStocks (12 African exchanges) and Alpaca (US markets, off until a Broker API agreement). Tests: `test/broker-health.test.js` (4).
 
+Invest page (11 December 2026): `invest-workspace.js` (route `#invest`, nav "Invest") lets a signed-in investor open their own MyStocks account, see MyStocks-reported cash, buying power, holdings and orders with their times, choose an orderable stock, get a price and fee, confirm once, recover an unconfirmed order by its reference and cancel waiting orders. Trading stays closed until MyStocks reports the identity verified; the sandbox shows a test-money notice and virtual funding, Live shows neither; MyStocks incidents show the pause notice. Tests: `test/invest-workspace.test.js` (4); browser walk-through of open, quote, confirm and cancel with stand-in replies.
+
 For a feature listed in more than one section, link to shared implementation and evidence when it satisfies both entries. Check each entry against its specific scope.
 
 ## Preview verification outside launch sign-off

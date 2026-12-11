@@ -18,7 +18,7 @@ export const ownerTodos = Object.freeze({
 });
 
 export const claudeNext = Object.freeze([
-  'Connect the investor screens to the new MyStocks broker connection (open account, quote, order, cancel), then the identity-check provider once you choose one. The broker side already needs only keys and a switch.',
+  'Connect the identity-check provider once you choose one, so verified investors can trade on the Invest page. The broker side and the Invest page already need only keys and a switch.',
   'Passkey and authenticator acceptance on the live domain, recorded as evidence as you complete the steps above.',
   'Remaining in-app work that needs no provider: dated market-event coaching (4.4) once market data is approved, and statement pagination checks for printing (1.K.5).'
 ]);
