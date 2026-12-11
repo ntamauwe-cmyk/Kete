@@ -34,7 +34,7 @@ export default async function handler(req, res, env = process.env, fetchImpl = f
       const customer = await paystack('/customer', { method: 'POST', body: { email: user.email, metadata: { kete_user_id: user.id } } });
       await db.insert('kete_subscriptions', {
         user_id: user.id, provider: 'paystack', environment: billing.mode, plan_code: billing.plan,
-        status: row?.status && row.status !== 'pending' ? row.status : 'pending', customer_code: customer.customer_code,
+        status: 'pending', customer_code: customer.customer_code,
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' });
       const checkout = await paystack('/transaction/initialize', { method: 'POST', body: {
@@ -48,7 +48,10 @@ export default async function handler(req, res, env = process.env, fetchImpl = f
       if (!/^[A-Za-z0-9_.=-]{6,100}$/.test(reference)) throw new RequestError(400, 'Choose a payment reference.');
       const payment = await paystack('/transaction/verify/' + encodeURIComponent(reference));
       const planCode = payment.plan_object?.plan_code ?? payment.plan;
-      if (payment.status !== 'success' || planCode !== billing.plan || payment.metadata?.kete_user_id !== user.id) {
+      // Only a fresh payment completes a checkout this investor just started; an old reference cannot
+      // re-activate a cancelled subscription. Later state changes come only from signed webhooks.
+      const fresh = Date.now() - Date.parse(payment.paid_at) < 3600000;
+      if (payment.status !== 'success' || planCode !== billing.plan || payment.metadata?.kete_user_id !== user.id || !fresh || row?.status !== 'pending') {
         return reply(res, 200, { plus: hasPlus(row), status: row?.status ?? null, confirmed: false });
       }
       const [saved] = await db.update('kete_subscriptions', 'user_id=eq.' + user.id, { status: 'active', updated_at: new Date().toISOString() });

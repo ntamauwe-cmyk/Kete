@@ -122,7 +122,7 @@ test('checkout uses the Paystack plan, and a return only confirms a payment for 
   t.mock.method(globalThis, 'fetch', async (input, options = {}) => {
     const url = new URL(input);
     if (url.pathname === '/auth/v1/user') return Response.json({ id: user, email: 'investor@example.com', email_confirmed_at: '2026-12-01' });
-    if (url.pathname === '/rest/v1/kete_subscriptions' && (options.method ?? 'GET') === 'GET') return Response.json([]);
+    if (url.pathname === '/rest/v1/kete_subscriptions' && (options.method ?? 'GET') === 'GET') return Response.json(writes.length ? [{ status: 'pending' }] : []);
     if (url.pathname === '/rest/v1/kete_subscriptions') { writes.push([options.method, JSON.parse(options.body)]); return Response.json([{ status: 'active' }]); }
     if (url.pathname === '/customer') return Response.json({ status: true, data: { customer_code: 'CUS_abc123' } });
     if (url.pathname === '/transaction/initialize') {
@@ -131,6 +131,8 @@ test('checkout uses the Paystack plan, and a return only confirms a payment for 
       assert.equal(body.metadata.kete_user_id, user);
       return Response.json({ status: true, data: { authorization_url: 'https://checkout.paystack.com/abc', reference: 'ref_123456' } });
     }
+    if (url.pathname === '/transaction/verify/ref_old123') return Response.json({ status: true, data: { status: 'success', plan: 'PLN_plus1', paid_at: '2026-01-01T00:00:00Z', metadata: { kete_user_id: user } } });
+    if (url.pathname === '/transaction/verify/ref_new123') return Response.json({ status: true, data: { status: 'success', plan: 'PLN_plus1', paid_at: new Date().toISOString(), metadata: { kete_user_id: user } } });
     if (url.pathname === '/transaction/verify/ref_other1') return Response.json({ status: true, data: { status: 'success', plan: 'PLN_plus1', metadata: { kete_user_id: 'someone-else' } } });
     throw new Error('Unexpected ' + url.pathname);
   });
@@ -140,6 +142,10 @@ test('checkout uses the Paystack plan, and a return only confirms a payment for 
   const other = await call(billing, { action: 'verify', reference: 'ref_other1' }, billingEnv);
   assert.deepEqual([other.code, other.body.confirmed], [200, false]);
   assert.equal(writes.length, 1, 'no activation for another investor’s payment');
+  const old = await call(billing, { action: 'verify', reference: 'ref_old123' }, billingEnv);
+  assert.equal(old.body.confirmed, false, 'an old payment cannot re-activate Plus');
+  const fresh = await call(billing, { action: 'verify', reference: 'ref_new123' }, billingEnv);
+  assert.equal(fresh.body.confirmed, true);
 });
 
 test('Paystack webhooks need a valid signature and update the matching customer once recorded', async t => {
