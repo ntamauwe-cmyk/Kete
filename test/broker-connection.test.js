@@ -7,6 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 import broker from '../api/broker.js';
 import webhook from '../api/mystocks-webhook.js';
 import { brokerEnvironment, kycAssertion, parseEvent, verifySignature } from '../api/_mystocks-broker.js';
+import { clearHealthCache } from '../api/_broker-health.js';
 
 const investor = '12345678-1234-4234-8234-123456789012';
 const preview = { VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'kete-brand-assets', MYSTOCKS_SANDBOX_API_KEY: 'sk_sandbox_test' };
@@ -34,6 +35,7 @@ test('a KYC assertion carries only what the identity provider established', () =
 });
 
 function brokerFake(t, { kycStatus = 'NONE' } = {}) {
+  clearHealthCache();
   const state = { account: null, calls: [], kycStatus };
   t.mock.method(globalThis, 'fetch', async (input, options = {}) => {
     const url = new URL(input);
@@ -81,7 +83,8 @@ async function call(body, env = preview) {
 
 test('an investor opens their own account, and trading waits for identity verification', async t => {
   const state = brokerFake(t);
-  assert.deepEqual((await call({ action: 'status' })).body, { mode: 'sandbox', account: null });
+  const status = (await call({ action: 'status' })).body;
+  assert.deepEqual([status.mode, status.account, status.service.paused, status.brokers.map(item => item.id)], ['sandbox', null, false, ['mystocks', 'alpaca']]);
   const opened = await call({ action: 'open' });
   assert.equal(opened.code, 200);
   assert.equal(opened.body.account.kyc, 'NONE');

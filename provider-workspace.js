@@ -67,7 +67,16 @@ function performanceHistoryView(history) {
     </details>`;
 }
 
+function serviceNotice(service) {
+  if (!service || service.state === 'operational') return '';
+  return `<p class="provider-service-notice provider-service-${esc(service.state)}" role="status">${esc(service.message)}</p>`;
+}
+
 function snapshotView(data) {
+  return serviceNotice(data.service) + accountView(data);
+}
+
+function accountView(data) {
   if (!data.account) return `<section class="investor-panel provider-section"><h2>Open a test account</h2>
     <p>MyStocks creates a virtual investing account for this Kete administrator.</p>
     <button type="button" class="investor-primary" data-provider-action="create">Open MyStocks test account</button></section>`;
