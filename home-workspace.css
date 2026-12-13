@@ -82,3 +82,7 @@ button.k-row:hover .k-text strong{color:#0a2472}button.k-row:focus-visible{outli
 .is-app button:active,.is-app button.k-row:active{transform:scale(.97)}
 .is-app .k-foot{text-align:center}
 @media (min-width:761px){.is-app .main-nav{max-width:520px;margin:0 auto}.is-app #pageContent{max-width:680px;margin:0 auto}}
+.k-art{width:62%;max-width:300px;opacity:.6;bottom:-6px}
+.k-hero p,.k-hero h1{max-width:88%}
+.k-hero .k-hero-actions,.k-card .k-hero-actions{z-index:1}
+.k-hero{padding-bottom:84px}.is-app .k-hero{padding-bottom:90px}
