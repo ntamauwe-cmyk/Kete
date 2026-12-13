@@ -39,8 +39,13 @@ test('money, order and identity questions go to the provider', () => {
   }
 });
 
+test('account deletion questions are answered with the in-app steps', () => {
+  const result = answer('How do I delete my Kete account?');
+  assert.equal(result.article?.id ?? result.id ?? result.articles?.[0]?.id, 'delete-account', JSON.stringify(result).slice(0, 200));
+});
+
 test('anything without a reliable match is handed off instead of guessed', () => {
-  for (const question of ['How do I delete my Kete account?', 'what is the weather in Lagos', 'zzzz qqqq', 'ok']) {
+  for (const question of ['what is the weather in Lagos', 'zzzz qqqq', 'ok']) {
     assert.ok(['handoff', 'empty'].includes(answer(question).kind), question);
   }
   assert.equal(answer('').kind, 'empty');

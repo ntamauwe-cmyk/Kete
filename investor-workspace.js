@@ -34,6 +34,8 @@ import {
   deviceLabel, deviceSecret, readDeviceCallback, replaceDeviceSecret, saveDeviceChallenge, takeDeviceChallenge, tokenClaims
 } from './device-security.js';
 import { mountDeviceSecurity, mountFraudQueue, mountSecurityAudit } from './security-workspace.js';
+import { mountAccountDeletion } from './account-deletion.js';
+import { watchPasswordFields } from './password-visibility.js';
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -149,6 +151,14 @@ async function postWithSession(path, body, fallback) {
     throw error;
   }
   return result;
+}
+// Deletes the signed-in investor's account on the server, then forgets this browser's session.
+async function deleteAccount(confirm) {
+  await postWithSession('/api/account', { action: 'delete', confirm }, 'Your account could not be deleted.');
+  localStorage.removeItem(sessionKey);
+  localStorage.removeItem(deviceSessionKey);
+  await loadAccount();
+  await show('account', 'signin', 'Your Kete account has been deleted. Thank you for using Kete.');
 }
 const practiceRequest = body => postWithSession('/api/practice', body, 'Practice trading is unavailable.');
 const billingRequest = body => postWithSession('/api/billing', body, 'Kete Plus billing is unavailable.');
@@ -863,6 +873,7 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       verify: recorded((id, code) => useAuthenticator(code, id, () => version === navigationVersion), 'authenticator_added'),
       remove: recorded(factorId => managePasskeys(userId, auth => auth.mfa.unenroll({ factorId })), 'authenticator_removed')
     });
+    mountAccountDeletion(host.firstElementChild, { deleteAccount });
     window.scrollTo(0, 0);
   } else if (view === 'verify') {
     if (!model.user) {
@@ -1466,3 +1477,5 @@ if (supabaseUrl && supabaseKey && host) {
     show(['overview', 'explore', 'compare', 'portfolio', 'invest', 'practice', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
   }
 }
+
+watchPasswordFields();

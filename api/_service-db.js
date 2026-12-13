@@ -34,6 +34,21 @@ export function serviceDb(env = process.env, fetchImpl = fetch) {
       prefer: (ignoreDuplicates ? 'resolution=ignore-duplicates,' : onConflict ? 'resolution=merge-duplicates,' : '') + 'return=representation'
     }),
     update: (table, query, patch) => request(table + '?' + query, { method: 'PATCH', body: patch, prefer: 'return=representation' }),
-    rpc: (name, args) => request('rpc/' + name, { method: 'POST', body: args })
+    rpc: (name, args) => request('rpc/' + name, { method: 'POST', body: args }),
+    // Deletes a sign-in account through the Supabase admin API. Investor rows cascade; broker and billing
+    // records stay for the legal record with the account link removed (ON DELETE SET NULL).
+    deleteUser: async id => {
+      let response;
+      try {
+        response = await fetchImpl(supabaseUrl + '/auth/v1/admin/users/' + encodeURIComponent(id), {
+          method: 'DELETE', headers, signal: AbortSignal.timeout(8000)
+        });
+      } catch { throw new ServiceUnavailable('Kete could not reach its sign-in service.'); }
+      if (!response.ok && response.status !== 404) {
+        const error = new Error('Account deletion failed.');
+        error.status = response.status;
+        throw error;
+      }
+    }
   };
 }
