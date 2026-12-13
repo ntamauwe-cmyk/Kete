@@ -36,9 +36,11 @@ import {
 import { mountDeviceSecurity, mountFraudQueue, mountSecurityAudit } from './security-workspace.js';
 import { mountAccountDeletion } from './account-deletion.js';
 import { watchPasswordFields } from './password-visibility.js';
-import { homeScreen, investScreen } from './home-workspace.js';
+import { homeScreen, investScreen, websiteHome, mountGrowthCalculator } from './home-workspace.js';
 import { detectAppMode } from './app-mode.js';
-detectAppMode();
+const inApp = detectAppMode();
+// Admin and build-status pages stay on the website; the app shows investor pages only.
+const websiteOnlyViews = new Set(['checklist', 'operations', 'providers', 'research', 'us-filings']);
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;
@@ -440,9 +442,9 @@ function marketScreen() {
       ? [bond.couponRate === null ? '' : `${bond.couponRate.toFixed(2)}% coupon`, bond.maturity].filter(Boolean).join(' · ')
       : signedPercent(pct);
     const research = usePrivateMarket() ? researchListingSymbol(asset) : null;
-    return `<tr><td><span class="k-avatar" aria-hidden="true">${esc(String(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase())}</span>${research ? `<button class="investor-text-button market-research-link" type="button" data-view="research" data-company-listing="${esc(research)}" aria-label="Research ${esc(asset.name || symbol)}">${esc(symbol)}</button>` : `<strong>${esc(symbol)}</strong>`}<small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${priceText}</td><td>${detail || '—'}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
+    return `<tr><td><span class="k-avatar" aria-hidden="true">${esc(String(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase())}</span>${research ? `<button class="investor-text-button market-research-link" type="button" data-view="stock-chart" data-company-listing="${esc(research)}" aria-label="Price history for ${esc(asset.name || symbol)}">${esc(symbol)}</button>` : `<strong>${esc(symbol)}</strong>`}<small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${priceText}</td><td>${detail || '—'}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
   }).join('');
-  const status = model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading approved market data…</strong></div>' : model.marketError ? `<div class="market-state market-unavailable"><span>◎</span><strong>MyStocks Africa market data</strong><p>${esc(model.marketError)}</p><button class="investor-quiet" data-workspace="refresh-market">Refresh data</button></div>` : !model.assets.length ? '<div class="market-state"><strong>No investments match this search.</strong><p>Adjust your search or select another asset class.</p></div>' : '';
+  const status = model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading approved market data…</strong></div>' : model.marketError ? `<div class="k-empty"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="6" y="10" width="108" height="70" rx="14" fill="#e6f1fb"/><path d="M18 64l20-18 16 10 22-24 26 16" fill="none" stroke="#0a2472" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="102" cy="48" r="7" fill="#ffba08"/></svg><strong>Live prices are coming soon</strong><p>Practise with US$10,000 of practice money while you wait.</p><div class="k-hero-actions"><button class="k-btn k-btn-gold" type="button" data-view="practice">Try practice</button><button class="k-btn k-btn-line" type="button" data-workspace="refresh-market">Refresh</button></div></div>` : !model.assets.length ? '<div class="market-state"><strong>No investments match this search.</strong><p>Adjust your search or select another asset class.</p></div>' : '';
   return `<section class="investor-page market-page"><header class="k-pulse-head"><div><h1 class="k-title">Markets</h1><p class="k-sub">Market prices · 15 min delay</p></div><div class="market-header-actions"><button class="investor-quiet" type="button" data-view="compare">Compare</button><button class="investor-quiet" type="button" data-view="exchange-rates">Rates</button>${isAdmin ? '<button class="investor-quiet" data-view="providers">US prices · Alpaca</button>' : ''}</div></header>${model.marketExchange ? `<p class="k-filter">Showing ${esc(model.marketExchange)} only · <button class="investor-text-button" type="button" data-workspace="market-all">Show all markets</button></p>` : ''}<div class="market-tools"><div class="market-class-list"><button class="market-class ${!model.marketClass ? 'active' : ''}" data-workspace="market-class" data-class="">All investments</button><button class="market-class ${model.marketClass === 'STOCK' ? 'active' : ''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass === 'ETF' ? 'active' : ''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass === 'BOND' ? 'active' : ''}" data-workspace="market-class" data-class="BOND">Bonds</button><button class="market-class ${model.marketClass === 'FUND' ? 'active' : ''}" data-workspace="market-class" data-class="FUND">Funds</button></div><label class="market-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Search name, symbol or exchange"></label></div><section class="investor-panel market-table-panel"><div class="investor-panel-head"><div><span class="investor-kicker">${esc(assetLabel.toUpperCase())} · MARKET DIRECTORY</span><h2>Investment catalogue</h2></div><button class="investor-text-button" data-workspace="refresh-market">Refresh ↻</button></div>${status}${model.assets.length ? `<div class="investor-table-wrap"><table class="investor-table market-table"><thead><tr><th>Instrument</th><th>Class</th><th>Exchange</th><th>Currency</th><th>${bondView ? 'Price per unit' : 'Price'}</th><th>${bondView ? 'Coupon · Maturity' : 'Session %'}</th><th>Availability</th><th>Watchlist</th></tr></thead><tbody>${rows}</tbody></table></div><div class="market-table-footer"><span>${model.assets.length} verified listings · prices sourced from MyStocks Africa</span>${model.marketHasMore ? '<button class="investor-quiet" data-workspace="market-more">Load more</button>' : ''}</div>` : ''}</section><p class="k-foot">${bondView ? 'Bond prices are the broker’s catalogue values.' : 'Prices from MyStocks, 15 minutes delayed.'}</p></section>`;
 }
 
@@ -528,7 +530,7 @@ async function loadPortfolioQuotes() {
       const params = new URLSearchParams({ mode: 'quotes', symbols: symbols.slice(offset, offset + 50).join(',') });
       const response = await marketRequest(params);
       if (!response.ok) {
-        message = response.status === 403 ? 'Market prices are awaiting display approval.' : 'Portfolio prices could not be refreshed.';
+        message = response.status === 403 ? 'Live prices are coming soon.' : 'Prices could not be refreshed. Pull down to try again.';
         break;
       }
       const data = await response.json();
@@ -680,7 +682,7 @@ async function lookupInstruments(params) {
   }
   const query = new URLSearchParams({ mode: 'assets', limit: '12', ...params });
   const res = await fetch('/api/mystocks-market?' + query);
-  if (!res.ok) throw new Error('The investment catalogue is awaiting data approval. You can enter a completed trade from your broker confirmation below.');
+  if (!res.ok) throw new Error('Search opens soon. You can add a trade from your broker below.');
   const data = await res.json();
   return { assets: Array.isArray(data.data) ? data.data : [], nextCursor: data.hasMore ? data.nextCursor : null };
 }
@@ -824,8 +826,14 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
   try { await loadAccount(); }
   catch (error) { toast(error.message); }
   if (version !== navigationVersion) return;
+  if (inApp && websiteOnlyViews.has(view)) { await show('overview'); return; }
   if (view === 'overview') {
-    host.innerHTML = homeScreen({ signedIn: Boolean(model.user), name: model.profile?.display_name, escape: esc });
+    if (!inApp && !model.user) {
+      host.innerHTML = websiteHome();
+      mountGrowthCalculator(host);
+    } else {
+      host.innerHTML = homeScreen({ signedIn: Boolean(model.user), name: model.profile?.display_name, escape: esc });
+    }
     window.scrollTo(0, 0);
   } else if (view === 'checklist') {
     if (!model.user) {
@@ -899,8 +907,8 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       return;
     }
     host.innerHTML = `<section class="investor-page">
-      <header class="investor-heading"><div><span class="investor-kicker">MARKET RESEARCH</span><h1>Stock price history</h1></div>
-        <button class="investor-quiet" type="button" data-view="research" data-company-listing="${esc(selectedCompany)}">Back to company research</button>
+      <header class="investor-heading k-chart-head"><button class="k-back" type="button" data-view="explore" aria-label="Back to Markets">‹</button><div><h1>${esc(selectedCompany)}</h1><p class="k-sub">Price history</p></div>
+        ${inApp ? '' : `<button class="investor-quiet" type="button" data-view="research" data-company-listing="${esc(selectedCompany)}">Company research</button>`}
       </header><div data-african-chart></div></section>`;
     const chart = mountChartWorkspace(host.querySelector('[data-african-chart]'), { requestHeaders: adminHeaders, source: 'mystocks' });
     chart.selectInstrument({ symbol: selectedCompany });

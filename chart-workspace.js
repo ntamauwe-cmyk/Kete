@@ -38,7 +38,7 @@ function chartMarkup(african) {
         <p data-chart-instrument>${african ? 'Choose an African stock to view its chart.' : 'Choose an Alpaca stock or ETF to view its chart.'}</p>
       </div>
       <div class="chart-price" data-chart-price hidden>
-        <small>Latest chart close</small>
+        <small>Last price</small>
         <strong data-chart-close></strong>
       </div>
     </header>
@@ -60,7 +60,7 @@ function chartMarkup(african) {
       <div data-chart-plots></div>
       <div class="chart-dates"><time data-chart-first></time><time data-chart-last></time></div>
       <label class="chart-inspector">
-        <span>Inspect a bar</span>
+        <span>Slide to see each point</span>
         <input type="range" min="0" value="0" data-chart-step>
       </label>
       <time class="chart-bar-time" data-chart-bar-time></time>
@@ -202,7 +202,7 @@ export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' })
   function showHistory(data) {
     bars = data.bars.slice(data.visibleIndex);
     if (!bars.length) {
-      setStatus(`${marketSource} has no price bars for this instrument in the selected period.`);
+      setStatus('No prices for this period yet. Try a longer period.');
       return;
     }
     const closes = data.bars.map(bar => bar.close);
@@ -215,8 +215,7 @@ export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' })
     get('close').textContent = priceText.format(bars.at(-1).close);
     get('price').hidden = false;
     get('meta').textContent = african
-      ? `${bars.length} ${bars.length === 1 ? 'observation' : 'observations'} · ${data.interval} buckets · MyStocks Africa · Delayed, unadjusted · UTC${intraday && data.samplingCadenceSeconds
-        ? ` · Median source gap ${Math.round(data.samplingCadenceSeconds / 60)} min` : ''}`
+      ? `MyStocks Africa · Delayed · Times in UTC`
       : `${chartPeriods[period].interval} bars · Alpaca IEX · Split-adjusted · Historical data through 15 minutes before the request`;
     for (const [name, bar] of [['first', bars[0]], ['last', bars.at(-1)]]) {
       get(name).dateTime = bar.time;
@@ -241,7 +240,7 @@ export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' })
     get('price').hidden = true;
     get('results').hidden = true;
     for (const button of periodButtons) button.setAttribute('aria-pressed', String(button.dataset.chartPeriod === chartPeriod));
-    setStatus(`Loading ${marketSource} price history…`);
+    setStatus('Loading prices…');
     try {
       const headers = await requestHeaders();
       if (request.signal.aborted) return;
@@ -256,7 +255,7 @@ export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' })
       setStatus('');
       showHistory(data);
     } catch (error) {
-      if (!request.signal.aborted) setStatus(error.message || 'The chart is temporarily unavailable. Try again.', true);
+      if (!request.signal.aborted) setStatus('The chart could not load. Try again.', true);
     }
   }
 

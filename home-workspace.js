@@ -103,3 +103,108 @@ export function homeScreen({ signedIn, name, escape: esc }) {
     </div>
   </section>`;
 }
+
+// ---------- Website home (information site; the app uses homeScreen) ----------
+const siteProducts = [
+  ['ng', 'green', 'Nigerian stocks', 'Own a piece of Nigeria’s biggest companies, listed on NGX.', 'Soon'],
+  ['world', 'teal', 'African stocks', 'Kenya, South Africa, Ghana, Egypt and more, in one place.', 'Soon'],
+  ['us', 'blue', 'US stocks and ETFs', 'Big US companies and funds, from small amounts.', 'Later'],
+  ['bank', 'amber', 'Bonds', 'Steady, fixed returns paid on a schedule.', 'Later'],
+  ['bill', 'coral', 'Treasury bills', 'Short-term savings backed by the government.', 'Later'],
+  ['school', 'purple', 'Practice trading', 'Learn with US$10,000 of practice money. Free.', 'Free']
+];
+
+export function websiteHome() {
+  const card = ([id, tone, name, line, status]) => `<article class="w-card">
+    <span class="k-icon k-${tone}" aria-hidden="true">${icon(id)}</span>
+    <span class="k-tag ${status === 'Soon' ? 'k-tag-green' : status === 'Free' ? 'k-tag-amber' : 'k-tag-grey'}">${status}</span>
+    <h3>${name}</h3><p>${line}</p></article>`;
+  return `<div class="w-site">
+  <section class="w-hero">
+    <div class="w-hero-text">
+      <h1>Grow your money in Africa’s markets.</h1>
+      <p>Stocks, bonds and more, in one simple app. Practise free first.</p>
+      <div class="k-hero-actions"><button class="k-btn k-btn-gold" type="button" data-action="signup">Get started</button><button class="k-btn k-btn-ghost" type="button" data-scroll-to="get-app">Get the app</button></div>
+    </div>
+    <div class="w-phone" aria-hidden="true">
+      <div class="w-phone-screen">
+        <div class="w-phone-card">${heroArt}<span>My Kete</span><strong>Your basket</strong></div>
+        ${siteProducts.slice(0, 4).map(([id, tone, name]) => `<div class="w-phone-row"><span class="k-icon k-${tone}">${icon(id)}</span><b>${name}</b></div>`).join('')}
+        <div class="w-phone-tabs"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="w-section">
+    <h2>One app. Many ways to invest.</h2>
+    <p class="w-lead">Pick what suits your goals and how much risk you’re happy with.</p>
+    <div class="w-grid">${siteProducts.map(card).join('')}</div>
+  </section>
+
+  <section class="w-section w-band">
+    <h2>Your money stays safe</h2>
+    <div class="w-grid w-grid-3">
+      <article class="w-card w-plain"><span class="k-icon k-blue">${icon('lock')}</span><h3>Held by a licensed broker</h3><p>Kete never holds your money or shares.</p></article>
+      <article class="w-card w-plain"><span class="k-icon k-teal">${icon('id')}</span><h3>Protected sign-in</h3><p>Email codes, trusted devices and passkeys.</p></article>
+      <article class="w-card w-plain"><span class="k-icon k-amber">${icon('eye')}</span><h3>Every fee up front</h3><p>See the full cost before you confirm.</p></article>
+    </div>
+  </section>
+
+  <section class="w-section">
+    <h2>Start in three steps</h2>
+    <ol class="w-steps">
+      <li><b>1</b><h3>Create your account</h3><p>Free, in a few minutes.</p></li>
+      <li><b>2</b><h3>Practise first</h3><p>Try trading with practice money.</p></li>
+      <li><b>3</b><h3>Invest for real</h3><p>Verify your ID and pick what to own.</p></li>
+    </ol>
+  </section>
+
+  <section class="w-section w-calc-wrap">
+    <div><h2>See what regular saving can do</h2><p class="w-lead">Enter your own numbers. This is an example, not a promise.</p></div>
+    <form class="w-calc" data-growth-calc>
+      <label>Start with (₦)<input name="start" type="number" min="0" step="1000" value="50000" inputmode="numeric"></label>
+      <label>Add each month (₦)<input name="monthly" type="number" min="0" step="1000" value="10000" inputmode="numeric"></label>
+      <label>Years<input name="years" type="number" min="1" max="40" value="5" inputmode="numeric"></label>
+      <label>Yearly growth you expect (%)<input name="rate" type="number" min="0" max="50" step="0.5" value="10" inputmode="decimal"></label>
+      <output class="w-calc-out" data-growth-out></output>
+    </form>
+  </section>
+
+  <section class="w-section w-app" id="get-app">
+    <div>
+      <h2>Get the Kete app</h2>
+      <p class="w-lead">Coming soon to Google Play. The App Store will follow.</p>
+      <div class="w-store-row">
+        <span class="w-store" role="img" aria-label="Google Play, coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .4.4.6.7.4l15.8-9.2c.3-.2.3-.6 0-.8L4.7 2.4c-.3-.2-.7 0-.7.4z" fill="#ffba08"/></svg><span><small>Coming soon on</small>Google Play</span></span>
+      </div>
+    </div>
+    <div class="w-app-icon" aria-hidden="true"><img src="/icons/icon-192.png" alt="" width="120" height="120"></div>
+  </section>
+
+  <section class="w-cta">
+    <h2>Ready to start?</h2>
+    <p>Open a free account and practise today.</p>
+    <button class="k-btn k-btn-gold" type="button" data-action="signup">Create free account</button>
+  </section>
+</div>`;
+}
+
+export function mountGrowthCalculator(root) {
+  const form = root.querySelector('[data-growth-calc]');
+  if (!form) return;
+  const out = form.querySelector('[data-growth-out]');
+  const naira = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
+  const update = () => {
+    const value = name => Math.max(0, Number(form.elements[name].value) || 0);
+    const months = Math.round(Math.min(value('years'), 40) * 12);
+    const rate = Math.min(value('rate'), 50) / 100 / 12;
+    const start = value('start'), monthly = value('monthly');
+    const growth = rate ? (1 + rate) ** months : 1;
+    const total = start * growth + (rate ? monthly * (growth - 1) / rate : monthly * months);
+    const paidIn = start + monthly * months;
+    out.innerHTML = `<span>You put in</span><strong>${naira.format(paidIn)}</strong><span>Could grow to</span><strong class="w-big">${naira.format(total)}</strong>`;
+  };
+  form.addEventListener('input', update);
+  update();
+  root.querySelector('[data-scroll-to]')?.addEventListener('click', () => root.querySelector('#get-app')?.scrollIntoView({ behavior: 'smooth' }));
+}

@@ -86,3 +86,70 @@ button.k-row:hover .k-text strong{color:#0a2472}button.k-row:focus-visible{outli
 .k-hero p,.k-hero h1{max-width:88%}
 .k-hero .k-hero-actions,.k-card .k-hero-actions{z-index:1}
 .k-hero{padding-bottom:84px}.is-app .k-hero{padding-bottom:90px}
+
+/* ---------- Website home ---------- */
+.w-site{max-width:1120px;margin:0 auto;padding:0 20px 40px}
+.w-hero{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;margin:28px 0 10px;padding:48px 44px;border-radius:32px;background:linear-gradient(150deg,#0a2472,#1b47b8);color:#fff;overflow:hidden;position:relative}
+.w-hero h1{margin:0 0 14px;font:800 clamp(34px,5vw,54px)/1.06 Manrope,sans-serif;letter-spacing:-.03em}
+.w-hero p{margin:0 0 24px;color:#c9d6f5;font-size:18px}
+.w-phone{justify-self:center;width:250px;padding:12px;border-radius:38px;background:#0b1a4d;box-shadow:0 30px 60px #0008;transform:rotate(4deg)}
+.w-phone-screen{border-radius:28px;background:#f6f2ea;padding:14px 12px 10px;display:grid;gap:8px}
+.w-phone-card{position:relative;overflow:hidden;border-radius:18px;padding:14px;background:linear-gradient(150deg,#0a2472,#1b47b8);color:#fff;min-height:92px}
+.w-phone-card span{font-size:10px;color:#b9c8ee;position:relative}.w-phone-card strong{display:block;font:800 18px Manrope,sans-serif;position:relative}
+.w-phone-row{display:flex;align-items:center;gap:9px;background:#fff;border-radius:14px;padding:8px;color:#18264a;font-size:12px}
+.w-phone-row .k-icon{width:30px;height:30px;border-radius:10px}.w-phone-row .k-icon svg{width:17px;height:17px}.w-phone-row .k-flag{font-size:10px}
+.w-phone-tabs{display:flex;justify-content:space-around;padding:8px 4px 2px}.w-phone-tabs i{width:18px;height:6px;border-radius:3px;background:#d8d2c4}.w-phone-tabs i:first-child{background:#ffba08}
+.w-section{margin:64px 0}
+.w-section h2,.w-cta h2{margin:0 0 8px;color:#0a2472;font:800 clamp(26px,3.4vw,36px)/1.15 Manrope,sans-serif;letter-spacing:-.02em}
+.w-lead{margin:0 0 26px;color:#5f6b7a;font-size:17px}
+.w-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.w-card{position:relative;background:#fff;border-radius:24px;padding:24px;box-shadow:0 2px 14px #0a24720f;transition:transform .2s,box-shadow .2s}
+.w-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #0a24721c}
+.w-card .k-icon{width:56px;height:56px;border-radius:18px}
+.w-card .k-tag{position:absolute;top:22px;right:20px}
+.w-card h3{margin:18px 0 6px;color:#18264a;font:750 19px Manrope,sans-serif}.w-card p{margin:0;color:#68727f;font-size:15px;line-height:1.5}
+.w-band{padding:44px 36px;border-radius:32px;background:#efe7d8}
+.w-plain{box-shadow:none}
+.w-steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.w-steps li{background:#fff;border-radius:24px;padding:24px}
+.w-steps b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffba08;color:#0a2472;font:800 18px Manrope,sans-serif}
+.w-steps h3{margin:16px 0 4px;color:#18264a;font:750 18px Manrope,sans-serif}.w-steps p{margin:0;color:#68727f}
+.w-calc-wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:30px;align-items:start}
+.w-calc{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#fff;border-radius:24px;padding:24px;box-shadow:0 2px 14px #0a24720f}
+.w-calc label{display:grid;gap:6px;color:#4b5868;font-size:13px;font-weight:600}
+.w-calc input{border:1px solid #e3dccd;border-radius:12px;padding:11px 12px;font:600 16px 'DM Sans',sans-serif;color:#18264a}
+.w-calc-out{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;padding:16px;border-radius:16px;background:#0a2472;color:#c9d6f5}
+.w-calc-out strong{color:#fff;font:800 18px Manrope,sans-serif}.w-calc-out .w-big{color:#ffba08;font-size:26px}
+.w-app{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:40px;border-radius:32px;background:#0a2472;color:#fff}
+.w-app h2{color:#fff}.w-app .w-lead{color:#c9d6f5;margin-bottom:18px}
+.w-store-row{display:flex;gap:12px;flex-wrap:wrap}
+.w-store{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:14px;background:#000;color:#fff;font:700 18px 'DM Sans',sans-serif;box-shadow:inset 0 0 0 1px #ffffff40}
+.w-store svg{width:26px;height:26px}.w-store small{display:block;font-size:10px;font-weight:500;color:#cfd6e6}
+.w-app-icon img{border-radius:28px;box-shadow:0 18px 40px #0007}
+.w-cta{margin:64px 0 20px;text-align:center}.w-cta p{color:#5f6b7a;margin:0 0 18px;font-size:17px}
+@media (max-width:860px){
+  .w-hero{grid-template-columns:1fr;padding:34px 24px}.w-phone{display:none}
+  .w-grid,.w-steps,.w-calc-wrap{grid-template-columns:1fr}.w-grid{grid-template-columns:1fr 1fr}
+  .w-app{flex-direction:column;align-items:flex-start;padding:30px 24px}.w-app-icon{display:none}
+}
+@media (max-width:520px){.w-grid{grid-template-columns:1fr}.w-calc{grid-template-columns:1fr}}
+
+/* ---------- App: inner pages ---------- */
+.k-empty{display:grid;justify-items:center;text-align:center;gap:8px;padding:30px 20px;background:#fff;border-radius:22px;box-shadow:0 2px 10px #0a24720d}
+.k-empty svg{width:120px;height:90px}.k-empty strong{color:#0a2472;font:800 19px Manrope,sans-serif}.k-empty p{margin:0 0 8px;color:#68727f}
+.k-btn-line{background:#fff;color:#0a2472;box-shadow:inset 0 0 0 1.5px #0a247233}
+.k-chart-head{display:flex;align-items:center;gap:12px}
+.k-back{width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#0a2472;font:700 26px/1 sans-serif;box-shadow:0 2px 8px #0a24721a;cursor:pointer}
+.is-app .investor-kicker,.is-app .investor-disclaimer,.is-app .provider-note,.is-app .investor-panel-copy,.is-app .chart-indicators,.is-app .market-header-actions [data-view="providers"]{display:none!important}
+.is-app section:has(#securityAuditTitle),.is-app section:has(#fraudQueueTitle),.is-app [data-admin-checklist]{display:none!important}
+.is-app .investor-page{padding:14px 16px 24px;max-width:none}
+.is-app .investor-heading h1,.is-app .market-page h1{font:800 28px/1.15 Manrope,sans-serif;color:#0a2472;letter-spacing:-.02em}
+.is-app .investor-heading p{color:#6d7785;font-size:14px}
+.is-app .investor-panel,.is-app .investor-metric,.is-app .chart-workspace,.is-app .market-state{border:0!important;border-radius:22px!important;background:#fff;box-shadow:0 2px 10px #0a24720d}
+.is-app .investor-primary{border-radius:14px;min-height:48px;font-weight:700}
+.is-app .investor-quiet{border-radius:12px}
+.is-app input,.is-app select,.is-app textarea{border-radius:12px;min-height:46px;font-size:16px}
+.is-app table{font-size:14px}
+.is-app .market-page table thead{display:none}
+.is-app .chart-periods button{border-radius:20px;min-width:44px;min-height:36px}
+.is-app .chart-price strong{font:800 26px Manrope,sans-serif;color:#0a2472}

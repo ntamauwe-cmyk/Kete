@@ -156,7 +156,7 @@ export function mountPracticeWorkspace(host, { signedIn, request, billing }) {
       say(done || (action === 'start' ? 'Your practice account is ready.' : 'Up to date.'));
     } catch (error) {
       if (error.mode === 'off') {
-        body.innerHTML = `<section class="investor-panel"><h2>Practice is coming soon</h2><p>Practice trading opens once Kete's market-data approval is in place.</p></section>`;
+        body.innerHTML = `<section class="investor-panel"><h2>Practice is coming soon</h2><p>We’ll let you know when it opens.</p></section>`;
         return say('');
       }
       say(error.message || 'Practice is temporarily unavailable.', true);
