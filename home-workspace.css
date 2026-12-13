@@ -153,3 +153,13 @@ button.k-row:hover .k-text strong{color:#0a2472}button.k-row:focus-visible{outli
 .is-app .market-page table thead{display:none}
 .is-app .chart-periods button{border-radius:20px;min-width:44px;min-height:36px}
 .is-app .chart-price strong{font:800 26px Manrope,sans-serif;color:#0a2472}
+.is-app .market-table-panel>.investor-panel-head{display:none}
+.is-app .market-table-panel{background:none!important;box-shadow:none!important;padding:0!important}
+.learn-dot{display:inline-grid;place-items:center;width:40px;height:40px;margin-right:12px;border-radius:13px;color:#fff;font:800 17px Manrope,sans-serif;vertical-align:middle}
+.learn-dot-0{background:#2f7a1f}.learn-dot-1{background:#185fa5}.learn-dot-2{background:#534ab7}.learn-dot-3{background:#0f6e56}.learn-dot-4{background:#c4502a}.learn-dot-5{background:#e09a12}
+.learn-workspace summary{display:flex;align-items:center;list-style:none;cursor:pointer;padding:6px 0}
+.learn-workspace summary::-webkit-details-marker{display:none}
+.learn-workspace summary::after{content:'›';margin-left:auto;color:#a4abb4;font-size:24px;transition:transform .2s}
+.learn-workspace details[open] summary::after{transform:rotate(90deg)}
+.is-app .learn-workspace .learn-cost>p:last-child{display:none}
+.is-app .learn-workspace details>p{font-size:15px;line-height:1.55}
