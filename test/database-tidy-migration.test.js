@@ -17,7 +17,7 @@ test('database tidy-up keeps the same access rules and can be undone', { timeout
     // The verified-session rule has its own tests; here it is a stand-in so only the tidy-up is measured.
     { sql: `create schema if not exists kete_private; create or replace function kete_private.investor_session_verified() returns boolean language sql stable as $$ select true $$;
       grant usage on schema kete_private to authenticated; grant execute on function kete_private.investor_session_verified() to authenticated;` },
-    '20261211000702_broker_events.sql', '20261213120000_database_tidy.sql'
+    '20261211000702_broker_events.sql', '20261213222425_database_tidy.sql'
   ]);
   await db.exec(`insert into auth.users values ('${investor}', 'i@example.test'), ('${admin}', 'a@example.test'), ('${other}', 'o@example.test');
     insert into public.kete_admins values ('${admin}');
@@ -46,7 +46,7 @@ test('database tidy-up keeps the same access rules and can be undone', { timeout
   assert.equal(await count(investor, S(1), 'kete_broker_events'), 0, 'an unverified investor session reads no events');
   assert.equal(await count(admin, S(3), 'kete_broker_events'), 0, 'nor does an unverified administrator session');
   await db.exec(`create or replace function kete_private.investor_session_verified() returns boolean language sql stable as $$ select true $$`);
-  await db.exec(readFileSync(new URL('../supabase/rollbacks/20261213120000_database_tidy.down.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/rollbacks/20261213222425_database_tidy.down.sql', import.meta.url), 'utf8'));
   await check();
   assert.equal((await db.query(`select count(*)::int as n from pg_policies where tablename = 'kete_broker_events' and permissive = 'PERMISSIVE'`)).rows[0].n, 2);
 });

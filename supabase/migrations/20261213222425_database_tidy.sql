@@ -1,5 +1,5 @@
 -- Database tidy-up from the Supabase performance advisor (13 Dec 2026). No data or permissions change.
--- PENDING OWNER APPROVAL: not applied to the hosted database until the owner approves it in chat.
+-- Applied with the owner's approval in chat on 13 December 2026 (hosted version 20261213222425).
 
 -- 1. Index the foreign keys the advisor found without one.
 create index if not exists kete_fraud_case_reviews_case on public.kete_fraud_case_reviews (case_id);

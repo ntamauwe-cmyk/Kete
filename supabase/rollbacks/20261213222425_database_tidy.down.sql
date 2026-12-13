@@ -1,4 +1,4 @@
--- Undo for 20261213120000_database_tidy.sql: restores the earlier policies and drops the added indexes.
+-- Undo for 20261213222425_database_tidy.sql: restores the earlier policies and drops the added indexes.
 drop policy "Investors and administrators read broker events" on public.kete_broker_events;
 create policy "Investors read their broker events" on public.kete_broker_events for select to authenticated using (user_id = (select auth.uid()));
 create policy "Administrators read broker events" on public.kete_broker_events for select to authenticated
