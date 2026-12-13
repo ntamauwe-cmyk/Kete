@@ -37,6 +37,8 @@ import { mountDeviceSecurity, mountFraudQueue, mountSecurityAudit } from './secu
 import { mountAccountDeletion } from './account-deletion.js';
 import { watchPasswordFields } from './password-visibility.js';
 import { homeScreen, investScreen } from './home-workspace.js';
+import { detectAppMode } from './app-mode.js';
+detectAppMode();
 
 const supabaseUrl = document.querySelector('meta[name="kete-supabase-url"]')?.content;
 const supabaseKey = document.querySelector('meta[name="kete-supabase-key"]')?.content;

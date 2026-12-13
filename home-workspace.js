@@ -16,6 +16,15 @@ const icon = name => ({
   scale: '<svg viewBox="0 0 24 24"><path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z"/></svg>'
 }[name] || '');
 
+const heroArt = `<svg class="k-art" viewBox="0 0 320 200" aria-hidden="true">
+  <defs><linearGradient id="kArtLine" x1="0" x2="1"><stop offset="0" stop-color="#ffba08" stop-opacity=".2"/><stop offset="1" stop-color="#ffba08"/></linearGradient>
+  <linearGradient id="kArtFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffba08" stop-opacity=".28"/><stop offset="1" stop-color="#ffba08" stop-opacity="0"/></linearGradient></defs>
+  <g fill="#ffffff" opacity=".07">${[0,1,2,3,4].map(r => [0,1,2,3,4,5,6].map(c => `<rect x="${150 + c * 24}" y="${r * 24 - 6}" width="18" height="18" rx="5"/>`).join('')).join('')}</g>
+  <path d="M0 170 L40 150 L80 158 L120 120 L160 132 L200 92 L240 100 L280 58 L320 40 L320 200 L0 200 Z" fill="url(#kArtFill)"/>
+  <path d="M0 170 L40 150 L80 158 L120 120 L160 132 L200 92 L240 100 L280 58 L320 40" fill="none" stroke="url(#kArtLine)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="280" cy="58" r="7" fill="#ffba08"/><circle cx="280" cy="58" r="14" fill="#ffba08" opacity=".25"/>
+</svg>`;
+
 export const products = Object.freeze([
   { id: 'ng', name: 'Nigerian stocks', line: 'Own shares in companies on NGX', tone: 'green', status: 'soon', view: 'explore', exchange: 'NGX' },
   { id: 'world', name: 'African stocks', line: 'Kenya, South Africa, Ghana and 8 more', tone: 'teal', status: 'soon', view: 'explore', exchange: '' },
@@ -49,7 +58,7 @@ export function investScreen({ signedIn, escape: esc }) {
   return `<section class="k-page">
     <h1 class="k-title">Invest</h1>
     <p class="k-sub">Pick what you want to own.</p>
-    <div class="k-list">${products.map(product => row(product, esc)).join('')}</div>
+    <div class="k-list k-products">${products.map(product => row(product, esc)).join('')}</div>
     <div class="k-list k-list-gap">
       ${row({ id: 'id', name: signedIn ? 'Your investing account' : 'Open an investing account', line: 'Verify your ID and link MyStocks', tone: 'teal', view: 'broker' }, esc)}
     </div>
@@ -61,13 +70,13 @@ export function homeScreen({ signedIn, name, escape: esc }) {
   const first = String(name || '').trim().split(/\s+/)[0];
   if (!signedIn) {
     return `<section class="k-page">
-      <div class="k-hero">
+      <div class="k-hero">${heroArt}
         <h1>Invest in Africa’s markets.<br>One simple app.</h1>
         <p>Practise free, then own real shares through a licensed broker.</p>
         <div class="k-hero-actions"><button class="k-btn k-btn-gold" type="button" data-action="signup">Create free account</button><button class="k-btn k-btn-ghost" type="button" data-action="account">Sign in</button></div>
       </div>
       <h2 class="k-h2">What you can invest in</h2>
-      <div class="k-list">${products.map(product => row(product, esc)).join('')}</div>
+      <div class="k-list k-products">${products.map(product => row(product, esc)).join('')}</div>
       <h2 class="k-h2">Only on Kete</h2>
       <div class="k-list">${innovations(esc)}</div>
       <h2 class="k-h2">Why Kete</h2>
@@ -80,7 +89,7 @@ export function homeScreen({ signedIn, name, escape: esc }) {
   }
   return `<section class="k-page">
     <p class="k-sub">${first ? `Hello, ${esc(first)}` : 'Welcome back'}</p>
-    <div class="k-card">
+    <div class="k-card">${heroArt}
       <span>Your basket of investments</span>
       <strong>My Kete</strong>
       <div class="k-hero-actions"><button class="k-btn k-btn-gold" type="button" data-view="invest">Invest</button><button class="k-btn k-btn-blue" type="button" data-view="portfolio">Open My Kete</button></div>
