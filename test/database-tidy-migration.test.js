@@ -41,6 +41,11 @@ test('database tidy-up keeps the same access rules and can be undone', { timeout
   const indexes = (await db.query(`select indexname from pg_indexes where indexname in ('kete_fraud_case_reviews_case',
     'kete_fraud_case_reviews_reviewer', 'kete_fraud_cases_reviewed_by', 'provider_onboarding_checks_updated_by')`)).rows;
   assert.equal(indexes.length, 4);
+  // The separate restrictive "verified session" rule still applies after the merge: an unverified session reads nothing.
+  await db.exec(`create or replace function kete_private.investor_session_verified() returns boolean language sql stable as $$ select false $$`);
+  assert.equal(await count(investor, S(1), 'kete_broker_events'), 0, 'an unverified investor session reads no events');
+  assert.equal(await count(admin, S(3), 'kete_broker_events'), 0, 'nor does an unverified administrator session');
+  await db.exec(`create or replace function kete_private.investor_session_verified() returns boolean language sql stable as $$ select true $$`);
   await db.exec(readFileSync(new URL('../supabase/rollbacks/20261213120000_database_tidy.down.sql', import.meta.url), 'utf8'));
   await check();
   assert.equal((await db.query(`select count(*)::int as n from pg_policies where tablename = 'kete_broker_events' and permissive = 'PERMISSIVE'`)).rows[0].n, 2);
