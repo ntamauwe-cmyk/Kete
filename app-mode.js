@@ -11,3 +11,9 @@ export function detectAppMode(win = window) {
   win.document.documentElement.classList.toggle('is-app', app);
   return app;
 }
+
+// Offline screen: register the small service worker (it caches only the offline page).
+export function registerOfflineScreen(win = window) {
+  if (!('serviceWorker' in win.navigator) || win.location.protocol !== 'https:') return;
+  win.addEventListener('load', () => { win.navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}

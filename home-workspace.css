@@ -163,3 +163,24 @@ button.k-row:hover .k-text strong{color:#0a2472}button.k-row:focus-visible{outli
 .learn-workspace details[open] summary::after{transform:rotate(90deg)}
 .is-app .learn-workspace .learn-cost>p:last-child{display:none}
 .is-app .learn-workspace details>p{font-size:15px;line-height:1.55}
+
+/* App: profile button instead of a text link */
+.is-app .top-actions .account-cta{font-size:0;width:40px;height:40px;padding:0;border-radius:50%;background:#0a2472 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffba08' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E") center/22px no-repeat;display:inline-block;flex:none}
+.is-app .top-actions{gap:6px}
+.is-app .top-actions .icon-button{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0a24721a}
+/* App: sign-in */
+.is-app .investor-intro{text-align:center;margin:10px 0 18px}
+.is-app .investor-intro h1{font:800 30px Manrope,sans-serif;color:#0a2472}
+.is-app .investor-auth-grid{display:block}
+.is-app .investor-auth-grid>*:not(.investor-auth-card){display:none}
+.is-app .investor-auth-card{border:0;border-radius:26px;box-shadow:0 4px 20px #0a24721a;padding:22px}
+.is-app .investor-auth-tabs{background:#f1ece2;border-radius:14px;padding:4px}
+.is-app .investor-tab{border-radius:11px;min-height:42px}
+.is-app #investorAuthForm label{font-size:13px;font-weight:600;color:#4b5868}
+.is-app #investorAuthForm .investor-primary{width:100%;background:#ffba08;color:#2a1d00;border:0}
+/* App: compare and help */
+.is-app .compare-selected-count{border-radius:20px;padding:4px 10px;background:#ffba08;color:#0a2472;font-weight:700}
+.is-app .help-where{font-size:12px;color:#8a9298}
+.is-app .investor-table-wrap{border-radius:18px;overflow:auto;background:#fff}
+.is-app .investor-panel-head h2{font:750 18px Manrope,sans-serif;color:#18264a}
+.is-app .practice-plus{display:none}

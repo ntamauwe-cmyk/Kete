@@ -7,7 +7,7 @@ const names = new Intl.DisplayNames(undefined, { type: 'currency' });
 export async function mountFxWorkspace(host) {
   host.innerHTML = `<section class="investor-page">
     <header class="investor-heading">
-      <div><span class="investor-kicker">MARKETS</span><h1>Currency reference rates</h1></div>
+      <div><span class="investor-kicker">MARKETS</span><h1>Exchange rates</h1></div>
       <button class="investor-quiet" type="button" data-view="explore">Back to market directory</button>
     </header>
     <section class="investor-panel provider-section">

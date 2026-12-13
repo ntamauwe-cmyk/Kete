@@ -27,7 +27,7 @@ export function evaluatePriceTargets(targets, providerQuotes, now = Date.now()) 
 export function mountPriceAlertWorkspace(host, { load, create, toggle, remove, readQuotes, readCalendar }) {
   host.innerHTML = `<section class="investor-page">
     <header class="investor-heading"><div><h1>Price targets</h1>
-      <p>Set a price for an investment in your watchlist. Check your targets against available MyStocks Africa quotes.</p></div>
+      <p>Pick a price. We’ll show you when it’s reached.</p></div>
       <button class="investor-quiet" data-view="watchlist">Watchlists</button></header>
     <p data-price-alert-status role="status" aria-live="polite">Loading your price targets…</p>
     <div class="watchlist-layout">

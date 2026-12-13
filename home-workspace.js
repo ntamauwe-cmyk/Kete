@@ -195,16 +195,21 @@ export function mountGrowthCalculator(root) {
   const out = form.querySelector('[data-growth-out]');
   const naira = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
   const update = () => {
-    const value = name => Math.max(0, Number(form.elements[name].value) || 0);
-    const months = Math.round(Math.min(value('years'), 40) * 12);
-    const rate = Math.min(value('rate'), 50) / 100 / 12;
-    const start = value('start'), monthly = value('monthly');
-    const growth = rate ? (1 + rate) ** months : 1;
-    const total = start * growth + (rate ? monthly * (growth - 1) / rate : monthly * months);
-    const paidIn = start + monthly * months;
+    const value = name => Number(form.elements[name].value);
+    const { paidIn, total } = growthProjection({ start: value('start'), monthly: value('monthly'), years: value('years'), rate: value('rate') });
     out.innerHTML = `<span>You put in</span><strong>${naira.format(paidIn)}</strong><span>Could grow to</span><strong class="w-big">${naira.format(total)}</strong>`;
   };
   form.addEventListener('input', update);
   update();
   root.querySelector('[data-scroll-to]')?.addEventListener('click', () => root.querySelector('#get-app')?.scrollIntoView({ behavior: 'smooth' }));
+}
+
+// Monthly compounding with the user's own numbers. Inputs are clamped: years 0-40, rate 0-50%.
+export function growthProjection({ start, monthly, years, rate }) {
+  const clean = value => Math.max(0, Number(value) || 0);
+  const months = Math.round(Math.min(clean(years), 40) * 12);
+  const monthlyRate = Math.min(clean(rate), 50) / 100 / 12;
+  const growth = monthlyRate ? (1 + monthlyRate) ** months : 1;
+  const total = clean(start) * growth + (monthlyRate ? clean(monthly) * (growth - 1) / monthlyRate : clean(monthly) * months);
+  return { paidIn: clean(start) + clean(monthly) * months, total };
 }
