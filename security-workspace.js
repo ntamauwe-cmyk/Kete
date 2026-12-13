@@ -51,7 +51,11 @@ export function mountDeviceSecurity(page, api) {
     <section class="investor-panel security-device" aria-labelledby="securityDeviceTitle">
       <div class="investor-panel-head"><div><span class="investor-kicker">THIS DEVICE</span><h2 id="securityDeviceTitle">Device verification</h2></div><span class="security-pill" data-device-pill>Checking…</span></div>
       <p class="investor-panel-copy" data-device-copy>Checking whether this browser is a verified device…</p>
-      <button class="investor-primary investor-small" type="button" data-device-verify hidden>Email me a verification link</button>
+      <button class="investor-primary investor-small" type="button" data-device-verify hidden>Email me a verification code</button>
+      <form class="device-code-form" data-device-code hidden>
+        <label>Code from the email<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" required></label>
+        <button class="investor-primary investor-small" type="submit">Verify this device</button>
+      </form>
       <p class="verification-status" role="status" aria-live="polite" data-device-status></p>
     </section>
     <section class="investor-panel" aria-labelledby="securitySessionsTitle">
@@ -75,6 +79,7 @@ export function mountDeviceSecurity(page, api) {
   const pill = section.querySelector('[data-device-pill]');
   const copy = section.querySelector('[data-device-copy]');
   const verify = section.querySelector('[data-device-verify]');
+  const codeForm = section.querySelector('[data-device-code]');
   const deviceStatus = section.querySelector('[data-device-status]');
   const sessionsBody = section.querySelector('[data-sessions]');
   const sessionsStatus = section.querySelector('[data-sessions-status]');
@@ -96,8 +101,9 @@ export function mountDeviceSecurity(page, api) {
       ? 'Kete paused orders and funding on your account while it reviews unusual security activity. You can still view your account and records. Contact Kete support to complete the review.'
       : verified
         ? 'This browser is a verified device. Orders and funding actions are allowed from it.'
-        : 'This browser has not been verified. You can view your account, but order and funding actions require a one-time link sent to your email and opened in this browser.';
+        : 'This browser has not been verified. You can view your account, but order and funding actions need a one-time code from your email. You can read the email on any device and type the code here.';
     verify.hidden = verified;
+    if (verified) codeForm.hidden = true;
   }
 
   async function refresh() {
@@ -148,7 +154,19 @@ export function mountDeviceSecurity(page, api) {
 
   verify.addEventListener('click', () => run(deviceStatus, async () => {
     await api.requestVerification();
-  }, 'Check your email and open the link in this browser within 15 minutes. Opening it anywhere else will not verify this device.'));
+    codeForm.hidden = false;
+    verify.textContent = 'Send a new code';
+    codeForm.elements.code.focus();
+  }, 'We emailed you a code. Open the email on any device, such as your phone or another browser, and type the code here within 15 minutes.'));
+
+  codeForm.addEventListener('submit', event => {
+    event.preventDefault();
+    void run(deviceStatus, async () => {
+      await api.confirmCode(codeForm.elements.code.value);
+      codeForm.reset();
+      codeForm.hidden = true;
+    }, 'This device is verified.');
+  });
 
   revokeOthers.addEventListener('click', () => {
     if (!window.confirm('Sign out every other session on your account? This session stays signed in.')) return;

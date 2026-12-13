@@ -36,7 +36,7 @@ export const articles = [
     answer: 'On the Plan page, add a goal for retirement, a home, education, an emergency fund or relocation with a target amount, the amount saved and a target date. Kete shows the monthly saving needed, assuming steady contributions and no returns. You update the saved amount yourself and can edit or delete a goal at any time.' },
   { id: 'device-verification', title: 'Verifying this browser', where: 'Portfolio › Account security', view: 'security',
     keywords: 'verify device browser verification email link new device not verified orders funding blocked',
-    answer: 'A new browser starts unverified. You can view your account, but order and funding actions need verification. In Account security, choose Email me a verification link and open the link in the same browser.' },
+    answer: 'A new browser starts unverified. You can view your account, but order and funding actions need verification. In Account security, choose Email me a verification code, then type the code from the email. You can read the email on any device, such as your phone or another browser.' },
   { id: 'sessions', title: 'Seeing and ending sign-ins', where: 'Portfolio › Account security', view: 'security',
     keywords: 'session sessions sign out signed in other device logout end remove suspicious unknown network',
     answer: 'Account security lists every active sign-in with its device, network prefix and times. You can end one session, sign out all other sessions, or remove a device. If you see a sign-in you do not recognise, end it and change your password.' },

@@ -207,6 +207,40 @@ function endSession(accessToken, scope = 'local') {
   }).catch(() => {});
 }
 
+// Stores the fresh email-verified session in this browser and marks this browser's device as verified.
+async function adoptVerifiedSession(tokens, user, previous) {
+  const claims = tokenClaims(tokens.accessToken);
+  localStorage.setItem(sessionKey, JSON.stringify({
+    access_token: tokens.accessToken, refresh_token: tokens.refreshToken, token_type: 'bearer', user,
+    expires_in: tokens.expiresIn, expires_at: tokens.expiresAt || Math.floor(Date.now() / 1000) + tokens.expiresIn
+  }));
+  const result = await rpc('kete_verify_device', { device_secret: deviceSecret(localStorage), device_label: deviceLabel(navigator.userAgent) });
+  if (result?.status !== 'verified') throw new Error('This device could not be verified. Request a new code from Account security.');
+  localStorage.setItem(deviceSessionKey, claims.session_id);
+  if (previous?.access_token && previous.user?.id === user.id) await endSession(previous.access_token);
+}
+
+// The code from the email can be read anywhere (phone, another browser) and typed into the browser being verified.
+async function confirmDeviceCode(code) {
+  const previous = await refreshSession();
+  if (!previous?.user?.email) throw new Error('Sign in again to verify this device.');
+  const token = String(code ?? '').replace(/\s+/g, '');
+  if (!/^\d{6,10}$/.test(token)) throw new Error('Enter the code from the email.');
+  let result;
+  try {
+    result = await authRequest('verify', { type: 'email', email: previous.user.email, token });
+  } catch {
+    throw new Error('That code is wrong or has expired. Check the latest email, or send a new code.');
+  }
+  const challenge = takeDeviceChallenge(localStorage, result.user?.id);
+  if (challenge !== 'valid' || result.user?.id !== previous.user.id) {
+    await endSession(result.access_token);
+    throw new Error(challenge === 'expired' ? 'This code expired. Send a new one.' : 'Send a code from this browser first, then enter it here.');
+  }
+  await adoptVerifiedSession({ accessToken: result.access_token, refreshToken: result.refresh_token,
+    expiresIn: Number(result.expires_in) || 3600, expiresAt: Number(result.expires_at) || 0 }, result.user, previous);
+}
+
 // The emailed link signs in with a fresh session. It verifies only the browser that requested it.
 async function finishDeviceVerification(callback) {
   history.replaceState(null, '', location.pathname);
@@ -221,7 +255,7 @@ async function finishDeviceVerification(callback) {
     await endSession(callback.accessToken);
     const message = challenge === 'expired'
       ? 'This verification link expired. Request a new one from Account security.'
-      : 'Open the verification link in the same browser where you requested it. This browser was not verified.';
+      : 'This browser was not verified. Go back to the browser you are signing in on and type the code from the email there.';
     if (previous?.user?.id) { await show('security'); toast(message); }
     else await show('account', 'signin', message);
     return;
@@ -232,14 +266,7 @@ async function finishDeviceVerification(callback) {
     });
     if (!response.ok) throw new Error('The verification link could not be confirmed.');
     const user = await response.json();
-    localStorage.setItem(sessionKey, JSON.stringify({
-      access_token: callback.accessToken, refresh_token: callback.refreshToken, token_type: 'bearer', user,
-      expires_in: callback.expiresIn, expires_at: callback.expiresAt || Math.floor(Date.now() / 1000) + callback.expiresIn
-    }));
-    const result = await rpc('kete_verify_device', { device_secret: deviceSecret(localStorage), device_label: deviceLabel(navigator.userAgent) });
-    if (result?.status !== 'verified') throw new Error('This device could not be verified. Request a new link from Account security.');
-    localStorage.setItem(deviceSessionKey, claims.session_id);
-    if (previous?.access_token && previous.user?.id === user.id) await endSession(previous.access_token);
+    await adoptVerifiedSession(callback, user, previous);
     await show('security');
     toast('This device is verified.');
   } catch (error) {
@@ -824,6 +851,7 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       listDevices: () => db('kete_devices?select=id,label,created_at,last_seen_at,verified_at,revoked_at&order=last_seen_at.desc'),
       listEvents: () => db(`kete_security_events?select=id,occurred_at,event_type,source,device_id,detail&user_id=eq.${encodeURIComponent(userId)}&order=id.desc&limit=50`),
       requestVerification: requestDeviceVerification,
+      confirmCode: confirmDeviceCode,
       revokeSession: target => rpc('kete_revoke_session', { target }),
       revokeOtherSessions: () => rpc('kete_revoke_other_sessions'),
       revokeDevice: target => rpc('kete_revoke_device', { target }),
