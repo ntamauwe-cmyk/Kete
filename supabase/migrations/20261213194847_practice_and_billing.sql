@@ -1,5 +1,5 @@
 -- Practice trading (practice money only) and Kete Plus subscriptions billed by Paystack.
--- PENDING OWNER APPROVAL: not applied to the hosted database until the owner approves it in chat.
+-- Applied with the owner's approval in chat on 13 December 2026 (hosted version 20261213194847).
 -- All writes go through the server with the service-role key; investors read only their own rows.
 
 create table public.practice_accounts (

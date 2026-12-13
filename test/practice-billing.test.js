@@ -190,7 +190,7 @@ test('practice database: atomic fills, no overspending or overselling, investors
     create table public.kete_admins (user_id uuid primary key);
     grant usage on schema auth, public, kete_private to authenticated, service_role; grant select on public.kete_admins to authenticated;
     grant execute on all functions in schema auth, kete_private to authenticated;`);
-  await db.exec(read('migrations/20261211150000_practice_and_billing.sql'));
+  await db.exec(read('migrations/20261213194847_practice_and_billing.sql'));
   await db.exec(`insert into public.practice_accounts (user_id, starting_usd, cash_usd) values ('${user}', 10000, 100), ('${other}', 10000, 10000)`);
   const fill = (side, units, price) => db.query(`select public.kete_practice_fill('${user}', 'SCOM.KE', 'Safaricom', 'NSE', 'KES', '${side}', ${units}, 16.5, ${price}, 0.5, now(), 'OPEN') r`);
   const bought = (await fill('BUY', 100, 0.5)).rows[0].r;
@@ -207,6 +207,6 @@ test('practice database: atomic fills, no overspending or overselling, investors
   assert.equal((await as(user, 'select count(*)::int n from public.practice_trades'))[0].n, 2);
   await assert.rejects(as(user, `select public.kete_practice_fill('${user}', 'X', null, null, 'USD', 'BUY', 1, 1, 1, 0, now(), null)`), /permission denied/);
   await assert.rejects(as(user, `update public.practice_accounts set cash_usd = 1000000`), /permission denied/);
-  await db.exec(read('rollbacks/20261211150000_practice_and_billing.down.sql'));
+  await db.exec(read('rollbacks/20261213194847_practice_and_billing.down.sql'));
   assert.equal((await db.query(`select to_regclass('public.practice_trades') t`)).rows[0].t, null);
 });

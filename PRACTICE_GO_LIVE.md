@@ -19,7 +19,7 @@ Kete never sees card details.
 | Production | Off until `PRACTICE_ENABLED=true`, `MYSTOCKS_PUBLIC_DISPLAY_APPROVED=true` and a `pk_live_` key | Off until `KETE_PLUS_ENABLED=true` and an `sk_live_` key |
 
 ## Owner steps
-1. Approve the database change `supabase/migrations/20261211150000_practice_and_billing.sql`. To undo it, use `supabase/rollbacks/…down.sql`.
+1. ~~Approve the database change~~ Done: applied on 13 December 2026 as hosted version 20261213194847 (undo file in `supabase/rollbacks/`).
 2. Create a Paystack account (business: Kete).
 3. In **test mode**:
    - Create a plan, "Kete Plus", monthly, in NGN at your chosen price. Copy its `PLN_…` code.
