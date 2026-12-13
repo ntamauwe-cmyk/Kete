@@ -24,7 +24,8 @@ export async function supabaseDatabase(migrations) {
     create policy own on public.kete_admins for select to authenticated using (auth.uid() = user_id);
     grant usage on schema public to authenticated, anon;
   `);
-  for (const name of migrations) await db.exec(migrationSql(name));
+  // Each entry is a migration file name, or { sql } for a stand-in a test needs between migrations.
+  for (const item of migrations) await db.exec(typeof item === 'string' ? migrationSql(item) : item.sql);
 
   // Runs a query as a signed-in investor whose token carries the given session and sign-in method.
   async function as(uid, sid, method, sql, params = [], at = Math.floor(Date.now() / 1000)) {

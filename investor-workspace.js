@@ -1,6 +1,7 @@
 import { mountLaunchChecks, mountProviderWorkspace } from './provider-workspace.js';
 import { mountInstrumentPicker } from './instrument-picker.js';
 import { mountInvestWorkspace } from './invest-workspace.js';
+import { mountPracticeWorkspace } from './practice-workspace.js';
 import { mountPlanningWorkspace } from './planning-workspace.js';
 import { valueHoldings } from './portfolio-valuation.js';
 import { portfolioHealthPanel } from './portfolio-health.js';
@@ -133,6 +134,25 @@ async function sandboxRequest(body) {
   return result;
 }
 
+async function postWithSession(path, body, fallback) {
+  const active = await refreshSession();
+  if (!active?.access_token) throw new Error('Sign in again to continue.');
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + active.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || fallback);
+    Object.assign(error, { code: result.code, status: response.status, mode: result.mode });
+    throw error;
+  }
+  return result;
+}
+const practiceRequest = body => postWithSession('/api/practice', body, 'Practice trading is unavailable.');
+const billingRequest = body => postWithSession('/api/billing', body, 'Kete Plus billing is unavailable.');
+
 async function brokerRequest(body) {
   const active = await refreshSession();
   if (!active?.access_token) throw new Error('Sign in again to continue.');
@@ -187,6 +207,40 @@ function endSession(accessToken, scope = 'local') {
   }).catch(() => {});
 }
 
+// Stores the fresh email-verified session in this browser and marks this browser's device as verified.
+async function adoptVerifiedSession(tokens, user, previous) {
+  const claims = tokenClaims(tokens.accessToken);
+  localStorage.setItem(sessionKey, JSON.stringify({
+    access_token: tokens.accessToken, refresh_token: tokens.refreshToken, token_type: 'bearer', user,
+    expires_in: tokens.expiresIn, expires_at: tokens.expiresAt || Math.floor(Date.now() / 1000) + tokens.expiresIn
+  }));
+  const result = await rpc('kete_verify_device', { device_secret: deviceSecret(localStorage), device_label: deviceLabel(navigator.userAgent) });
+  if (result?.status !== 'verified') throw new Error('This device could not be verified. Request a new code from Account security.');
+  localStorage.setItem(deviceSessionKey, claims.session_id);
+  if (previous?.access_token && previous.user?.id === user.id) await endSession(previous.access_token);
+}
+
+// The code from the email can be read anywhere (phone, another browser) and typed into the browser being verified.
+async function confirmDeviceCode(code) {
+  const previous = await refreshSession();
+  if (!previous?.user?.email) throw new Error('Sign in again to verify this device.');
+  const token = String(code ?? '').replace(/\s+/g, '');
+  if (!/^\d{6,10}$/.test(token)) throw new Error('Enter the code from the email.');
+  let result;
+  try {
+    result = await authRequest('verify', { type: 'email', email: previous.user.email, token });
+  } catch {
+    throw new Error('That code is wrong or has expired. Check the latest email, or send a new code.');
+  }
+  const challenge = takeDeviceChallenge(localStorage, result.user?.id);
+  if (challenge !== 'valid' || result.user?.id !== previous.user.id) {
+    await endSession(result.access_token);
+    throw new Error(challenge === 'expired' ? 'This code expired. Send a new one.' : 'Send a code from this browser first, then enter it here.');
+  }
+  await adoptVerifiedSession({ accessToken: result.access_token, refreshToken: result.refresh_token,
+    expiresIn: Number(result.expires_in) || 3600, expiresAt: Number(result.expires_at) || 0 }, result.user, previous);
+}
+
 // The emailed link signs in with a fresh session. It verifies only the browser that requested it.
 async function finishDeviceVerification(callback) {
   history.replaceState(null, '', location.pathname);
@@ -201,7 +255,7 @@ async function finishDeviceVerification(callback) {
     await endSession(callback.accessToken);
     const message = challenge === 'expired'
       ? 'This verification link expired. Request a new one from Account security.'
-      : 'Open the verification link in the same browser where you requested it. This browser was not verified.';
+      : 'This browser was not verified. Go back to the browser you are signing in on and type the code from the email there.';
     if (previous?.user?.id) { await show('security'); toast(message); }
     else await show('account', 'signin', message);
     return;
@@ -212,14 +266,7 @@ async function finishDeviceVerification(callback) {
     });
     if (!response.ok) throw new Error('The verification link could not be confirmed.');
     const user = await response.json();
-    localStorage.setItem(sessionKey, JSON.stringify({
-      access_token: callback.accessToken, refresh_token: callback.refreshToken, token_type: 'bearer', user,
-      expires_in: callback.expiresIn, expires_at: callback.expiresAt || Math.floor(Date.now() / 1000) + callback.expiresIn
-    }));
-    const result = await rpc('kete_verify_device', { device_secret: deviceSecret(localStorage), device_label: deviceLabel(navigator.userAgent) });
-    if (result?.status !== 'verified') throw new Error('This device could not be verified. Request a new link from Account security.');
-    localStorage.setItem(deviceSessionKey, claims.session_id);
-    if (previous?.access_token && previous.user?.id === user.id) await endSession(previous.access_token);
+    await adoptVerifiedSession(callback, user, previous);
     await show('security');
     toast('This device is verified.');
   } catch (error) {
@@ -804,6 +851,7 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       listDevices: () => db('kete_devices?select=id,label,created_at,last_seen_at,verified_at,revoked_at&order=last_seen_at.desc'),
       listEvents: () => db(`kete_security_events?select=id,occurred_at,event_type,source,device_id,detail&user_id=eq.${encodeURIComponent(userId)}&order=id.desc&limit=50`),
       requestVerification: requestDeviceVerification,
+      confirmCode: confirmDeviceCode,
       revokeSession: target => rpc('kete_revoke_session', { target }),
       revokeOtherSessions: () => rpc('kete_revoke_other_sessions'),
       revokeDevice: target => rpc('kete_revoke_device', { target }),
@@ -927,6 +975,9 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
         return (await Promise.all(requests)).flat();
       }
     });
+    window.scrollTo(0, 0);
+  } else if (view === 'practice') {
+    mountPracticeWorkspace(host, { signedIn: Boolean(model.user), request: practiceRequest, billing: billingRequest });
     window.scrollTo(0, 0);
   } else if (view === 'invest') {
     mountInvestWorkspace(host, { signedIn: Boolean(model.user), request: brokerRequest });
@@ -1147,7 +1198,7 @@ async function saveTrade(form) {
 
 async function handleClick(event) {
   const authButton = event.target.closest('[data-action="account"]');
-  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="invest"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], [data-view="help"], .brand[href="#overview"]');
+  const nav = event.target.closest('[data-view="overview"], [data-view="portfolio"], [data-view="invest"], [data-view="practice"], [data-view="verify"], [data-view="security"], [data-view="plan"], [data-view="learn"], [data-view="watchlist"], [data-view="alerts"], [data-view="checklist"], [data-view="research"], [data-view="stock-chart"], [data-view="us-filings"], [data-view="explore"], [data-view="exchange-rates"], [data-view="compare"], [data-view="providers"], [data-view="help"], .brand[href="#overview"]');
   const action = event.target.closest('[data-workspace]');
   const saved = event.target.closest('[data-action="save"]');
   const signupButton = event.target.closest('[data-action="signup"]');
@@ -1408,8 +1459,10 @@ if (supabaseUrl && supabaseKey && host) {
   } else if (location.hash === '#signup' || location.hash === '#signin') {
     show('account', location.hash.slice(1));
   } else {
-    const [initial, query] = location.hash.slice(1).split('?');
+    const [hashView, query] = location.hash.slice(1).split('?');
+    // Paystack returns to /?return=plus&reference=… after checkout; the Practice page confirms the payment.
+    const initial = new URLSearchParams(location.search).get('return') === 'plus' ? 'practice' : hashView;
     if (['research', 'stock-chart'].includes(initial)) selectedCompany = companyResearchSymbol(new URLSearchParams(query).get('symbol'));
-    show(['overview', 'explore', 'compare', 'portfolio', 'invest', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
+    show(['overview', 'explore', 'compare', 'portfolio', 'invest', 'practice', 'verify', 'security', 'watchlist', 'alerts', 'plan', 'learn', 'providers', 'research', 'stock-chart', 'us-filings', 'operations', 'checklist', 'exchange-rates', 'help'].includes(initial) ? initial : 'overview');
   }
 }

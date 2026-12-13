@@ -4,12 +4,13 @@ import {
   RequestError, accountPath, catalog, findAccount, findRecentOrder, orderView, placeOrder, providerClient, quoteOrder,
   readConfirmation, referencePattern, requireSignedIn, requireVerifiedDevice, snapshot, symbolPattern
 } from './mystocks-sandbox.js';
-import { brokerEnvironment, cancelOrder, externalIdFor, kycVerified, openAccount, readOrder } from './_mystocks-broker.js';
+import { assertKyc, brokerEnvironment, cancelOrder, externalIdFor, kycVerified, openAccount, readOrder } from './_mystocks-broker.js';
+import { dojahEnvironment, hostedLink, identityDecision, issueReference, readVerification, referenceBelongs } from './_dojah.js';
 import { serviceHealth } from './_broker-health.js';
 import { brokerList, brokers } from './_brokers.js';
 
-const actions = ['status', 'catalog', 'open', 'credit', 'quote', 'submit', 'order', 'cancel'];
-const writes = ['open', 'credit', 'submit', 'cancel'];
+const actions = ['status', 'catalog', 'open', 'credit', 'quote', 'submit', 'order', 'cancel', 'identity', 'verify-identity'];
+const writes = ['open', 'credit', 'submit', 'cancel', 'identity', 'verify-identity'];
 // Cancelling stays available during an incident so investors can still try to withdraw a waiting order.
 const pausable = ['open', 'credit', 'quote', 'submit'];
 const sandboxCredit = 1000;
@@ -20,7 +21,7 @@ function reply(res, status, value) {
   res.status(status).end(JSON.stringify(value));
 }
 
-export default async function handler(req, res, env = process.env) {
+export default async function handler(req, res, env = process.env, fetchImpl = fetch) {
   const chosen = req.body?.broker ?? 'mystocks';
   if (!Object.hasOwn(brokers, chosen)) return reply(res, 400, { error: 'Choose a supported broker.' });
   if (chosen !== 'mystocks') {
@@ -73,6 +74,22 @@ export default async function handler(req, res, env = process.env) {
       throw new RequestError(409, 'Your investment account is not active. Contact Kete support.', 'ACCOUNT_INACTIVE');
     }
     if (action === 'cancel') return reply(res, 200, { order: orderView(await cancelOrder(call, base, body.orderId)) });
+    if (action === 'identity' || action === 'verify-identity') {
+      if (kycVerified(account)) return reply(res, 200, { state: 'verified', message: 'Identity verified.' });
+      const dojah = dojahEnvironment(env);
+      if (dojah.mode === 'off' || (dojah.mode === 'live') !== (broker.mode === 'live')) {
+        throw new RequestError(503, 'Identity checks are not available yet.', 'IDENTITY_OFF');
+      }
+      if (action === 'identity') {
+        const reference = issueReference(user.id, dojah.secret);
+        return reply(res, 200, { mode: dojah.mode, reference, url: hostedLink(dojah, reference) });
+      }
+      if (!referenceBelongs(body.reference, user.id, dojah.secret)) throw new RequestError(400, 'Start a new identity check.', 'BAD_REFERENCE');
+      const decision = identityDecision(await readVerification(dojah, body.reference, fetchImpl), body.reference);
+      if (decision.state !== 'verified') return reply(res, 200, { state: decision.state, message: decision.message });
+      await assertKyc(call, accountId, decision.kyc);
+      return reply(res, 200, { state: 'verified', message: 'Identity verified. You can now trade.' });
+    }
     if (action === 'credit') {
       const today = new Date().toISOString().slice(0, 10);
       const result = await call(base + '/deposit', {
