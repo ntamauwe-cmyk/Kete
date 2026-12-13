@@ -39,3 +39,11 @@ button.k-row:hover .k-text strong{color:#0a2472}button.k-row:focus-visible{outli
   body{padding-bottom:72px}
   .k-page{padding-top:18px}
 }
+.k-icon{width:52px;height:52px;border-radius:16px;color:#fff}
+.k-icon svg{width:28px;height:28px;stroke-width:2.1}
+.k-flag{font:800 16px Manrope,sans-serif;letter-spacing:.02em}
+.k-green{background:#2f7a1f;color:#fff}.k-teal{background:#0f6e56;color:#fff}.k-blue{background:#185fa5;color:#fff}.k-amber{background:#e09a12;color:#fff}.k-coral{background:#c4502a;color:#fff}.k-purple{background:#534ab7;color:#fff}
+.k-row-muted .k-icon{filter:none;opacity:.55}
+.k-text strong{font-size:15px}
+.k-avatar{width:40px;height:40px;background:#0a2472;color:#ffba08;font-size:13px;margin-right:11px}
+.brand-icon{transform:scale(1.08)}

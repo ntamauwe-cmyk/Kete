@@ -24,13 +24,13 @@ function displayProfile(row) {
 export function mountPlanningWorkspace(host, options) {
   const { signedIn, loadRiskProfile, submitRiskProfile, preferredCurrency } = options;
   host.innerHTML = `<section class="investor-page planning-workspace">
-    <header class="investor-heading"><div><h1>Plan your finances</h1>
-      <p>Set savings goals, understand your risk preferences, and explore how contributions and inflation could affect your money.</p></div></header>
+    <header class="investor-heading"><div><h1>Plan</h1>
+      <p>Goals, risk and what to save each month.</p></div></header>
     <div class="planning-grid">
       ${goalPanel(signedIn)}
       <section class="investor-panel">
         <h2>Risk questionnaire</h2>
-        ${signedIn ? `<p>Your answers describe how much risk you can take and how you feel about market swings.</p>
+        ${signedIn ? `<p>Five quick questions about your time frame and how you feel when markets move.</p>
         <p class="planning-result" data-risk-result role="status" aria-live="polite">Loading your risk profile…</p>
         <form class="planning-form" data-risk-form><fieldset disabled>
           ${questions.map(([key, label, options]) => `<label>${label}<select required name="${key}">
