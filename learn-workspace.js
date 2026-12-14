@@ -61,13 +61,13 @@ export function estimateAnnualFundCost(amount, rate) {
 
 export function mountLearnWorkspace(host) {
   host.innerHTML = `<section class="investor-page learn-workspace">
-    <header class="investor-heading"><div><h1>Understand what you invest in</h1>
-      <p>Read the terms behind stocks, funds and fixed income, then put a fund’s annual expenses into money terms.</p></div></header>
+    <header class="investor-heading"><div><h1>Learn</h1>
+      <p>Know what you own. Two minutes each.</p></div></header>
     <div class="learn-workspace-grid">
       <section class="investor-panel learn-instruments"><h2>Investment types</h2>
-        ${investmentTypes.map(item => `<details><summary>${item.name}</summary>
+        ${investmentTypes.map((item, index) => `<details><summary><span class="learn-dot learn-dot-${index % 6}" aria-hidden="true">${item.name.slice(0, 1)}</span>${item.name}</summary>
           <p><strong>${item.summary}</strong></p><p>${item.details}</p>
-          <p class="learn-check"><strong>What to check</strong><br>${item.check}</p>
+          <p class="learn-check"><strong>Check first</strong><br>${item.check}</p>
           <a href="${item.source}" target="_blank" rel="noopener noreferrer">Read the source<span class="sr-only"> for ${item.name}</span> ↗</a>
         </details>`).join('')}
       </section>

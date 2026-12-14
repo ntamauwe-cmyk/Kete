@@ -94,7 +94,7 @@ export function ticketMarkup(q) {
 export function mountInvestWorkspace(host, { signedIn, request }) {
   host.innerHTML = `<section class="investor-page invest-workspace">
     <header class="investor-heading"><div><span class="investor-kicker">INVEST THROUGH KETE</span><h1>Invest</h1>
-      <p>Your own account at MyStocks, the licensed broker that holds your investments and executes your orders.</p></div>
+      <p>Your account at MyStocks, our licensed broker.</p></div>
       <button class="investor-quiet" type="button" data-view="portfolio">Portfolio records</button></header>
     <p class="provider-status" data-invest-status role="status" aria-live="polite"></p>
     <div data-invest-pending hidden class="investor-panel"><p data-invest-pending-text></p>

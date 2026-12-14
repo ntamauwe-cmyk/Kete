@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+def keteHost = project.findProperty('keteHost') ?: 'www.ketecapital.com'
+
+android {
+  namespace 'com.ketecapital.app'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'com.ketecapital.app'
+    minSdk 23
+    targetSdk 36
+    versionCode 1
+    versionName '1.0.0'
+    manifestPlaceholders = [
+      hostName: keteHost,
+      defaultUrl: "https://${keteHost}/?source=app#overview",
+      launcherName: 'Kete'
+    ]
+    resValue 'string', 'asset_statements',
+      "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${keteHost}\\\"}}]"
+  }
+  // Release signing: the owner's upload key is read from environment variables at build time,
+  // never stored in this project. See README.md.
+  signingConfigs {
+    release {
+      if (System.getenv('KETE_UPLOAD_KEYSTORE')) {
+        storeFile file(System.getenv('KETE_UPLOAD_KEYSTORE'))
+        storePassword System.getenv('KETE_UPLOAD_STORE_PASSWORD')
+        keyAlias System.getenv('KETE_UPLOAD_KEY_ALIAS') ?: 'upload'
+        keyPassword System.getenv('KETE_UPLOAD_KEY_PASSWORD')
+      }
+    }
+  }
+  buildTypes {
+    release {
+      minifyEnabled false
+      if (System.getenv('KETE_UPLOAD_KEYSTORE')) signingConfig signingConfigs.release
+    }
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+  implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

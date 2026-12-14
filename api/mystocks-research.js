@@ -27,7 +27,8 @@ function profileIdentity(row) {
   const name = text(row?.name, 200);
   const exchange = text(row?.exchange, 24);
   if (!symbol || !name || !exchange) return null;
-  return { symbol, name, exchange, country: text(row.country, 100), sector: text(row.sector, 120) };
+  const logo = typeof row.logoUrl === 'string' && /^https:\/\/mystocks\.africa\/logos\/[A-Za-z0-9._-]+\.svg$/.test(row.logoUrl) ? row.logoUrl : null;
+  return { symbol, name, exchange, country: text(row.country, 100), sector: text(row.sector, 120), logoUrl: logo };
 }
 
 function readWebsite(value) {

@@ -89,7 +89,7 @@ export function practiceTicket(q) {
 export function mountPracticeWorkspace(host, { signedIn, request, billing }) {
   host.innerHTML = `<section class="investor-page practice-workspace">
     <header class="investor-heading"><div><span class="investor-kicker">LEARN BY DOING</span><h1>Practice</h1>
-      <p>Build a portfolio with ${money(10000)} of practice money and real, delayed African market prices.</p></div>
+      <p>${money(10000)} of practice money. Real prices. No risk.</p></div>
       <button class="investor-quiet" type="button" data-view="learn">Field notes</button></header>
     <p class="provider-status" data-practice-status role="status" aria-live="polite"></p>
     <div data-practice-body>${signedIn ? '<p>Loading your practice account…</p>' : `<section class="investor-panel"><h2>Sign in to practise</h2>
@@ -156,7 +156,7 @@ export function mountPracticeWorkspace(host, { signedIn, request, billing }) {
       say(done || (action === 'start' ? 'Your practice account is ready.' : 'Up to date.'));
     } catch (error) {
       if (error.mode === 'off') {
-        body.innerHTML = `<section class="investor-panel"><h2>Practice is coming soon</h2><p>Practice trading opens once Kete's market-data approval is in place.</p></section>`;
+        body.innerHTML = `<section class="investor-panel"><h2>Practice is coming soon</h2><p>We’ll let you know when it opens.</p></section>`;
         return say('');
       }
       say(error.message || 'Practice is temporarily unavailable.', true);

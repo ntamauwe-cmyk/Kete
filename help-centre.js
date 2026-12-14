@@ -96,7 +96,7 @@ export function answer(question) {
 // escape must HTML-escape any value. supportEmail is the configured support mailbox, or empty when none is set.
 export function mountHelpCentre(host, { escape: esc, supportEmail = '' }) {
   host.innerHTML = `<section class="investor-page help-centre"><header class="investor-heading"><div><span class="investor-kicker">SUPPORT</span><h1>Help centre</h1>
-    <p>Ask a question about using Kete. Answers come only from Kete’s help articles, reviewed ${esc(reviewed)}.</p></div></header>
+    <p>Ask anything about using Kete.</p></div></header>
     <form class="planning-form help-form" role="search"><div class="planning-fields"><label>Your question<input name="question" type="search" maxlength="300" required autocomplete="off" placeholder="e.g. How do I record a trade?"></label></div>
     <div class="provider-actions"><button class="investor-primary" type="submit">Find an answer</button></div></form>
     <div class="help-answer" data-help-answer aria-live="polite"></div>

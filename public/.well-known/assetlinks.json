@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.ketecapital.app",
+    "sha256_cert_fingerprints": [
+      "50:A9:F6:0B:23:36:7B:09:B6:5A:38:07:4B:52:47:FF:7A:F4:65:86:CE:57:DC:88:63:74:2E:EC:E2:38:7D:6F"
+    ]
+  }
+}]
