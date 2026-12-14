@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, Empty, Row, Screen, Section, StockBadge, Title } from '@/components/ui';
+import { Button, Card, Empty, IconTile, Row, Screen, Section, StockBadge, Title } from '@/components/ui';
 import { db, money } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
@@ -63,6 +63,7 @@ export default function MyKete() {
           <Button label="Sign in" kind="navy" onPress={() => router.push('/signin')} />
           <Button label="Create free account" kind="ghost" onPress={() => router.push({ pathname: '/signin', params: { mode: 'signup' } })} />
         </Empty>
+        <Row left={<IconTile icon="chatbubbles-outline" tone="navy" size={44} />} title="Support" line="Answers and help from the Kete team" onPress={() => router.push('/support')} />
       </Screen>
     );
   }
@@ -125,6 +126,9 @@ export default function MyKete() {
               <Button label="Try practice first" icon="school" onPress={() => router.push('/practice')} />
             </Empty>
           )}
+
+          <Section>Account</Section>
+          <Row left={<IconTile icon="chatbubbles-outline" tone="navy" size={44} />} title="Support" line="Answers and help from the Kete team" onPress={() => router.push('/support')} />
 
           {watch.length ? (
             <>

@@ -24,6 +24,7 @@ function Navigator() {
       <Stack.Screen name="lesson/[id]" />
       <Stack.Screen name="practice" />
       <Stack.Screen name="plan" />
+      <Stack.Screen name="support" />
     </Stack>
   );
 }

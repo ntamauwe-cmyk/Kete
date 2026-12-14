@@ -20,9 +20,14 @@ export default function Home() {
     <Screen>
       <View style={s.top}>
         <BrandLogo />
-        <Pressable accessibilityLabel="Profile" onPress={() => router.push(session ? '/mykete' : '/signin')} style={s.profile}>
-          <Ionicons name="person" size={20} color={colors.gold} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Pressable accessibilityLabel="Support" onPress={() => router.push('/support')} style={s.help}>
+            <Ionicons name="help" size={22} color={colors.navy} />
+          </Pressable>
+          <Pressable accessibilityLabel="Profile" onPress={() => router.push(session ? '/mykete' : '/signin')} style={s.profile}>
+            <Ionicons name="person" size={20} color={colors.gold} />
+          </Pressable>
+        </View>
       </View>
 
       <LinearGradient colors={[colors.navyDeep, colors.navySoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
@@ -81,6 +86,8 @@ export default function Home() {
         />
       ))}
 
+      <Row left={<IconTile icon="chatbubbles-outline" tone="navy" size={44} />} title="Support" line="Answers and help from the Kete team" onPress={() => router.push('/support')} />
+
       <View style={s.safe}>
         <Ionicons name="shield-checkmark" size={26} color={colors.green} />
         <View style={{ flex: 1, marginLeft: 12 }}>
@@ -94,6 +101,7 @@ export default function Home() {
 
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
+  help: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
   profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   hero: { borderRadius: 26, padding: 22, paddingBottom: 58, overflow: 'hidden', minHeight: 220 },
   heroArt: { position: 'absolute', right: 0, bottom: 6 },
