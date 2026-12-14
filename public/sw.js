@@ -1,7 +1,7 @@
 // Kete service worker: only shows a friendly offline screen when a page can't load.
 // It caches nothing else, so prices and account data always come fresh from the network.
-const CACHE = 'kete-offline-v1';
-const OFFLINE = ['/offline.html', '/icons/icon-192.png'];
+const CACHE = 'kete-offline-v2';
+const OFFLINE = ['/offline.html'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(OFFLINE)).then(() => self.skipWaiting()));
