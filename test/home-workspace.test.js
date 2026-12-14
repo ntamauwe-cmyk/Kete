@@ -70,3 +70,14 @@ test('app mode turns on from the Android start URL and stays on for the session'
   assert.equal(detectAppMode(site), false);
   assert.ok(!site.classes.has('is-app'));
 });
+
+import { stockBadge, stockLogoUrl } from '../home-workspace.js';
+
+test('stock logos are only taken from MyStocks-hosted SVGs', () => {
+  assert.equal(stockLogoUrl('https://mystocks.africa/logos/scom-ke.svg'), 'https://mystocks.africa/logos/scom-ke.svg');
+  assert.equal(stockLogoUrl('https://evil.example/logos/x.svg'), null);
+  assert.equal(stockLogoUrl('https://mystocks.africa/logos/x.svg?"onerror=1'), null);
+  assert.equal(stockLogoUrl('javascript:alert(1)'), null);
+  assert.match(stockBadge('SCOM.KE', 'https://mystocks.africa/logos/scom-ke.svg', esc), /SCO<img class="k-logo" src="https:\/\/mystocks\.africa\/logos\/scom-ke\.svg"/);
+  assert.doesNotMatch(stockBadge('MTNN.NG', null, esc), /<img/);
+});

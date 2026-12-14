@@ -213,3 +213,14 @@ export function growthProjection({ start, monthly, years, rate }) {
   const total = clean(start) * growth + (monthlyRate ? clean(monthly) * (growth - 1) / monthlyRate : clean(monthly) * months);
   return { paidIn: clean(start) + clean(monthly) * months, total };
 }
+
+// Company logo from MyStocks (their self-hosted SVGs only), over a letters badge that shows if there is no logo.
+export function stockLogoUrl(value) {
+  return typeof value === 'string' && /^https:\/\/mystocks\.africa\/logos\/[A-Za-z0-9._-]+\.svg$/.test(value) ? value : null;
+}
+
+export function stockBadge(symbol, logoUrl, escape, className = 'k-avatar') {
+  const letters = String(symbol || '').split('.')[0].replace(/[^A-Z0-9]/gi, '').slice(0, 3).toUpperCase();
+  const logo = stockLogoUrl(logoUrl);
+  return `<span class="${className}" aria-hidden="true">${escape(letters)}${logo ? `<img class="k-logo" src="${escape(logo)}" alt="" loading="lazy" decoding="async">` : ''}</span>`;
+}

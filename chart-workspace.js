@@ -122,7 +122,7 @@ function graph(title, series, x, { height, bounds, reference = [], histogram = f
   </section>`;
 }
 
-export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' }) {
+export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca', onHistory }) {
   const african = source === 'mystocks';
   const marketSource = african ? 'MyStocks Africa' : 'Alpaca IEX';
   host.innerHTML = chartMarkup(african);
@@ -226,6 +226,7 @@ export function mountChartWorkspace(host, { requestHeaders, source = 'alpaca' })
     activeBar = bars.length - 1;
     get('results').hidden = false;
     draw();
+    onHistory?.({ bars, currency, close: bars.at(-1).close, time: bars.at(-1).time, period });
   }
 
   async function load() {

@@ -36,10 +36,12 @@ import {
 import { mountDeviceSecurity, mountFraudQueue, mountSecurityAudit } from './security-workspace.js';
 import { mountAccountDeletion } from './account-deletion.js';
 import { watchPasswordFields } from './password-visibility.js';
-import { homeScreen, investScreen, websiteHome, mountGrowthCalculator } from './home-workspace.js';
+import { homeScreen, investScreen, websiteHome, mountGrowthCalculator, stockBadge } from './home-workspace.js';
 import { detectAppMode, registerOfflineScreen } from './app-mode.js';
+import { stockRisk, latestDay } from './stock-risk.js';
 const inApp = detectAppMode();
 registerOfflineScreen();
+document.addEventListener('error', event => { if (event.target?.classList?.contains('k-logo')) event.target.remove(); }, true);
 // Admin and build-status pages stay on the website; the app shows investor pages only.
 const websiteOnlyViews = new Set(['checklist', 'operations', 'providers', 'research', 'us-filings']);
 
@@ -443,7 +445,7 @@ function marketScreen() {
       ? [bond.couponRate === null ? '' : `${bond.couponRate.toFixed(2)}% coupon`, bond.maturity].filter(Boolean).join(' · ')
       : signedPercent(pct);
     const research = usePrivateMarket() ? researchListingSymbol(asset) : null;
-    return `<tr><td><span class="k-avatar" aria-hidden="true">${esc(String(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase())}</span>${research ? `<button class="investor-text-button market-research-link" type="button" data-view="stock-chart" data-company-listing="${esc(research)}" aria-label="Price history for ${esc(asset.name || symbol)}">${esc(symbol)}</button>` : `<strong>${esc(symbol)}</strong>`}<small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${priceText}</td><td>${detail || '—'}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
+    return `<tr><td>${stockBadge(symbol, asset.logoUrl, esc)}${research ? `<button class="investor-text-button market-research-link" type="button" data-view="stock-chart" data-company-listing="${esc(research)}" aria-label="Price history for ${esc(asset.name || symbol)}">${esc(symbol)}</button>` : `<strong>${esc(symbol)}</strong>`}<small>${esc(asset.name || 'Market-listed investment')}</small></td><td>${esc(asset.assetClass || '—')}</td><td>${esc(asset.exchange || asset.exchangeMic || '—')}</td><td>${esc(asset.currency || '—')}</td><td>${priceText}</td><td>${detail || '—'}</td><td><span class="${asset.tradable ? 'market-tradable' : 'quote-waiting'}">${asset.tradable ? 'Provider eligible' : esc(asset.status || 'Listed')}</span></td><td><button class="market-save ${model.watchlist.has(id) ? 'saved' : ''}" data-action="save" data-id="${esc(id)}">${model.watchlist.has(id) ? '✓ Saved' : '＋ Save'}</button></td></tr>`;
   }).join('');
   const status = model.marketLoading ? '<div class="market-state"><span class="market-loader"></span><strong>Loading approved market data…</strong></div>' : model.marketError ? `<div class="k-empty"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="6" y="10" width="108" height="70" rx="14" fill="#e6f1fb"/><path d="M18 64l20-18 16 10 22-24 26 16" fill="none" stroke="#0a2472" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="102" cy="48" r="7" fill="#ffba08"/></svg><strong>Live prices are coming soon</strong><p>Practise with US$10,000 of practice money while you wait.</p><div class="k-hero-actions"><button class="k-btn k-btn-gold" type="button" data-view="practice">Try practice</button><button class="k-btn k-btn-line" type="button" data-workspace="refresh-market">Refresh</button></div></div>` : !model.assets.length ? '<div class="market-state"><strong>No investments match this search.</strong><p>Adjust your search or select another asset class.</p></div>' : '';
   return `<section class="investor-page market-page"><header class="k-pulse-head"><div><h1 class="k-title">Markets</h1><p class="k-sub">Market prices · 15 min delay</p></div><div class="market-header-actions"><button class="investor-quiet" type="button" data-view="compare">Compare</button><button class="investor-quiet" type="button" data-view="exchange-rates">Rates</button>${isAdmin ? '<button class="investor-quiet" data-view="providers">US prices · Alpaca</button>' : ''}</div></header>${model.marketExchange ? `<p class="k-filter">Showing ${esc(model.marketExchange)} only · <button class="investor-text-button" type="button" data-workspace="market-all">Show all markets</button></p>` : ''}<div class="market-tools"><div class="market-class-list"><button class="market-class ${!model.marketClass ? 'active' : ''}" data-workspace="market-class" data-class="">All investments</button><button class="market-class ${model.marketClass === 'STOCK' ? 'active' : ''}" data-workspace="market-class" data-class="STOCK">Stocks</button><button class="market-class ${model.marketClass === 'ETF' ? 'active' : ''}" data-workspace="market-class" data-class="ETF">ETFs</button><button class="market-class ${model.marketClass === 'BOND' ? 'active' : ''}" data-workspace="market-class" data-class="BOND">Bonds</button><button class="market-class ${model.marketClass === 'FUND' ? 'active' : ''}" data-workspace="market-class" data-class="FUND">Funds</button></div><label class="market-search"><span>⌕</span><input id="marketSearch" type="search" value="${esc(model.marketQuery)}" placeholder="Search name, symbol or exchange"></label></div><section class="investor-panel market-table-panel"><div class="investor-panel-head"><div><span class="investor-kicker">${esc(assetLabel.toUpperCase())} · MARKET DIRECTORY</span><h2>Investment catalogue</h2></div><button class="investor-text-button" data-workspace="refresh-market">Refresh ↻</button></div>${status}${model.assets.length ? `<div class="investor-table-wrap"><table class="investor-table market-table"><thead><tr><th>Instrument</th><th>Class</th><th>Exchange</th><th>Currency</th><th>${bondView ? 'Price per unit' : 'Price'}</th><th>${bondView ? 'Coupon · Maturity' : 'Session %'}</th><th>Availability</th><th>Watchlist</th></tr></thead><tbody>${rows}</tbody></table></div><div class="market-table-footer"><span>${model.assets.length} verified listings · prices sourced from MyStocks Africa</span>${model.marketHasMore ? '<button class="investor-quiet" data-workspace="market-more">Load more</button>' : ''}</div>` : ''}</section><p class="k-foot">${bondView ? 'Bond prices are the broker’s catalogue values.' : 'Prices from MyStocks, 15 minutes delayed.'}</p></section>`;
@@ -907,11 +909,73 @@ async function show(view = 'overview', authMode = 'signin', message = '') {
       await show('explore');
       return;
     }
-    host.innerHTML = `<section class="investor-page">
-      <header class="investor-heading k-chart-head"><button class="k-back" type="button" data-view="explore" aria-label="Back to Markets">‹</button><div><h1>${esc(selectedCompany)}</h1><p class="k-sub">Price history</p></div>
-        ${inApp ? '' : `<button class="investor-quiet" type="button" data-view="research" data-company-listing="${esc(selectedCompany)}">Company research</button>`}
-      </header><div data-african-chart></div></section>`;
-    const chart = mountChartWorkspace(host.querySelector('[data-african-chart]'), { requestHeaders: adminHeaders, source: 'mystocks' });
+    const asset = model.assets.find(item => String(item.symbol || '').toUpperCase() === selectedCompany) || {};
+    const ticker = selectedCompany.split('.')[0];
+    const hue = [...selectedCompany].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6;
+    host.innerHTML = `<section class="investor-page k-stock">
+      <header class="k-stock-head"><button class="k-back" type="button" data-view="explore" aria-label="Back to Markets">‹</button>
+        ${stockBadge(selectedCompany, asset.logoUrl, esc, `k-stock-badge k-badge-${hue}`)}
+        <div><h1>${esc(asset.name || ticker)}</h1><p class="k-sub">${esc([ticker, asset.exchange].filter(Boolean).join(' · '))}</p></div>
+      </header>
+      <div class="k-stock-price"><strong data-stock-price>—</strong><small data-stock-time>Loading price…</small></div>
+      <div data-african-chart></div>
+      <dl class="k-day" data-stock-day hidden></dl>
+      <div class="k-risk" data-stock-risk hidden><span class="k-risk-meter"><i></i><i></i><i></i></span><div><strong data-stock-risk-label></strong><small>Based on how much the price moved in the period shown.</small></div></div>
+      <section class="k-tabs-card">
+        <div class="k-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-stock-tab="about">About</button><button type="button" role="tab" aria-selected="false" data-stock-tab="book">Order book</button></div>
+        <div data-stock-panel="about"><p data-stock-description>Loading company profile…</p><small>Company profile from MyStocks Africa</small></div>
+        <div data-stock-panel="book" hidden>${(() => {
+          const quote = quoteForListing(model.quotes, asset) || {};
+          const bid = Number(quote.bid), ask = Number(quote.ask);
+          return Number.isFinite(bid) && Number.isFinite(ask) && bid > 0 && ask > 0
+            ? `<dl class="k-day k-book"><div><dt>Best buy price</dt><dd>${esc(money(bid, asset.currency || 'USD'))}</dd></div><div><dt>Best sell price</dt><dd>${esc(money(ask, asset.currency || 'USD'))}</dd></div></dl>`
+            : `<div class="k-book-empty"><strong>No live order book yet</strong><p>African exchanges don’t share live buy and sell orders through our data provider. Kete will show them here when they do.</p></div>`;
+        })()}</div>
+      </section>
+      ${inApp ? '' : `<button class="investor-quiet" type="button" data-view="research" data-company-listing="${esc(selectedCompany)}">Company research</button>`}
+    </section>`;
+    companyResearchRequest({ symbol: selectedCompany }).then(result => {
+      if (!host.isConnected) return;
+      const company = result?.company || {};
+      const text = String(company.description || '').trim();
+      const short = text.length > 320 ? text.slice(0, text.lastIndexOf(' ', 320)) + '…' : text;
+      host.querySelector('[data-stock-description]').textContent = short || 'No company profile yet.';
+      const name = host.querySelector('.k-stock-head h1');
+      if (company.name && name) name.textContent = company.name;
+      if (company.logoUrl && !host.querySelector('.k-stock-head .k-logo')) {
+        host.querySelector('.k-stock-head .k-stock-badge')?.insertAdjacentHTML('beforeend', `<img class="k-logo" src="${esc(company.logoUrl)}" alt="" decoding="async">`);
+      }
+    }).catch(() => {
+      if (host.isConnected) host.querySelector('[data-stock-description]').textContent = 'No company profile yet.';
+    });
+    host.querySelector('.k-tabs').addEventListener('click', event => {
+      const tab = event.target.closest('[data-stock-tab]');
+      if (!tab) return;
+      for (const button of host.querySelectorAll('[data-stock-tab]')) button.setAttribute('aria-selected', String(button === tab));
+      for (const panel of host.querySelectorAll('[data-stock-panel]')) panel.hidden = panel.dataset.stockPanel !== tab.dataset.stockTab;
+    });
+    const priceFormat = code => new Intl.NumberFormat('en', { style: 'currency', currency: code, maximumFractionDigits: 2 });
+    const chart = mountChartWorkspace(host.querySelector('[data-african-chart]'), {
+      requestHeaders: adminHeaders, source: 'mystocks',
+      onHistory: ({ bars, currency, close, time }) => {
+        host.querySelector('[data-stock-price]').textContent = priceFormat(currency).format(close);
+        host.querySelector('[data-stock-time]').textContent = `MyStocks Africa · delayed · ${new Date(time).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC`;
+        const day = latestDay(bars);
+        if (day) {
+          const dayBox = host.querySelector('[data-stock-day]');
+          const f = priceFormat(currency);
+          dayBox.innerHTML = [['Open', day.open], ['High', day.high], ['Low', day.low], ['Close', day.close]]
+            .map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(f.format(value))}</dd></div>`).join('')
+            + `<p>${esc(new Date(day.day + 'T00:00:00Z').toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }))}</p>`;
+          dayBox.hidden = false;
+        }
+        const risk = stockRisk(bars);
+        const box = host.querySelector('[data-stock-risk]');
+        box.hidden = false;
+        box.dataset.level = risk.level || 'none';
+        host.querySelector('[data-stock-risk-label]').textContent = risk.label;
+      }
+    });
     chart.selectInstrument({ symbol: selectedCompany });
     window.scrollTo(0, 0);
   } else if (view === 'research' || view === 'us-filings') {

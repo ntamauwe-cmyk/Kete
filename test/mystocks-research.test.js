@@ -86,8 +86,8 @@ test('catalogue search follows opaque provider cursors and preserves listings on
   assert.equal(result.body.source, 'MyStocks Africa (sandbox)');
   assert.equal(result.body.searchComplete, true);
   assert.deepEqual(result.body.companies, [
-    { symbol: 'SCOM.KE', name: 'Safaricom PLC', exchange: 'NSE', country: 'Kenya', sector: null },
-    { symbol: 'SCOM.UG', name: 'Safaricom PLC', exchange: 'USE', country: 'Uganda', sector: null }
+    { symbol: 'SCOM.KE', name: 'Safaricom PLC', exchange: 'NSE', country: 'Kenya', sector: null, logoUrl: null },
+    { symbol: 'SCOM.UG', name: 'Safaricom PLC', exchange: 'USE', country: 'Uganda', sector: null, logoUrl: null }
   ]);
   seen.length = 0;
   const initial = await request({ q: '' });
@@ -125,7 +125,7 @@ test('company profile returns only documented fields and leaves valuation curren
   const result = await request({ symbol: 'scom.ke' });
   assert.equal(result.status, 200);
   assert.deepEqual(result.body.company, {
-    symbol: 'SCOM.KE', name: 'Safaricom PLC', exchange: 'NSE', country: 'Kenya', sector: 'Telecommunications',
+    symbol: 'SCOM.KE', name: 'Safaricom PLC', exchange: 'NSE', country: 'Kenya', sector: 'Telecommunications', logoUrl: null,
     description: 'Example description', website: 'https://example.com/research', management: []
   });
   assert.deepEqual(result.body.metrics, [
