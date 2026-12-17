@@ -1,4 +1,13 @@
 .nav-item{display:inline-flex;align-items:center;gap:7px;text-transform:none;letter-spacing:0;font-size:13px}
+/* Web (not the installed app): the header reads as a website, not the phone app's tab bar.
+   Scoped to html:not(.is-app) so the native app keeps its icon tab bar untouched. */
+@media (min-width:761px){
+  html:not(.is-app) .main-nav .nav-icon{display:none}                                  /* text menu, not icon tabs */
+  html:not(.is-app) .nav-item{color:#2e3c63;font-size:13.5px;font-weight:650;padding:0 14px;gap:0}  /* legible, not pale */
+  html:not(.is-app) .nav-item:hover{color:var(--forest);background:transparent}
+  html:not(.is-app) .nav-item.active{color:var(--forest);font-weight:750}
+  html:not(.is-app) .preview-pill{display:none}                                        /* drop internal "MyStocks sandbox" status from the public header */
+}
 .nav-icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .k-page{max-width:640px;margin:0 auto;padding:26px 18px 60px}
 .k-title{margin:0;color:#0a2472;font:800 28px/1.15 Manrope,sans-serif;letter-spacing:-.02em}
