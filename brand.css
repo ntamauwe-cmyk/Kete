@@ -112,6 +112,7 @@ h1, h2, h3, .side-quote, .summary-value, .hero-card h2 { font-family: 'Fraunces'
 .provider-banner button { background: transparent; border-color: #ccd2e1; border-radius: 3px; }
 .site-footer { border-color: var(--line); color: #898d99; font-size: 9px; }
 .powered-by { display: block; margin-top: 8px; color: #4d5466; font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+.copyright { display: block; margin-top: 3px; color: #6b7080; font-size: 12px; }
 .risk-note { border-radius: 0; background: #fff2cf; color: #6e5832; }
 .chip { border-radius: 3px 9px 3px 9px; background: transparent; border-color: #d8d9e2; color: #666d80; }
 .chip.active { background: #e8ebf6; color: var(--forest); border-color: #cbd3eb; }
