@@ -111,6 +111,8 @@ h1, h2, h3, .side-quote, .summary-value, .hero-card h2 { font-family: 'Fraunces'
 .provider-banner p { color: #737b90; }
 .provider-banner button { background: transparent; border-color: #ccd2e1; border-radius: 3px; }
 .site-footer { border-color: var(--line); color: #898d99; font-size: 9px; }
+.powered-by { display: block; margin-top: 8px; color: #4d5466; font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+.copyright { display: block; margin-top: 3px; color: #6b7080; font-size: 12px; }
 .risk-note { border-radius: 0; background: #fff2cf; color: #6e5832; }
 .chip { border-radius: 3px 9px 3px 9px; background: transparent; border-color: #d8d9e2; color: #666d80; }
 .chip.active { background: #e8ebf6; color: var(--forest); border-color: #cbd3eb; }
@@ -202,7 +204,8 @@ body { background: var(--cream); }
 .summary-label, .metric-label { font-size: 10px; letter-spacing: .45px; }
 .metric-value, .provider-row span, .learn-card button, .form-control,
 .panel-head p, .step p, .risk-note, .provider-banner p { font-size: 12px; }
-.provider-row small, .site-footer, .date-label { font-size: 10px; }
+.provider-row small, .date-label { font-size: 10px; }
+.site-footer { font-size: 13px; }
 .section-head p { margin-top: 7px; }
 .page-heading p { max-width: 680px; }
 .brand:focus-visible, .nav-item:focus-visible { outline: 3px solid #FFBA08; outline-offset: 3px; }
